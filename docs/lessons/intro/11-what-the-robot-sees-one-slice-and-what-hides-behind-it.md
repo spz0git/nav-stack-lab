@@ -18,11 +18,11 @@ Shows: Nothing blocks the beams, so the robot finds the person as far away as it
 ## Try: Behind a pillar
 cfg: {"sim":true,"level":{"format":"nav-stack-lab-level","version":1,"name":"Room with a pillar","about":"One person waits at the far wall until the robot comes near, then walks across its path. A pillar hides them for a moment.","size":[16,8],"walls":true,"shapes":[{"circle":[11.65,3.85,0.2]}],"beacons":[[1,7],[15,7],[8,0.6]],"start":[1.5,2.5,0],"goals":[[14.5,2.5]],"people":[{"from":[12.6,7.2],"to":[12.6,0.8],"speed":1.2,"mode":"pause","wait":60,"trigger":{"near":[10.5,2.5],"r":1}}],"settings":{"agents":"lidar","spd":"st"}},"view":"3d","cam":"orbit"}
 Setup: The same room, person and walk, with a pillar 0.4 m wide between the person and the robot. Seen from above (Orbit), so you can watch the person and their ring while the robot cannot see them.
-See: Behind the pillar the slice has a gap, a wedge of bare floor that no beam reaches. At 11.65 s the walking person enters it, and from 11.75 to 12.25 s no hits come back from them. Their track lives on: its dashed rings, where it predicts them, keep moving with them (from up here the solid ring at their feet is hidden under them and the pillar). When hits come back, the same solid ring is around them, and no grey dotted ring appears. The robot slows for them at 10.65 s and passes 1.0 m from them, as in the open room.
+See: Behind the pillar the slice has a gap, a wedge of bare floor that no beam reaches. At 11.65 s the walking person enters it, and from 11.75 to 12.25 s no hits come back from them. Their track lives on: its solid ring keeps moving with them, drawn through the pillar and the person so you can follow it, and its dashed rings, where it predicts them, move on ahead. When hits come back, the same solid ring is around them, and no grey dotted ring appears. The robot slows for them at 10.65 s and passes 1.0 m from them, as in the open room.
 Shows: For half a second the tracker had no data and kept guessing at their walking speed. The guess was close enough because the gap was short and the person kept walking straight. On seeds 2 to 5 it is the same.
 Predict: The person passes behind the pillar. Their track…
 - Is lost, and a new dotted ring starts when they come out
-- Carries on: its rings keep moving with them, and it picks them up again
+- Carries on: its ring stays solid and moves with them, and it picks them up again
 - Stops where they were last seen, and its rings stand still
 Answer: 1
 

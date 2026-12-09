@@ -1,5 +1,5 @@
 # 3D view of the robot and its world
-Status: qa
+Status: build
 Org: nav-3d-view
 
 ## Purpose
@@ -10,7 +10,7 @@ For someone learning or demonstrating navigation in Nav Stack Lab, in a browser,
 
 ## Spec
 - s1 [ux] A 2D | 3D switch in the map's view bar must replace the map canvas with the 3D view in the same slot, and only the shown view draws. — verified by: test
-- s2 [realtime] The 3D view must be drawn by the page's own WebGL code, with no new runtime dependency, its modules adding at most 80 KB to dist/nav-stack-lab.html. — verified by: test
+- s2 [realtime] The 3D view must be drawn by the page's own WebGL code, with no new runtime dependency, its modules adding at most 96 KB to dist/nav-stack-lab.html (amended from 80 KB, C44). — verified by: test
 - s3 [sim] The 3D view must show the same world, robot, people (moving cars included) and moment as the 2D map, live and in replay (recorded 10 Hz frames, no smoothing), after level change, paint, erase, and on generated levels up to 48 × 32 m. — verified by: test
 - s4 [sim] A run's numbers must be identical with the 3D view on and off. — verified by: test
 - s5 [sim] Heights must live in one table in the core that the 3D view reads; the view must state that the simulation is 2D and the lidar one flat slice. — verified by: test
@@ -23,6 +23,8 @@ For someone learning or demonstrating navigation in Nav Stack Lab, in a browser,
 - s12 [ux] The 3D view must use the map's colours in light and dark, with one key light, contact shadows and anti-aliasing, and a key for every mark. — verified by: test
 - s13 [explainer] A lesson's Try must be able to open the 3D view and its camera; one new lesson must teach what the robot sees (one slice; occlusion working, then failing). — verified by: test
 - s14 [realtime, ux] The 3D view must work at 375, 760 and 1440 px, in the page opened as a file, in a sandboxed iframe, on GitHub Pages and in the claude.ai artifact on the owner's phone (iPhone, Chrome for iOS, which runs WebKit). — verified by: the acceptance check
+- s15 [realtime] Any wall or obstacle between the camera and the robot must be drawn about 25 % opaque, in every camera, while every other wall stays solid. — verified by: test
+- s16 [realtime, sim] In mapping mode the 3D view must show the robot's own map as the 2D map does: its floor, its mapped walls as blocks, the true walls only as Ghost outlines. — verified by: test
 
 ## Requirements by area
 ### Sim
@@ -55,7 +57,7 @@ Details: unicycle robot: cylinder radius RR = 0.3; car robot: box carLen() × CA
 
 ### Realtime
 **s2**
-- r1 The 3D modules' sections in the built page must total at most 81,920 bytes (lesson, chapter and changelog text not counted), and build.mjs must fail above that. — verified by: test
+- r1 The 3D modules' sections in the built page must total at most 98,304 bytes (amended, C44) (lesson, chapter and changelog text not counted), and build.mjs must fail above that. — verified by: test
 - r2 The built page must gain no <script src>, import, fetch or URL-loaded texture; every texture is generated in code at start-up. — verified by: test (v3test.py)
 - r3 The page's CSP (src/index.html:6) must stay byte-identical (no unsafe-eval). — verified by: test (v3test.py)
 **s11**
@@ -148,6 +150,21 @@ Details for the builder (the new lesson):
 - Glossary: LESSON_TERMS entry for the title: 'lidar beam occl slice cluster track confirm coast speedplanner closest seed'; new GLOSS.occl "occlusion: a beam stops at the first surface, so what is behind it goes unseen."; GLOSS.slice "scan plane: the one flat slice the lidar measures."
 - Measure first (tests/measure_per.py, a new occl measure, seeds 7 and 2–5, each Try): first line of sight (losFree), first detection and confirmation times, robot–person distance at confirmation, for the pillar the time hidden and whether the track id is kept, first yield, closest approach, contacts, largest pose error (< 0.1 m).
 - Changelog: an entry under ## Unreleased for the 3D view and the lesson, written for someone who uses the page.
+
+### Added after the first verdict (C42–C44)
+**s15**
+- r1 Each frame, every obstacle or wall block that a ray from the camera to the robot's centre (at HEIGHTS.robot / 2) or its top passes through must be drawn at opacity 0.25 ± 0.05; every other block at 1. — verified by: test (v3test.py: __v3 reports the faded block ids; Chase with the robot 0.4 m from a wall on L5)
+- r2 The fade must apply in Orbit, Chase and Robot's eye, change within 150 ms of a block starting or ending to hide the robot (eased, cut under prefers-reduced-motion), and keep blocks' depth so marks behind stay ordered. — verified by: test
+- r3 Faded blocks must keep their edges visible (--obst-edge at full opacity) so the wall still reads as a wall. — verified by: the acceptance check
+- r4 The fade must add at most 0.5 ms to the 3D draw's JavaScript p95 on L5 and the 48 × 32 m warehouse (s11 r1's limits still hold). — verified by: test
+**s16**
+- r1 When P.per === 'mapping', the 3D floor must show S.lo as paintOcc does (src/ui/map.js:63): unknown --unknown, free --map-bg, occupied --occ (or --obst), blended by the same log-odds rule. — verified by: test (pixel at a free, an unknown and an occupied cell, straight-down camera)
+- r2 In mapping mode, cells with S.lo > 0 must rise as blocks to HEIGHTS.obstacle (merged into rectangles), and the true S.shapes must not be drawn solid. — verified by: test
+- r3 In mapping mode, the true shapes must show only as faint outlines (--muted at 0.7, dashed where the renderer can) when LAYERS.ghost is on, and not at all when it is off, as the 2D map does (src/ui/map.js:352). — verified by: test
+- r4 The floor texture and the mapped blocks must update when dirty.occ is set, at most every 0.5 s, the rebuild taking at most 8 ms on a 48 × 32 m world; the s11 r1 draw limits still hold. — verified by: test (v3test.py)
+- r5 In replay, the robot's map shown is the live one (frameView does not record S.lo), as in 2D; the key must say "Robot's map: as now, not as at this moment" while replaying in mapping mode. — verified by: test
+- r6 The key must explain the mapping marks: "Floor: the robot's map (grey: not seen yet)", "Blocks: walls it has mapped", "Outlines: the real walls (Ghost layer)". — verified by: test
+- r7 A run's numbers must stay identical with 3D on and off in mapping mode (s4 r1's check on L5 with P.per = 'mapping'). — verified by: test
 
 ## Interfaces between areas
 - sim → all: HEIGHTS in src/core/constants.js (metres, numbers: wall, obstacle, person, carAgent, robot, lidar, eye, beacon); frame mapping core (x, y, θ) → scene (x, y, z up, rotation θ about +z); withShownState(fn) giving S live or frameView(f); recFrame's car, th, len, wid per person.

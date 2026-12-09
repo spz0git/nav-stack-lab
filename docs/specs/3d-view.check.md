@@ -47,3 +47,9 @@ export QA_BASE_DIR=$PWD/base NAV_LAB_CHROMIUM=<chromium headless shell>
 cd tests && ../.venv/bin/python qa3d.py            # or: qa3d.py s2cap s15 s16
 ../.venv/bin/python run_all.py --changed base/3d-view
 ```
+
+## Verdict (chief, after QA round 4)
+- Owner: "Yes, the output looks great! The org did an amazing job and I want to incorporate the changes to the official Nav Stack Lab actually."
+- Result: 13 of 16 statements pass. s16 r4's first full build (14.1 ms under load, 8 ms limit) accepted by the owner (C46); s13.e fails only by a criterion that predates C45's wording; s12 (C41) and s14 (owner's iPhone) not checked.
+- Owner's time: 36 min active (7 h 33 min elapsed), over 11 replies.
+- Open calls: C15 obstacle heights; C26 darker obstacle edges on both maps; C32 the pillar Try's narrow band; C33/C34 see-through track rings; C35–C40 requirements amended after QA; mapping-mode warehouse p95 1.7 of 2.0 ms (unmapped walls tracked as people); 1.3 KB of the 96 KB cap left; no changelog entry yet for s15/s16; the gate fails on the s16 r4 line.

@@ -2,7 +2,8 @@
 # compare, export and import, the previous-run ghost), the command palette, Layers, the URL hash round trip, the
 # keyboard sheet's keys, dark mode's contrast, What's new, the How-it-works panels' MathML, the plot dock and its CSV,
 # a replayed moving car drawn as a car, the 3D view (it draws exactly the shown state, live and in replay, and leaves
-# the run byte-identical), the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
+# the run byte-identical), the 3D view's controls (the 2D | 3D switch, the cameras by mouse, touch and keys, the tools
+# in 3D, the hash, no WebGL, a lost context, contrast, focus order), the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
 # Advanced (the level is kept in the context's storage, so every page after the first opens in Advanced too). Each check asserts what the page
 # shows or holds after the action, not only that nothing threw.
 # Prints one summary line per area, then FAILS [...] (checks that did not hold) and ERRORS [...] (page and console
@@ -83,6 +84,383 @@ S4RUN=r"""async ({lv,secs,on}) => { const N=window.__nav, V=window.__v3; N.P.see
   const state=json({robot:S.robot, est:S.est, t:S.t, tick:S.tick, coll:S.coll, collPed:S.collPed, dist:S.dist, errSq:S.errSq, cteSq:S.cteSq,
     log:S.log.map(l=>({...l, msg:l.msg.replace(/ · \d+ ms\b/g,' · _ ms')})), scan:S.scan, plan:S.plan, rngs});
   const gl=V.state().gl; V.set('2d'); return {state, draws, gl: on ? gl : true}; }"""
+# ---- 3D controls (docs/specs/3d-view.md, ux: s1, s7–s10, s12 r4–r6): the switch, the cameras by mouse, touch and
+# keyboard, the tools in 3D, the hash and the remembered view, no WebGL and a lost context, contrast and focus order
+CAMS=r'''() => window.__v3.cam()'''
+# the shown camera pose against the robot: where the camera is, where it looks (unit vector), its field of view
+POSE=r'''() => { const c=window.__v3.cam(), [ex,ey,ez,tx,ty,tz,fov]=c.cur, d=Math.hypot(tx-ex,ty-ey,tz-ez), r=window.__nav.S.robot;
+  return {e:[ex,ey,ez], f:[(tx-ex)/d,(ty-ey)/d,(tz-ez)/d], fov, r:[r.x,r.y,r.th], mode:c.mode, tween:c.tween, c}; }'''
+FRAMES=r'''(n) => new Promise(res => { let k=0; const f=()=>(++k>=n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })'''
+TOAST=r'''() => { const t=document.querySelector('#toast'); return t && !t.hidden ? t.textContent : ''; }'''
+CENTER=r'''() => { const r=document.querySelector('#map3d').getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2, r.width, r.height, r.x, r.y]; }'''
+NOTE_3D='The simulation is flat (2D). Heights are drawn, not sensed: the lidar sees one flat slice at 0.40 m; the sonar and radar are flat too.'
+LABEL_3D='3D view of the robot and its world. Drag to turn, pinch or scroll to zoom, tap the floor to add a goal; arrows turn, plus and minus zoom.'
+# contrast of two CSS colours (WCAG)
+LUM=r'''(pairs) => { const cv=document.createElement('canvas').getContext('2d');
+  const rgb=s=>{cv.fillStyle='#000'; cv.fillStyle=s; const h=cv.fillStyle; if(h[0]==='#') return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); return h.match(/[\d.]+/g).slice(0,3).map(Number);};
+  const L=c=>{const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
+  const cs=getComputedStyle(document.documentElement), tok=n=>cs.getPropertyValue('--'+n).trim();
+  return pairs.map(([a,b])=>{const x=L(rgb(tok(a))), y=L(rgb(tok(b))); return [a,b,+((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)).toFixed(2)];}); }'''
+def near(a,b,tol=1e-6): return all(abs(x-y)<=tol for x,y in zip(a,b))
+async def frames(pg,n=3): await pg.evaluate(FRAMES,n)
+async def settle(pg): await pg.wait_for_timeout(380); await frames(pg,2)
+async def drag(pg,x0,y0,dx,dy,button='left',steps=8):
+    await pg.mouse.move(x0,y0); await pg.mouse.down(button=button)
+    await pg.mouse.move(x0+dx,y0+dy,steps=steps); await pg.mouse.up(button=button); await frames(pg,2)
+async def controls3d(b,watch):
+    area('3D controls')
+    ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme='light'); pg=await ctx.new_page(); watch(pg)
+    await fresh(pg)
+    # s1 r1, r2: the switch first in the view buttons, with its words and tooltips
+    sw=await pg.evaluate('''() => { const v=document.querySelector('.mapview:not(.mv-top)'), d=v.firstElementChild;
+      return {id:d.id, cls:d.className, role:d.getAttribute('role'), label:d.getAttribute('aria-label'),
+        b:[...d.querySelectorAll('button')].map(x=>[x.id,x.textContent,x.title,x.getAttribute('aria-pressed')])}; }''')
+    check(sw['id']=='mv-dim' and sw['cls']=='seg sm' and sw['role']=='group' and sw['label']=='Map view'
+          and sw['b']==[['mv-2d','2D','2D map (D)','true'],['mv-3d','3D','3D view (D)','false']],f's1 r1, r2: the view bar begins with the 2D | 3D switch: {sw}')
+    box2=await pg.evaluate("(r => [r.x,r.y,r.width,r.height])(document.querySelector('#map').getBoundingClientRect())")
+    st=await pg.evaluate("(document.querySelector('#mv-3d').click(), [document.querySelector('#v3-wait') && !document.querySelector('#v3-wait').hidden, document.querySelector('#v3-wait') && document.querySelector('#v3-wait').textContent])")
+    check(st==[True,'Building the 3D view…'],f's1 r4: pressing 3D shows "Building the 3D view…" until the first frame ({st})')
+    await frames(pg,4)
+    r=await pg.evaluate('''() => { const m=document.querySelector('#map'), c=document.querySelector('#map3d'), w=document.querySelector('#v3-wait'), r=c.getBoundingClientRect(), wr=w.getBoundingClientRect();
+      return {mapHidden:m.hidden, box:[r.x,r.y,r.width,r.height], wait:w.hidden, pressed:[document.querySelector('#mv-2d').getAttribute('aria-pressed'), document.querySelector('#mv-3d').getAttribute('aria-pressed')], state:window.__v3.state()}; }''')
+    check(r['mapHidden'] and near(r['box'],box2,0.5),f's1 r3: in 3D #map is hidden and #map3d takes its box {[round(v) for v in r["box"]]} (2D {[round(v) for v in box2]})')
+    check(r['wait'] and r['pressed']==['false','true'] and r['state']['mode']=='3d',f's1 r4: the wait is gone after the first frame; the switch shows 3D pressed {r["pressed"]}')
+    # s1 r3: only the shown view draws: the 2D map's pixels stay while 3D runs; 3D draws nothing in 2D, Analyze or the phone's Learn
+    px0=await pg.evaluate("document.querySelector('#map').toDataURL().length+':'+document.querySelector('#map').toDataURL().slice(-64)")
+    await pg.evaluate("document.querySelector('#run').click()"); await pg.wait_for_timeout(800); await pg.evaluate("document.querySelector('#run').click()")
+    px1=await pg.evaluate("document.querySelector('#map').toDataURL().length+':'+document.querySelector('#map').toDataURL().slice(-64)")
+    n3=await pg.evaluate('window.__v3.stats().n')
+    check(px0==px1 and n3>5,f's1 r3: while 3D shows and the robot drives, the 2D map draws nothing (its pixels unchanged); 3D drew {n3} frames')
+    async def n3d_while(setup,undo):
+        await pg.evaluate(setup); await pg.evaluate('window.__v3.statsReset()')
+        await pg.evaluate("document.querySelector('#run').click()"); await pg.wait_for_timeout(700); await pg.evaluate("document.querySelector('#run').click()")
+        n=await pg.evaluate('window.__v3.stats().n'); await pg.evaluate(undo); await frames(pg,2); return n
+    await blur(pg)
+    n_an=await n3d_while("window.__an.setMode('an')","window.__an.setMode('sim')")
+    await pg.evaluate("window.__v3.set('2d')")
+    n_2d=await n3d_while("0","0")
+    await pg.evaluate("window.__v3.set('3d')")
+    check(n_an==0 and n_2d==0,f's1 r3: 3D draws 0 frames in Analyze ({n_an}) and while 2D shows ({n_2d})')
+    # s1 r2: D toggles, not from a text field nor in Analyze
+    await blur(pg); await pg.keyboard.press('d'); await frames(pg,2); d1=await pg.evaluate('window.__v3.state().mode')
+    await pg.keyboard.press('d'); await frames(pg,2); d2=await pg.evaluate('window.__v3.state().mode')
+    await pg.evaluate("(() => { const i=document.createElement('input'); i.id='uit-in'; document.body.appendChild(i); i.focus(); })()")
+    await pg.keyboard.press('d'); d3=await pg.evaluate('window.__v3.state().mode')
+    await pg.evaluate("document.querySelector('#uit-in').remove()"); await blur(pg)
+    await pg.keyboard.press('a'); await pg.wait_for_timeout(200); await pg.keyboard.press('d'); d4=await pg.evaluate('window.__v3.state().mode')
+    await pg.keyboard.press('a'); await pg.wait_for_timeout(200)
+    check([d1,d2,d3,d4]==['2d','3d','3d','3d'],f's1 r2: D toggles 3D → 2D → 3D; typed in a text field or in Analyze it does nothing ({[d1,d2,d3,d4]})')
+
+    # s7 r1: the camera segment at the view's bottom left, its words; C cycles
+    seg=await pg.evaluate('''() => { const s=document.querySelector('#v3-cam'), r=s.getBoundingClientRect(), m=document.querySelector('#map3d').getBoundingClientRect();
+      return {txt:[...s.querySelectorAll('button')].map(b=>b.innerText.trim()).join(' · '), left:r.left-m.left, bottom:m.bottom-r.bottom, w:m.width, h:m.height, hidden:s.hidden, pressed:s.querySelector('[aria-pressed="true"]').dataset.cam}; }''')
+    check(not seg['hidden'] and seg['txt']=="Orbit · Chase · Robot's eye" and seg['pressed']=='orbit',f's7 r1: the camera segment reads "{seg["txt"]}", Orbit pressed')
+    check(seg['left']<seg['w']*0.25 and 0<=seg['bottom']<seg['h']*0.3,f"s7 r1: it sits at the view's bottom left ({seg['left']:.0f} px from the left, {seg['bottom']:.0f} px from the bottom)")
+    # s7 r2: the default orbit: the world's centre, 45°, pitch 55°, from the south, the least distance that shows the whole world
+    W,H=(await pg.evaluate('window.__nav.world'))[:2]
+    o=await pg.evaluate('''([W,H]) => { const c=window.__v3.cam(), cv=document.querySelector('#map3d').getBoundingClientRect(), A=window.__v3.V3, hw=window.__nav.HEIGHTS ? window.__nav.HEIGHTS.wall : 2.2;
+      const ins=()=>{ let ok=true; for (let i=0;i<8;i++) { const q=A.project(i&1?W:0, i&2?H:0, i&4?hw:0); ok=ok && q && q[0]>=cv.left-1 && q[0]<=cv.right+1 && q[1]>=cv.top-1 && q[1]<=cv.bottom+1; } return ok; };
+      return {o:c.orbit, d0:c.d0, fov:c.cur[6], all:ins()}; }''',[W,H])
+    oo=o['o']
+    check(oo['yaw']==-90 and oo['pitch']==55 and o['fov']==45 and abs(oo['tx']-W/2)<1e-9 and abs(oo['ty']-H/2)<1e-9 and o['all'],
+          f"s7 r2: Orbit's default: yaw {oo['yaw']} (from the south), pitch {oo['pitch']}°, 45° field ({o['fov']}), target the centre ({oo['tx']}, {oo['ty']}), every corner of the world on screen")
+    tight=await pg.evaluate('''([W,H]) => { const A=window.__v3.V3, c=window.__v3.cam(), o=c.orbit, cv=document.querySelector('#map3d').getBoundingClientRect(), hw=2.2, m=new Float32Array(16);
+      const p=o.pitch*Math.PI/180, y=o.yaw*Math.PI/180, d=o.dist*0.97, ex=o.tx+d*Math.cos(p)*Math.cos(y), ey=o.ty+d*Math.cos(p)*Math.sin(y), ez=d*Math.sin(p);
+      let fx=o.tx-ex,fy=o.ty-ey,fz=-ez; const fl=Math.hypot(fx,fy,fz); fx/=fl;fy/=fl;fz/=fl; let sx=fy,sy=-fx; const sl=Math.hypot(sx,sy); sx/=sl; sy/=sl; const ux=-sy*fz, uy=sx*fz, uz=sx*fy-sy*fx;
+      m.set([sx,ux,-fx,0, sy,uy,-fy,0, 0,uz,-fz,0, -(sx*ex+sy*ey), -(ux*ex+uy*ey+uz*ez), fx*ex+fy*ey+fz*ez, 1]); A.setView(m, Math.PI/4, 0.1, 400);
+      let out=0; for (let i=0;i<8;i++) { const q=A.project(i&1?W:0, i&2?H:0, i&4?hw:0); if (!q || q[0]<cv.left-1 || q[0]>cv.right+1 || q[1]<cv.top-1 || q[1]>cv.bottom+1) out++; }
+      return out; }''',[W,H])
+    await pg.evaluate("window.__v3.V3.defaultView()")
+    check(tight>0,f's7 r2: 3 % closer, {tight} corner(s) leave the view: the default is the least distance')
+    # s7 r6: mouse: left-drag turns, Shift-drag and right-drag pan, the wheel 1.1 a notch
+    cx,cy,cw,ch,cl,ct=await pg.evaluate(CENTER)
+    c0=(await pg.evaluate(CAMS))['orbit']
+    await drag(pg,cx,cy,120,0)
+    c1=(await pg.evaluate(CAMS))['orbit']
+    check(abs(c1['yaw']-c0['yaw'])>20 and c1['tx']==c0['tx'] and c1['ty']==c0['ty'],f's7 r6: a left-drag of 120 px turns the orbit (yaw {c0["yaw"]:.1f} → {c1["yaw"]:.1f}°), target kept')
+    await pg.keyboard.down('Shift'); await drag(pg,cx,cy,-80,40); await pg.keyboard.up('Shift')
+    c2=(await pg.evaluate(CAMS))['orbit']
+    check(c2['yaw']==c1['yaw'] and (abs(c2['tx']-c1['tx'])+abs(c2['ty']-c1['ty']))>0.5,f"s7 r6: Shift-drag pans (target ({c1['tx']:.2f}, {c1['ty']:.2f}) → ({c2['tx']:.2f}, {c2['ty']:.2f})), yaw kept")
+    await drag(pg,cx,cy,60,-40,button='right')
+    c3=(await pg.evaluate(CAMS))['orbit']
+    check(c3['yaw']==c2['yaw'] and (abs(c3['tx']-c2['tx'])+abs(c3['ty']-c2['ty']))>0.3,'s7 r6: a right-drag pans too, yaw kept')
+    d0=c3['dist']; await pg.mouse.move(cx,cy); await pg.mouse.wheel(0,-100); await frames(pg,2)
+    d1=(await pg.evaluate(CAMS))['orbit']['dist']
+    check(abs(d0/d1-1.1)<1e-9,f's7 r6: one wheel notch zooms 1.1× ({d0:.3f} → {d1:.3f} m)')
+    # s7 r3: the orbit's limits
+    await drag(pg,cx,cy,0,900,steps=20); p_hi=(await pg.evaluate(CAMS))['orbit']['pitch']
+    await drag(pg,cx,cy-200,0,-900,steps=20); p_lo=(await pg.evaluate(CAMS))['orbit']['pitch']
+    await pg.mouse.move(cx,cy)
+    for _ in range(40): await pg.mouse.wheel(0,-300)
+    await frames(pg,2); dn=await pg.evaluate(CAMS)
+    for _ in range(40): await pg.mouse.wheel(0,300)
+    await frames(pg,2); df=await pg.evaluate(CAMS)
+    await pg.keyboard.down('Shift')
+    for _ in range(6): await drag(pg,cx-300,cy,600,300,steps=6)
+    await pg.keyboard.up('Shift'); tg=(await pg.evaluate(CAMS))['orbit']
+    check(p_hi==89 and p_lo==10,f's7 r3: the orbit tilts between 10° and 89° (dragged to {p_lo}° and {p_hi}°)')
+    check(abs(dn['orbit']['dist']-0.25*dn['d0'])<1e-9 and abs(df['orbit']['dist']-1.5*df['d0'])<1e-9,f"s7 r3: it zooms between 0.25 and 1.5 × the default ({dn['orbit']['dist']/dn['d0']:.3f}, {df['orbit']['dist']/df['d0']:.3f})")
+    check(0<=tg['tx']<=W and 0<=tg['ty']<=H and (tg['tx'] in (0,W) or tg['ty'] in (0,H)),f"s7 r3: a long pan stops with the target on the world's edge ({tg['tx']:.2f}, {tg['ty']:.2f})")
+    # s7 r1: 0 and ⤢ reset the camera (eased), ⤢ dimmed at the default
+    await blur(pg); await pg.keyboard.press('0'); await settle(pg)
+    o2=await pg.evaluate(CAMS)
+    check(o2['orbit']['yaw']==-90 and o2['orbit']['pitch']==55 and abs(o2['orbit']['dist']-o2['d0'])<1e-9 and await pg.evaluate("document.querySelector('#mv-fit').disabled"),
+          "s7 r1: 0 resets the orbit to its default, and ⤢ (Reset the camera) is dimmed there")
+    await drag(pg,cx,cy,90,30); fit_on=await pg.evaluate("!document.querySelector('#mv-fit').disabled && document.querySelector('#mv-fit').title")
+    await pg.click('#mv-fit'); await settle(pg); o3=await pg.evaluate(CAMS)
+    check(fit_on=='Reset the camera (0)' and o3['orbit']['yaw']==-90 and o3['orbit']['pitch']==55,f"s7 r1: ⤢ ({fit_on!r}) resets it too")
+    # s7 r8: keys with the canvas focused: ← → 15°, ↑ ↓ 5°, + − 1.25×, Shift+arrows 1 m
+    await pg.focus('#map3d'); k0=(await pg.evaluate(CAMS))['orbit']
+    for k in ['ArrowLeft','ArrowUp','+']: await pg.keyboard.press(k)
+    await settle(pg); k1=(await pg.evaluate(CAMS))['orbit']
+    await pg.keyboard.press('Shift+ArrowRight'); await pg.keyboard.press('Shift+ArrowUp'); await settle(pg); k2=(await pg.evaluate(CAMS))['orbit']
+    await pg.keyboard.press('-'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowDown'); await settle(pg); k3=(await pg.evaluate(CAMS))['orbit']
+    import math
+    y=math.radians(k1['yaw']); want=(k1['tx']-math.sin(y)-math.cos(y), k1['ty']+math.cos(y)-math.sin(y))
+    check(k1['yaw']==k0['yaw']-15 and k1['pitch']==k0['pitch']+5 and abs(k0['dist']/k1['dist']-1.25)<1e-9,f"s7 r8: ← turns 15° ({k0['yaw']} → {k1['yaw']}), ↑ tilts 5° ({k0['pitch']} → {k1['pitch']}), + zooms 1.25×")
+    check(abs(k2['tx']-want[0])<1e-9 and abs(k2['ty']-want[1])<1e-9,f"s7 r8: Shift+→ and Shift+↑ pan 1 m right and 1 m ahead (target ({k2['tx']:.3f}, {k2['ty']:.3f}), expected ({want[0]:.3f}, {want[1]:.3f}))")
+    check(k3['yaw']==k2['yaw']+15 and k3['pitch']==k2['pitch']-5 and abs(k3['dist']/k2['dist']-1.25)<1e-9,'s7 r8: → ↓ − undo the turn, the tilt and the zoom')
+    # s7 r9: a change eases over 300 ms
+    await pg.keyboard.press('0'); await settle(pg)
+    await blur(pg); await pg.keyboard.press('c'); await pg.wait_for_timeout(90)
+    e1=await pg.evaluate(POSE); await pg.wait_for_timeout(330); await frames(pg,2); e2=await pg.evaluate(POSE)
+    mid=e1['tween'] and not near(e1['c']['cur'][:3],e1['c']['goal'][:3],1e-3)
+    check(e1['mode']=='chase' and mid and not e2['tween'] and near(e2['c']['cur'],e2['c']['goal'],1e-9),f's7 r9: C moves to Chase over 300 ms (mid-way at 90 ms: {mid}; there at 420 ms: {not e2["tween"]})')
+    # s7 r4: Chase: 4 m behind and 2.5 m above the true pose, pitch 25°, 60°
+    p=e2; rx,ry,rth=p['r']
+    behind=[rx-4*math.cos(rth),ry-4*math.sin(rth),2.5]
+    pitch=-math.degrees(math.asin(p['f'][2])); hd=math.degrees(math.atan2(p['f'][1],p['f'][0])-rth)
+    check(near(p['e'],behind,1e-6) and abs(pitch-25)<1e-6 and abs(((hd+180)%360)-180)<1e-6 and p['fov']==60 and await pg.evaluate("document.querySelector('#mv-follow').getAttribute('aria-pressed')")=='true',
+          f"s7 r4: Chase sits 4 m behind and 2.5 m above the robot ({[round(v,3) for v in p['e']]} vs {[round(v,3) for v in behind]}), looks 25° down ({pitch:.2f}) along the heading, 60°; ◎ pressed")
+    await drag(pg,cx,cy,1400,0,steps=30); y1=(await pg.evaluate(CAMS))['chase']['yaw']
+    await drag(pg,cx,cy,-2800,0,steps=60); y2=(await pg.evaluate(CAMS))['chase']['yaw']
+    await pg.mouse.move(cx,cy)
+    for _ in range(30): await pg.mouse.wheel(0,-300)
+    await frames(pg,2); dn=(await pg.evaluate(CAMS))['chase']['dist']
+    for _ in range(30): await pg.mouse.wheel(0,300)
+    await frames(pg,2); df=(await pg.evaluate(CAMS))['chase']['dist']
+    check(y1==-180 and y2==180 and dn==1.5 and df==12,f's7 r4: dragging turns Chase up to ±180° about the robot ({y1}, {y2}); its distance stays 1.5–12 m ({dn}, {df})')
+    # F and ◎ choose Chase (and again: back to Orbit)
+    await blur(pg); await pg.keyboard.press('0'); await pg.keyboard.press('f'); await settle(pg); f1=(await pg.evaluate(CAMS))['mode']
+    await pg.click('#mv-follow'); await settle(pg); f2=(await pg.evaluate(CAMS))['mode']
+    await pg.click('#mv-follow'); await settle(pg); f3=(await pg.evaluate(CAMS))['mode']
+    check([f1,f2,f3]==['orbit','chase','orbit'] or [f1,f2,f3]==['chase','orbit','chase'],f's7 r1: F and ◎ toggle Chase ({[f1,f2,f3]})')
+    # s7 r5: Robot's eye
+    await pg.evaluate("window.__v3.set('3d','eye')"); await pg.wait_for_timeout(10); await settle(pg)
+    p=await pg.evaluate(POSE); rx,ry,rth=p['r']
+    hd=math.degrees(math.atan2(p['f'][1],p['f'][0])-rth)
+    check(near(p['e'],[rx,ry,0.6],1e-6) and abs(p['f'][2])<1e-9 and abs(((hd+180)%360)-180)<1e-6 and p['fov']==75,
+          f"s7 r5: Robot's eye sits at the true pose at 0.6 m ({[round(v,3) for v in p['e']]}), looks along the heading, 75°")
+    await drag(pg,cx,cy,2000,1200,steps=30); e1=(await pg.evaluate(CAMS))['eye']
+    await drag(pg,cx,cy,-4000,-2400,steps=60); e2=(await pg.evaluate(CAMS))['eye']
+    check(e1['yaw']==60 and e1['pitch']==30 and e2['yaw']==-60 and e2['pitch']==-30,f"s7 r5: dragging looks at most ±60° and ±30° ({e1['yaw']}/{e1['pitch']}, {e2['yaw']}/{e2['pitch']})")
+    n0=await pg.evaluate('window.__nav.WPS.length')
+    await pg.mouse.dblclick(cx,cy); await settle(pg); e3=(await pg.evaluate(CAMS))['eye']
+    await pg.wait_for_timeout(350)
+    check(e3['yaw']==0 and e3['pitch']==0 and await pg.evaluate('window.__nav.WPS.length')==n0,f"s7 r5: a double-click recentres the eye ({e3['yaw']}, {e3['pitch']}) and adds no goal")
+    # s7 r9: with prefers-reduced-motion, cuts; Chase follows rigidly
+    await pg.emulate_media(reduced_motion='reduce')
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await frames(pg,2); q=await pg.evaluate(CAMS)
+    await pg.evaluate("window.__v3.set('3d','chase')"); await frames(pg,1)
+    await pg.evaluate("document.querySelector('#run').click()")
+    bad=await pg.evaluate('''async () => { let worst=0; for (let i=0;i<40;i++) { await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+        const c=window.__v3.cam(), rb=window.__v3.rb(); const ex=rb[0]-4*Math.cos(rb[2]), ey=rb[1]-4*Math.sin(rb[2]);
+        worst=Math.max(worst, Math.hypot(c.cur[0]-ex, c.cur[1]-ey), c.tween?9:0); } return worst; }''')
+    await pg.evaluate("document.querySelector('#run').click()")
+    check(not q['tween'] and near(q['cur'],q['goal'],1e-9) and bad<1e-6,f's7 r9: with reduced motion a change cuts, and Chase follows the robot rigidly (largest offset {bad:.2e} m over 40 frames)')
+    await pg.emulate_media(reduced_motion='no-preference')
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await settle(pg)
+
+    # s8 r1: Goal: a tap adds a goal where its ray meets the floor, through the 2D handler
+    await pg.evaluate("window.__nav.loadLevel(0)"); await settle(pg)
+    cx,cy,cw,ch,cl,ct=await pg.evaluate(CENTER)
+    pt=[cl+cw*0.62,ct+ch*0.72]
+    want=await pg.evaluate('([x,y]) => window.__v3.pick(x,y)',pt)
+    n0=await pg.evaluate('window.__nav.WPS.length')
+    await pg.mouse.move(*pt); await pg.mouse.down(); await pg.mouse.move(pt[0]+3,pt[1]+1); await pg.mouse.up(); await frames(pg,2)
+    w=await pg.evaluate('([x,y]) => window.__nav.WPS.find(w=>Math.abs(w.x-x)<1e-3 && Math.abs(w.y-y)<1e-3) || null',want)
+    check(w is not None and await pg.evaluate('window.__nav.WPS.length')==n0+1,f"s8 r1, s7 r6: a click that moves 3 px adds a goal at the floor point under it ({w and round(w['x'],3)}, {w and round(w['y'],3)})")
+    n1=await pg.evaluate('window.__nav.WPS.length')
+    await drag(pg,pt[0],pt[1],8,0); n2=await pg.evaluate('window.__nav.WPS.length')
+    check(n2==n1,f's7 r6: a press that moves 8 px turns instead and adds no goal ({n1} → {n2})')
+    # s8 r2: a ray above the horizon adds nothing and says so for 2 s
+    await pg.evaluate("window.__v3.set('3d','eye')"); await settle(pg)
+    await pg.mouse.click(cx,ct+8); await pg.wait_for_timeout(400)
+    tst=await pg.evaluate(TOAST); n3=await pg.evaluate('window.__nav.WPS.length')
+    await pg.wait_for_timeout(2000); tst2=await pg.evaluate(TOAST)
+    check(n3==n2 and tst=='Tap the floor to add a goal' and tst2=='',f's8 r2: a tap on the sky adds nothing and toasts "{tst}" for 2 s (then "{tst2}")')
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await settle(pg)
+    # Select: the robot under the pointer, through mapPick(x, y, 18)
+    await blur(pg); await pg.keyboard.press('v')
+    rp=await pg.evaluate("(r => window.__v3.project(r.x, r.y, 0))(window.__nav.S.robot)")
+    await pg.mouse.click(rp[0]+6,rp[1]-4); await pg.wait_for_timeout(150)
+    sel=await pg.evaluate("[!document.querySelector('#selcard').hidden, document.querySelector('#sel-title').textContent]")
+    check(sel==[True,'True pose'],f's8 r1: Select on the robot in 3D pins its card ({sel})')
+    await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape'); await pg.keyboard.press('g')
+    # s8 r3: the other tools open the 2D map with the tool, and say so; their tooltips say it first
+    tips=await pg.evaluate("[...document.querySelectorAll('#maptools [data-tool]')].map(b=>[b.dataset.tool,b.title])")
+    ok=all(t.endswith('(opens the 2D map)')==(k not in ('select','wp')) for k,t in tips)
+    check(ok,'s8 r3: in 3D the tooltips of Goal with heading, Kidnap, Beacon, Paint and Erase add "(opens the 2D map)": '+'; '.join(t for _,t in tips[2:4]))
+    res=[]
+    for key,tool,name in [('k','kidnap','Kidnap'),('w','paint','Paint obstacles')]:
+        await pg.evaluate("window.__v3.set('3d')"); await blur(pg); await pg.keyboard.press(key); await pg.wait_for_timeout(100)
+        res.append([await pg.evaluate("[window.__v3.state().mode, document.querySelector('#map').dataset.tool]"), await pg.evaluate(TOAST), tool, name])
+        await pg.keyboard.press('Escape')
+    await pg.evaluate("window.__v3.set('3d')"); await pg.click('#maptools [data-tool="erase"]'); await pg.wait_for_timeout(100)
+    res.append([await pg.evaluate("[window.__v3.state().mode, document.querySelector('#map').dataset.tool]"), await pg.evaluate(TOAST), 'erase', 'Erase obstacles'])
+    await pg.keyboard.press('Escape')
+    for (st,tool),t,want_tool,name in res:
+        check(st=='2d' and tool==want_tool and t==f'{name} works on the 2D map',f's8 r3: {name} in 3D shows the 2D map with it active ({st}, {tool}) and toasts "{t}"')
+    t2=await pg.evaluate("document.querySelector('#maptools [data-tool=\"kidnap\"]').title")
+    check(t2=='Kidnap (K)','s8 r3: back in 2D the tooltips lose the note: '+t2)
+
+    # s9 r1: the hash ends with view and cam in 3D, has neither in 2D
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await pg.wait_for_timeout(350); h1=await pg.evaluate('location.hash')
+    await blur(pg); await pg.keyboard.press('c'); await pg.wait_for_timeout(350); h2=await pg.evaluate('location.hash')
+    await pg.keyboard.press('d'); await pg.wait_for_timeout(350); h3=await pg.evaluate('location.hash')
+    check(h1.endswith('&view=3d&cam=orbit') and h2.endswith('&view=3d&cam=chase') and 'view=' not in h3 and 'cam=' not in h3,f's9 r1: the hash ends "&view=3d&cam=orbit", then "…cam=chase" after C; in 2D neither ({h3[-30:]})')
+    # s9 r3: the choice is kept in nav-stack-lab.layout
+    await pg.keyboard.press('d'); await pg.wait_for_timeout(100)
+    ws=await pg.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.layout')||'{}')")
+    check(ws.get('view')=='3d' and ws.get('cam')=='chase',f"s9 r3: WS.view and WS.cam are saved in nav-stack-lab.layout ({ws.get('view')}, {ws.get('cam')})")
+    # s9 r2: no setup hash: the remembered view; a setup hash decides (no view: 2D); invalid values are ignored
+    out=[]
+    for h in ['', '#learn', '#l=L1&seed=7', '#l=L2&seed=3&view=3d&cam=eye', '#l=L1&seed=7&view=4d&cam=eye', '#l=L1&seed=7&view=3d&cam=top']:
+        await fresh(pg,h); out.append([h,(await pg.evaluate('window.__v3.state()'))])
+    exp=[('3d','chase'),('3d','chase'),('2d',None),('3d','eye'),('2d',None),('3d','orbit')]
+    good=all(s['mode']==m and (c is None or s['cam']==c) for (h,s),(m,c) in zip(out,exp))
+    check(good,'s9 r2: remembered 3D/Chase opens with no setup hash and with #learn; a setup hash without view opens 2D; view=3d&cam=eye opens Eye; view=4d is 2D; cam=top is Orbit: '+str([(h,s['mode'],s['cam']) for h,s in out]))
+    # a pasted link while open applies its view
+    await pg.evaluate("location.hash='#l=L1&seed=7&view=3d&cam=eye'"); await pg.wait_for_timeout(500)
+    s=await pg.evaluate('window.__v3.state()')
+    check(s['mode']=='3d' and s['cam']=='eye',f's9 r2: a pasted link with view=3d&cam=eye shows Eye ({s})')
+    # the first open is 2D
+    ctx2=await b.new_context(viewport={'width':1440,'height':900}); pg2=await ctx2.new_page(); watch(pg2)
+    await fresh(pg2); s=await pg2.evaluate('window.__v3.state()')
+    check(s['mode']=='2d',f"s9: a browser's first open shows 2D ({s['mode']})")
+    await ctx2.close()
+
+    # s1 r4: a level change frames the new world and keeps the camera
+    await fresh(pg,'#l=L1&seed=7&view=3d&cam=orbit'); await settle(pg)
+    cx,cy,cw,ch,cl,ct=await pg.evaluate(CENTER)
+    await drag(pg,cx,cy,100,40); await pg.evaluate("window.__v3.set('3d','chase')"); await settle(pg)
+    await pg.evaluate("window.__nav.loadLevel(4)"); await settle(pg)
+    a=await pg.evaluate(CAMS); W5,H5=(await pg.evaluate('window.__nav.world'))[:2]
+    check(a['mode']=='chase' and a['orbit']['yaw']==-90 and a['orbit']['tx']==W5/2 and a['chase']=={'yaw':0,'pitch':25,'dist':4},f"s1 r4: after a level change the camera stays Chase and the framing is the new world's default")
+
+    # s12 r4, r5, r6: the key in 3D; contrast in light and dark; the canvas's label and the focus order
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await pg.click('#mv-key'); await frames(pg,3)
+    k=await pg.evaluate('''() => { const k=document.querySelector('#legend3d'), r=k.getBoundingClientRect(); return {first:k.firstElementChild && k.firstElementChild.textContent, n:k.querySelectorAll('span').length, shown:r.height>0}; }''')
+    check(k['shown'] and k['first']==NOTE_3D and k['n']>=4,f"s12 r4: in 3D the key shows the note first, then {k['n']} entries")
+    await pg.click('#mv-key')
+    for scheme in ('light','dark'):
+        await pg.emulate_media(color_scheme=scheme); await pg.wait_for_timeout(120)
+        await pg.evaluate("window.__v3.fix(0.75, 30)"); await frames(pg,2)
+        await pg.evaluate("document.querySelector('#v3-wait').hidden=false")
+        txt=await pg.evaluate('''() => { const rgba=s=>{const m=s.match(/[\\d.]+/g)||[0,0,0,0]; return [+m[0],+m[1],+m[2],m[3]==null?1:+m[3]];};
+          const lum=c=>{const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
+          const raise=rgba(getComputedStyle(document.querySelector('#v3-note')).getPropertyValue('--raise').trim().replace(/^#(..)(..)(..)$/,(m,a,b,c)=>`rgb(${parseInt(a,16)},${parseInt(b,16)},${parseInt(c,16)})`));
+          const bgOf=el=>{for(let e=el;e;e=e.parentElement){const c=rgba(getComputedStyle(e).backgroundColor); if(c[3]>=1) return [c,e];} return [[255,255,255,1],null];};
+          return ['#v3-note','#v3-chip','#v3-wait','#v3-cam button[aria-pressed="false"]','#v3-cam button[aria-pressed="true"]','#mv-2d','#mv-3d','.v3lost-box p'].map(s=>{const el=document.querySelector(s); if(!el) return [s,null];
+            const [bg,host]=bgOf(el), fg=rgba(getComputedStyle(el).color), a=lum(fg), b=lum(bg), sel=el.closest('#v3-cam,#mv-dim');
+            const onRaise=[...[0,1,2]].every(i=>Math.abs(bg[i]-raise[i])<1.5) || (host && host.matches('button[aria-pressed="true"]'));
+            return [s,+((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2), onRaise];}); }''')
+        await pg.evaluate("document.querySelector('#v3-wait').hidden=true"); await pg.evaluate("window.__v3.fix()")
+        bad=[t for t in txt if t[1] is None or t[1]<4.5 or not t[2]]
+        check(not bad,f's12 r5 ({scheme}): text over the 3D view sits on --raise at ≥ 4.5:1: '+', '.join(f'{s} {c}' for s,c,_ in txt)+(f' — FAILING {bad}' if bad else ''))
+        marks=await pg.evaluate(LUM,[[t,'map-bg'] for t in ['ink','accent','warn','amber','beacon','ok','radar','rose','muted','obst-edge']])
+        lowm=[m for m in marks if m[2]<3]
+        check(not lowm,f's12 r5 ({scheme}): every mark ≥ 3:1 against the lit floor: '+', '.join(f'{a} {c}' for a,_,c in marks)+(f' — FAILING {lowm}' if lowm else ''))
+    await pg.emulate_media(color_scheme='light')
+    a=await pg.evaluate("[document.querySelector('#map3d').getAttribute('tabindex'), document.querySelector('#map3d').getAttribute('aria-label')]")
+    check(a==['0',LABEL_3D],f's12 r6: #map3d has tabindex 0 and its label ({a[0]})')
+    order=await pg.evaluate('''() => { const all=[...document.querySelectorAll('.mapwrap button, .mapwrap canvas[tabindex], .mapwrap [tabindex="0"]')].filter(e=>e.offsetParent!==null && !e.disabled && e.tabIndex>=0);
+      const tag=e=>e.closest('#maptools')?'tools':e.id==='map3d'?'canvas':e.closest('#v3-cam')?'camera':e.closest('.mapview')?'view':'other:'+(e.id||e.className);
+      const out=[]; for (const e of all) { const t=tag(e); if (out[out.length-1]!==t) out.push(t); } return out; }''')
+    check(order==['tools','canvas','view','camera'],f's12 r6: focus order in the view: {" → ".join(order)}')
+    # the help sheet and the palette
+    await blur(pg); await pg.keyboard.press('?'); await pg.wait_for_timeout(100)
+    rows=await pg.evaluate('''() => [...document.querySelectorAll('#keysdlg section')].flatMap(s=>[...s.querySelectorAll('dt')].map(t=>[s.querySelector('h4').textContent, t.innerText.replace(/\\s+/g,' ').trim(), t.nextElementSibling.innerText]))''')
+    await pg.keyboard.press('Escape')
+    want=[['Map','D','2D ⇄ 3D'],['3D','Drag · wheel','Turn · zoom (Shift-drag pans)'],['3D','← → ↑ ↓ · + −','Turn, tilt, zoom (focus the 3D view)'],['3D','C','Next camera']]
+    have=[r for r in want if r in rows]; we=[r for r in rows if r[0]=='Map' and r[1]=='W E']
+    check(len(have)==4 and we,f'the keyboard sheet lists D, the 3D keys and W E ({len(have)}/4; W E: {we})')
+    await pg.keyboard.press('Control+k'); await pg.wait_for_timeout(150)
+    names=await pg.evaluate("window.__palItems ? window.__palItems().map(i=>i.name) : null")
+    shown=[]
+    for q in ('3D','2D map'):
+        await pg.fill('#pal-q',q); await pg.wait_for_timeout(150)
+        shown+=await pg.evaluate("[...document.querySelectorAll('#pal-list [role=option], #pal-list li')].map(e=>e.innerText.replace(/\\s+/g,' ').trim())")
+    await pg.keyboard.press('Escape')
+    need=['3D view','2D map','3D camera: Orbit','3D camera: Chase',"3D camera: Robot's eye"]
+    check(all(any(s.startswith(n) for s in shown) for n in need),f'the palette offers {need}: {shown[:8]}')
+    await ctx.close()
+
+    # s7 r7: touch: one finger turns, pinch zooms, two fingers pan, a tap acts as the tool; and the phone's words
+    ctx=await b.new_context(viewport={'width':375,'height':812},has_touch=True,is_mobile=True,color_scheme='light'); pg=await ctx.new_page(); watch(pg)
+    await fresh(pg,'#l=L1&seed=7&view=3d&cam=orbit'); await settle(pg)
+    cdp=await ctx.new_cdp_session(pg)
+    cx,cy,cw,ch,cl,ct=await pg.evaluate(CENTER)
+    ta=await pg.evaluate("getComputedStyle(document.querySelector('#map3d')).touchAction")
+    seg=await pg.evaluate("[...document.querySelectorAll('#v3-cam button')].map(b=>b.innerText.trim()).join(' · ')")
+    check(ta=='none' and seg=='Orbit · Chase · Eye',f's7 r1, r7: on a phone #map3d has touch-action {ta}; the segment reads "{seg}"')
+    async def touch(kind,pts): await cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
+    async def gesture(a,b,steps=8):
+        await touch('touchStart',a)
+        for s in range(1,steps+1): await touch('touchMove',[(p[0]+(q[0]-p[0])*s/steps,p[1]+(q[1]-p[1])*s/steps) for p,q in zip(a,b)])
+        await touch('touchEnd',[]); await frames(pg,2)
+    t0=(await pg.evaluate(CAMS))['orbit']
+    await gesture([(cx-40,cy)],[(cx+40,cy)]); t1=(await pg.evaluate(CAMS))['orbit']
+    await gesture([(cx-30,cy),(cx+30,cy)],[(cx-60,cy),(cx+60,cy)]); t2=(await pg.evaluate(CAMS))['orbit']
+    await gesture([(cx-40,cy),(cx+40,cy)],[(cx-10,cy+30),(cx+70,cy+30)]); t3=(await pg.evaluate(CAMS))['orbit']
+    check(abs(t1['yaw']-t0['yaw'])>5 and t1['dist']==t0['dist'],f"s7 r7: one finger turns ({t0['yaw']:.1f} → {t1['yaw']:.1f}°)")
+    check(abs(t1['dist']/t2['dist']-2)<0.05 and t2['yaw']==t1['yaw'],f"s7 r7: a pinch from 60 to 120 px zooms 2× ({t1['dist']:.2f} → {t2['dist']:.2f} m)")
+    check(abs(t3['tx']-t2['tx'])+abs(t3['ty']-t2['ty'])>0.2 and abs(t3['dist']-t2['dist'])<1e-9 and t3['yaw']==t2['yaw'],f"s7 r7: two fingers moving together pan ({t2['tx']:.2f}, {t2['ty']:.2f}) → ({t3['tx']:.2f}, {t3['ty']:.2f})")
+    await pg.evaluate("document.querySelector('#mv-fit').click()"); await settle(pg)
+    pt=tuple(await pg.evaluate("(r => window.__v3.project(r.x+1, r.y+0.5, 0))(window.__nav.S.robot)")); want=await pg.evaluate('([x,y]) => window.__v3.pick(x,y)',list(pt)); n0=await pg.evaluate('window.__nav.WPS.length')
+    await touch('touchStart',[pt]); await touch('touchEnd',[]); await frames(pg,2)
+    w=await pg.evaluate('([x,y]) => window.__nav.WPS.find(w=>Math.abs(w.x-x)<1e-3 && Math.abs(w.y-y)<1e-3) || null',want)
+    check(await pg.evaluate('window.__nav.WPS.length')==n0+1 and w is not None,f"s7 r7: a tap adds a goal at the floor under it ({want[0]:.2f}, {want[1]:.2f})")
+    # s1 r3: the phone's Learn hides the map: 3D draws nothing
+    await pg.evaluate("window.__an.setUIMode('learn')"); await pg.evaluate('window.__v3.statsReset()'); await pg.wait_for_timeout(500)
+    n=await pg.evaluate('window.__v3.stats().n'); await pg.evaluate("window.__an.setUIMode('sim')")
+    check(n==0,f"s1 r3: in the phone's Learn the 3D view draws {n} frames")
+    await ctx.close()
+
+    # s10 r1: without WebGL: the switch is disabled and says why; a press and a view=3d link stay on 2D and toast
+    NOGL='''(() => { const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k,...a){ return /webgl/.test(k) || (window.__noGL && /gl/.test(k)) ? null : g.call(this,k,...a); }; })()'''
+    MSG='3D needs WebGL, which this browser does not offer. The 2D map shows the same run.'
+    ctx=await b.new_context(viewport={'width':1440,'height':900}); await ctx.add_init_script(NOGL); pg=await ctx.new_page(); watch(pg)
+    await fresh(pg,'#l=L1&seed=7&view=3d&cam=chase'); t=await pg.evaluate(TOAST)
+    s=await pg.evaluate('window.__v3.state()'); dis=await pg.evaluate("document.querySelector('#mv-3d').getAttribute('aria-disabled')")
+    check(s['mode']=='2d' and t==MSG and dis=='true',f's10 r1: without WebGL a view=3d link opens 2D, toasts "{t[:40]}…", and the 3D button is aria-disabled ({dis})')
+    await pg.evaluate("document.querySelector('#toast').hidden=true"); await pg.click('#mv-3d',force=True); await pg.wait_for_timeout(100)
+    s=await pg.evaluate('window.__v3.state()'); t=await pg.evaluate(TOAST)
+    tip=await pg.evaluate("document.querySelector('#mv-3d').title")
+    check(s['mode']=='2d' and t==MSG and 'WebGL' in tip,f's10 r1: pressing it stays on 2D and toasts the same; its tooltip: "{tip}"')
+    ctx2=await b.new_context(viewport={'width':1440,'height':900}); await ctx2.add_init_script(NOGL); pg2=await ctx2.new_page(); watch(pg2)
+    await fresh(pg2); await pg2.wait_for_timeout(2800)
+    dis=await pg2.evaluate("document.querySelector('#mv-3d').getAttribute('aria-disabled')")
+    check(dis=='true',f's10 r1: without WebGL the switch is disabled soon after the start, before any press ({dis})')
+    await ctx2.close(); await ctx.close()
+    # s10 r2, r3: a lost context: the lost state's words and buttons; three failed restores go back to 2D
+    ctx=await b.new_context(viewport={'width':1440,'height':900}); await ctx.add_init_script(NOGL.replace('/webgl/.test(k) || ','')); pg=await ctx.new_page(); watch(pg)
+    await fresh(pg,'#l=L1&seed=7&view=3d&cam=orbit'); await settle(pg)
+    await pg.evaluate('window.__v3.lose()'); await pg.wait_for_timeout(500)
+    L=await pg.evaluate('''() => { const l=document.querySelector('#v3-lost'); return {shown:!l.hidden && l.offsetHeight>0, p:l.querySelector('p').textContent, b:[...l.querySelectorAll('button')].map(b=>b.textContent)}; }''')
+    check(L['shown'] and L['p']=='The 3D view stopped: the browser took back its graphics memory.' and L['b']==['Restore 3D','Back to 2D'],f"s10 r2: the lost state reads \"{L['p']}\" with {L['b']}")
+    await pg.click('#v3-restore'); await pg.wait_for_timeout(700)
+    s=await pg.evaluate("[window.__v3.state().mode, window.__v3.V3.lost, document.querySelector('#v3-lost').hidden]")
+    check(s==['3d',False,True],f's10 r2: Restore 3D brings the view back ({s})')
+    await pg.evaluate('window.__v3.lose()'); await pg.wait_for_timeout(300)
+    await pg.evaluate('window.__noGL=true; window.__v3.V3.loseExt=null')  # the browser gives nothing back, and no new context comes
+    msgs=[]
+    for i in range(3):
+        await pg.click('#v3-restore'); await pg.wait_for_timeout(1800)
+        msgs.append(await pg.evaluate("document.querySelector('#v3-lostmsg').textContent"))
+    s=await pg.evaluate('window.__v3.state().mode'); t=await pg.evaluate(TOAST)
+    check(s=='2d' and t=='The 3D view could not restart. The 2D map shows the same run.' and 'try 1 of 3' in msgs[0],f's10 r3: after 3 failed restores the page shows 2D and toasts "{t}" (messages {msgs[:2]})')
+    await ctx.close()
 async def main():
     t_start=time.time()
     async with async_playwright() as p:
@@ -532,6 +910,7 @@ async def main():
                     out.append(await pg.evaluate(S4RUN,{'lv':lv,'secs':secs,'on':on}))
                 off,on3=out
                 check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'],f's4 r1: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times ({len(off["state"]):,} bytes compared)')
+            await controls3d(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

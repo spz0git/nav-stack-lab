@@ -356,6 +356,13 @@ const GLOSS = {
     '',
     ['fog']
   ],
+  occl: ['occlusion', 'A beam stops at the first surface it meets, so whatever is behind that surface goes unseen.', '', ['occlusion']],
+  scanslice: [
+    'slice',
+    'The scan plane: the one flat slice a 2D lidar measures in, here drawn 0.40 m above the floor. A real one misses what lies above or below it; in this lab every obstacle stands from the floor up.',
+    '',
+    ['slice']
+  ],
   confirm: ['confirm', 'A track counts only after three hits, so one stray detection does not create a person.', '', ['confirm']],
   coast: [
     'coast',
@@ -1505,6 +1512,8 @@ const LESSON_TERMS = {
   'Following the line: pure pursuit and the lookahead': 'tracker pp carrot lookahead L0 kpp curv crosstrack replan',
   'Why controllers wobble: delay': 'latency tick pp lookahead L0 DM pm crossover wc crosstrack',
   'People in the way': 'lidar cluster track agent horizon speedplanner contacts closest sevclass groundtruth seed',
+  'What the robot sees: one slice, and what hides behind it':
+    'lidar beam occl scanslice cluster track confirm coast speedplanner closest seed',
   'What the stack was built for: the operating domain':
     'odd margin wallclear contacts sevclass speedplanner pf unlabeled costmap inflation lidar beacon fog track seed worldseed runseed searchseed',
   'Hazards and risk: from situations to safety goals':

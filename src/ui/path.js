@@ -99,7 +99,8 @@ const LEARN_PATH = [
   ['intro:6', 'the search that finds the path, and what greed buys'],
   ['intro:7', 'how the controller follows the path, and its one knob'],
   ['intro:8', 'why a little delay makes a stiff controller wobble'],
-  ['intro:9', 'tracking people and slowing down for them']
+  ['intro:9', 'tracking people and slowing down for them'],
+  ['intro:10', 'what one flat lidar slice sees, and what hides behind things']
 ];
 const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 // Minutes for a lesson: all its prose read at 170 words a minute (the body, each experiment's setup, what to see, what

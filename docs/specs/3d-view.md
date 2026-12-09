@@ -117,7 +117,7 @@ Details for the builder:
 - r2 One key light from azimuth 135°, elevation 50°: top faces 100 % of the token, sides facing the light 85 %, sides facing away 70 %, in both themes. — verified by: review
 - r3 Contact shadows only: a blurred disc of footprint + 0.15 m at opacity 0.18 (light) and 0.35 (dark); no bloom, reflections or shadow maps. — verified by: the acceptance check
 - r4 In 3D, #legend must list every kind of mark drawn with its swatch (explainer s6 r1), the 2D-only layers, and the note (sim s5 r4) first. — verified by: test
-- r5 Text over the view must sit on --raise at contrast ≥ 4.5:1 (a control's own fill, such as a pressed button's --accent, counts as its background, amended, C39), and every mark ≥ 3:1 against the lit floor, in light and dark. — verified by: test
+- r5 Text over the view must sit on --raise at contrast ≥ 4.5:1 (a control's own fill, such as a pressed button's --accent, counts as its background, amended, C39), and every mark ≥ 3:1 against the lit floor (obstacle tops keep the 2D map's --obst, 1.49:1 / 1.38:1, their edges and lit sides carrying the mark; amended, C41), in light and dark. — verified by: test
 - r6 #map3d must have tabindex="0" and aria-label="3D view of the robot and its world. Drag to turn, pinch or scroll to zoom, tap the floor to add a goal; arrows turn, plus and minus zoom."; focus order map tools, canvas, view bar, camera segment. — verified by: test
 **s14** (with realtime)
 - r1 At 375, 760 and 1440 px, light and dark, the switch, camera segment, legend, note and degrade chip must be fully visible and not overlap. — verified by: test (smoke.py)

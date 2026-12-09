@@ -461,6 +461,7 @@ async def controls3d(b,watch):
     s=await pg.evaluate('window.__v3.state().mode'); t=await pg.evaluate(TOAST)
     check(s=='2d' and t=='The 3D view could not restart. The 2D map shows the same run.' and 'try 1 of 3' in msgs[0],f's10 r3: after 3 failed restores the page shows 2D and toasts "{t}" (messages {msgs[:2]})')
     await ctx.close()
+    await raise3d(b,watch)
 # the 3D key's words for each kind of mark (spec 3d-view, explainer s6 r2)
 KEY3D={'obstacles':'Obstacle: solid from the floor up','robot':'Robot: where it really is','est':'Outline: where it thinks it is',
   'people':'Person','lidar':'Lidar: the one slice it sees','hits':'Hits, placed where it thinks it is; off the wall = pose error',
@@ -526,6 +527,37 @@ async def lessons3d(b,watch):
     s=await pg.evaluate('window.__v3.state()'); await pg.keyboard.press('Space')
     check(s['mode']=='3d' and s['cam']=='eye',f"s13 r2: a Try without a view and with only 3D layers keeps 3D and the camera ({s['mode']}/{s['cam']})")
     await ctx.close()
+# s12 r5: the text over the 3D view sits on --raise. Each box's own computed background is --raise (the key, the
+# caption, the chip, the wait and lost messages, the camera segment), and the text inside it finds --raise as the first
+# opaque background behind it (no translucent layer between), at ≥ 4.5:1; at 375, 760 and 1440 px, light and dark.
+RAISE_BOX=['#legend','#v3-note','#v3-chip','#v3-wait','.v3lost-box','#v3-cam']
+RAISE_TXT=['#legend3d .lg3-note','#legend3d > span','#v3-cam button[aria-pressed="false"]','.v3lost-box p','#v3-lostmsg']
+ON_RAISE=r'''([boxes, txts]) => { const rgba=s=>{const m=s.match(/[\d.]+/g)||[0,0,0,0]; return [+m[0],+m[1],+m[2],m[3]==null?1:+m[3]];};
+  const lum=c=>{const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
+  const pr=document.body.appendChild(document.createElement('div')); pr.style.background='var(--raise)'; const raise=rgba(getComputedStyle(pr).backgroundColor); pr.remove();
+  const same=(a,b)=>a[3]>=1 && [0,1,2].every(i=>Math.abs(a[i]-b[i])<0.5);
+  const under=el=>{for(let e=el;e;e=e.parentElement){const c=rgba(getComputedStyle(e).backgroundColor); if(c[3]>0) return c;} return [255,255,255,1];};
+  const out=[];
+  for (const q of boxes) { const el=document.querySelector(q); out.push(el ? [q, same(rgba(getComputedStyle(el).backgroundColor),raise), null] : [q, false, 'missing']); }
+  for (const q of txts) { const el=document.querySelector(q); if(!el){out.push([q,false,'missing']); continue;}
+    const bg=under(el), fg=rgba(getComputedStyle(el).color), a=lum(fg), b=lum(bg);
+    out.push([q, same(bg,raise), +((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2)]); }
+  return out; }'''
+async def raise3d(b,watch):
+    for w,h in ((375,812),(760,900),(1440,900)):
+        for scheme in ('light','dark'):
+            ctx=await b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,has_touch=w<700,is_mobile=w<700); pg=await ctx.new_page(); watch(pg)
+            await fresh(pg,'#l=L5&seed=7')
+            res=await pg.evaluate("([b,t]) => { document.querySelector('#mv-3d').click(); return ("+ON_RAISE+")([b,t]); }",[['#v3-wait'],[]])
+            await frames(pg,4)
+            await pg.evaluate("window.__v3.fix(0.75, 30)"); await pg.click('#mv-key'); await frames(pg,2)
+            res+=await pg.evaluate(ON_RAISE,[[q for q in RAISE_BOX if q not in ('#v3-wait','.v3lost-box')],[q for q in RAISE_TXT if not q.startswith(('.v3lost','#v3-lost'))]])
+            await pg.evaluate("window.__v3.lose()"); await pg.wait_for_timeout(400)
+            res+=await pg.evaluate(ON_RAISE,[['.v3lost-box'],['.v3lost-box p','#v3-lostmsg']])
+            bad=[r for r in res if not r[1] or (r[2] is not None and (not isinstance(r[2],(int,float)) or r[2]<4.5))]
+            check(not bad,f"s12 r5 at {w} px, {scheme}: the key, caption, chip, wait and lost messages and the camera segment sit on --raise"
+                  +f" (text {min(r[2] for r in res if isinstance(r[2],(int,float)))}:1 or more)"+(f' — FAILING {bad}' if bad else ''))
+            await ctx.close()
 async def main():
     t_start=time.time()
     async with async_playwright() as p:

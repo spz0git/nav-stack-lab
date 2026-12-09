@@ -1,0 +1,222 @@
+# The 3D view's real-time side (docs/specs/3d-view.md, realtime: s2, s10, s11, s14), about a minute:
+#  - s2: the 3D modules' size in the built page (at most 81,920 bytes) and that the build fails above it; no <script src>,
+#    import, fetch or URL-loaded texture; the CSP unchanged; and no request at runtime while the view draws.
+#  - s11 r1: the 3D draw's JavaScript time over 600 frames (the first 30 left out) while the camera turns every frame
+#    and the run goes at 1×, on L5 and on a generated 48 × 32 m warehouse: p95 at most 2.0 ms, the worst at most 6 ms.
+#  - s11 r3: a full scene build on a 48 × 32 m level (rooms, warehouse, hall) at most 60 ms; a rebuild after a paint and after an erase stroke on
+#    L5 at most 8 ms.
+#  - s11 r4–r8: late frames made with __v3.slow() lower the render scale one step at a time, then the rate to 30 Hz, with
+#    the chip's words and a v3degrade event each time; frames on time bring it back up (r6–r7's windows and the probe's
+#    doubling are checked step by step in tests/node/v3degrade.test.mjs).
+#  - s10: without WebGL, or with a shader that does not compile, the page stays on 2D and says why; a lost context
+#    stops the drawing and shows the lost state within 1 s; Restore 3D (the browser's restore, or a new canvas when the
+#    browser does not give the context back) rebuilds everything and draws the shown moment.
+#  - s14 r1: in <iframe sandbox="allow-scripts"> (an opaque origin) the view draws a pixel other than the background at
+#    the robot.
+# Prints the measured numbers, then FAILS [...] and ERRORS [...] (page errors); both [] when everything held.
+#   python3 tests/v3test.py
+import asyncio,json,os,re,subprocess,sys,time
+from playwright.async_api import async_playwright
+from _browser import launch,page_url,ROOT,PAGE
+FAILS=[]; NUM={}
+def check(ok,msg):
+    print(('ok   ' if ok else 'FAIL ')+msg,flush=True)
+    if not ok: FAILS.append(msg)
+CSP="""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">"""
+V3_MAX=81920
+# Headless Chromium draws WebGL with SwiftShader; newer builds ask for this flag before they fall back to it
+ARGS=['--enable-unsafe-swiftshader']
+
+def static_checks():
+    print('--- s2: size, no new loading, the CSP',flush=True)
+    html=open(PAGE,encoding='utf-8').read()
+    secs=re.findall(r'/\* ---- (ui/v3-[\w-]+\.js) ---- \*/\n([\s\S]*?)(?=\n/\* ---- |\n\}\)\(\);)',html)
+    size=sum(len(('/* ---- %s ---- */\n'%f+t).encode('utf-8')) for f,t in secs)
+    NUM['v3 bytes']=size; NUM['v3 modules']=[f for f,_ in secs]
+    check(len(secs)>=3,f'the built page holds the 3D modules ({", ".join(f for f,_ in secs)})')
+    check(size<=V3_MAX,f's2 r1: the 3D modules take {size:,} bytes of the page (at most {V3_MAX:,})')
+    # the build's own check: with the limit lowered below their size it must fail, and write nothing
+    before=os.path.getmtime(PAGE)
+    r=subprocess.run(['node','build.mjs'],cwd=ROOT,env=dict(os.environ,NAV_LAB_V3_MAX=str(size-1)),capture_output=True,text=True)
+    check(r.returncode!=0 and '3D' in (r.stderr+r.stdout) and os.path.getmtime(PAGE)==before,
+          's2 r1: build.mjs fails when the 3D modules are over the limit, and writes no page ('+(r.stderr+r.stdout).strip().splitlines()[-1][:110]+')')
+    code=''.join(t for _,t in secs)
+    bad=[w for w in ['fetch(','import(','XMLHttpRequest','new Image','.src =','url(','<script','WebSocket','EventSource'] if w in code]
+    check(not bad,f's2 r2: the 3D modules load nothing (no fetch, import, image or URL) {bad}')
+    check(not re.search(r'<script[^>]*\ssrc=',html) and not re.search(r'^\s*import\s',html,re.M),'s2 r2: the page has no <script src> and no import')
+    src=open(os.path.join(ROOT,'src','index.html'),encoding='utf-8').read().split('\n')
+    check(src[5]==CSP and CSP in html,'s2 r3: the CSP (src/index.html line 6) is byte-identical, in the source and the page')
+
+# frames of the camera turning about the default orbit's target, one step a frame, while the run goes; the 3D draw's
+# own time is what the page records (stats), the first 30 frames left out
+BUDGET=r'''async ({frames}) => {
+  const V=window.__v3, A=V.V3, N=window.__nav;
+  V.set('3d'); V.fix(1, 60);
+  const cv=document.querySelector('#map3d');
+  if (!N.running) document.querySelector('#run').click();
+  const o=A.orbitDefault(cv.clientWidth/cv.clientHeight), m=new Float32Array(16);
+  const look=(ex,ey,ez,tx,ty,tz)=>{ let fx=tx-ex,fy=ty-ey,fz=tz-ez; const fl=Math.hypot(fx,fy,fz); fx/=fl;fy/=fl;fz/=fl;
+    let sx=fy, sy=-fx, sz=0; const sl=Math.hypot(sx,sy); sx/=sl; sy/=sl; const ux=sy*fz-sz*fy, uy=sz*fx-sx*fz, uz=sx*fy-sy*fx;
+    m.set([sx,ux,-fx,0, sy,uy,-fy,0, sz,uz,-fz,0, -(sx*ex+sy*ey+sz*ez), -(ux*ex+uy*ey+uz*ez), fx*ex+fy*ey+fz*ez, 1]); return m; };
+  let k=0; const t0=performance.now(), ticks=N.S.tick;
+  return await new Promise(res => { const step=()=>{
+    const y=(-90+0.4*k)*Math.PI/180, p=55*Math.PI/180, d=o.dist;
+    A.setView(look(o.tx+d*Math.cos(p)*Math.cos(y), o.ty+d*Math.cos(p)*Math.sin(y), d*Math.sin(p), o.tx, o.ty, 0), Math.PI/4, 0.1, 400);
+    if (++k===31) V.statsReset();
+    const s=V.stats();
+    if ((k>31 && s.n>=frames) || performance.now()-t0>60000) { document.querySelector('#run').click(); res({...s, k, secs:(performance.now()-t0)/1000, ticks:N.S.tick-ticks, over:V.over()}); }
+    else requestAnimationFrame(step); };
+    requestAnimationFrame(step); }); }'''
+GEN48="{gen:'warehouse',w:48,h:32,seed:3,people:12}"
+
+async def budget(b):
+    print('--- s11 r1, r3: the draw budget and the scene builds',flush=True)
+    ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme='light'); pg=await ctx.new_page(); await watch(pg)
+    await pg.goto(page_url()); await pg.wait_for_timeout(500)
+    for name,lv in [('L5','4'),('generated 48 × 32 m warehouse',GEN48)]:
+        await pg.evaluate(f'window.__nav.loadLevel({lv})')
+        await pg.evaluate("Object.assign(window.__nav.LAYERS,{lidar:true,agents:true,trail:true,sonar:true,radar:true})")
+        await pg.evaluate("async () => { const N=window.__nav; document.querySelector('#run').click(); document.querySelector('#run').click(); await N.advance(600); }")
+        s=await pg.evaluate(BUDGET,{'frames':600})
+        NUM[f'draw {name}']=s
+        print(f"   {name}: {s['n']} frames in {s['secs']:.1f} s, {s['ticks']} ticks: p50 {s['p50']} ms, p95 {s['p95']} ms, max {s['max']} ms",flush=True)
+        check(s['n']>=600 and s['p95']<=2.0 and s['max']<=6,f"s11 r1: {name}: 600 frames, p95 {s['p95']} ms ≤ 2.0 and worst {s['max']} ms ≤ 6")
+        check(s['over']==0,f'{name}: every mark fitted its buffer (dropped {s["over"]})')
+    # a full build on a 48 × 32 m level of each generator family (the hall has the most shapes)
+    for fam in ('rooms','warehouse','hall'):
+        await pg.evaluate(f"window.__nav.loadLevel({{gen:'{fam}',w:48,h:32,seed:3}})"); await pg.evaluate('window.__v3.draw()')
+        g=await pg.evaluate('window.__v3.build()'); NUM[f'build 48x32 {fam} ms']=g['ms']
+        check(g['nShapes']==await pg.evaluate('window.__nav.S.shapes.length') and g['ms']<=60,f"s11 r3: the full scene build on a 48 × 32 m {fam} took {g['ms']:.2f} ms (≤ 60; {g['nShapes']} shapes, {g['chunks']} chunk)")
+    # one paint stroke, then one erase stroke, on L5: the next draw rebuilds the scene
+    await pg.evaluate('window.__nav.loadLevel(4)'); await pg.evaluate('window.__v3.draw()')
+    for what,js in [('paint','window.__nav.setParam("mapAdd","610,611,612,613,614",false)'),('erase','(N => N.setParam("mapDel", String((N.LV.shapes0 || N.LV.shapes).findIndex(s => !s.border)), false))(window.__nav)')]:
+        n0=await pg.evaluate('window.__nav.S.shapes.length'); await pg.evaluate(js); await pg.evaluate('window.__v3.draw()')
+        g=await pg.evaluate('window.__v3.build()'); n1=await pg.evaluate('window.__nav.S.shapes.length')
+        NUM[f'rebuild {what} ms']=g['ms']
+        check(n1!=n0 and g['nShapes']==n1 and g['ms']<=8,f"s11 r3: one {what} stroke on L5 ({n0} → {n1} shapes) rebuilt the scene in {g['ms']:.2f} ms (≤ 8)")
+    # no request of any kind while the view drew (the page and its data: and blob: URLs only)
+    check(not [u for u in REQS if not re.match(r'(file|data|blob|about):',u)],f's2 r2: no request at runtime ({len(REQS)} file, data or blob URLs) {[u for u in REQS if not re.match(r"(file|data|blob|about):",u)][:3]}')
+    await ctx.close()
+
+async def degrade(b):
+    print('--- s11 r4–r8: the degrade',flush=True)
+    # a device pixel ratio of 2: the steps 2 → 1.5 → 1 → 0.75, then 30 Hz
+    ctx=await b.new_context(viewport={'width':1200,'height':800},device_scale_factor=2); pg=await ctx.new_page(); await watch(pg)
+    await pg.goto(page_url()); await pg.wait_for_timeout(500)
+    await pg.evaluate("window.__v3s=[]; addEventListener('v3degrade', e => window.__v3s.push([e.detail.scale, e.detail.hz]))")
+    await pg.evaluate("window.__v3.set('3d'); document.querySelector('#run').click()")
+    await pg.wait_for_timeout(1500)
+    s=await pg.evaluate('window.__v3.stats()'); chip=await pg.evaluate("document.querySelector('#v3-chip').hidden")
+    check(s['scale']==2 and s['hz']==60 and chip,f"frames on time: scale ×{s['scale']} at {s['hz']} Hz, no chip ({s['late']} late of the last 60)")
+    # 30 ms of work after each frame: every frame late; a step needs 60 judged frames after the last
+    await pg.evaluate('window.__v3.slow(30)')
+    seen=[(s['scale'],s['hz'],None)]; t0=time.time()
+    while time.time()-t0<40:
+        await pg.wait_for_timeout(250)
+        st=await pg.evaluate("({s:window.__v3.stats(), chip:document.querySelector('#v3-chip').hidden?null:document.querySelector('#v3-chip').textContent})")
+        k=(st['s']['scale'],st['s']['hz'],st['chip'])
+        if not seen or seen[-1]!=k: seen.append(k)
+        if st['s']['hz']==30: break
+    ev=await pg.evaluate('window.__v3s')
+    print('   steps:',seen,'events:',ev,flush=True)
+    want=[(2,60),(1.5,60),(1,60),(0.75,60),(0.75,30)]
+    check([(a,h) for a,h,_ in seen]==want and [tuple(e) for e in ev]==want[1:],f's11 r4: late frames step the scale 2 → 1.5 → 1 → 0.75, then the rate to 30 Hz, a v3degrade event each')
+    check(seen[-1][2]=='Lower resolution (×0.75), 30 Hz, to keep up' and seen[1][2]=='Lower resolution (×1.5) to keep up',f's11 r8: the chip reads {seen[1][2]!r}, then {seen[-1][2]!r}')
+    # back on time: 600 frames with no late one step it back up, one level at a time
+    await pg.evaluate('window.__v3.slow(0)')
+    t0=time.time(); ups=[]
+    while time.time()-t0<45:
+        await pg.wait_for_timeout(500)
+        s=await pg.evaluate('window.__v3.stats()')
+        if not ups or ups[-1]!=(s['scale'],s['hz']): ups.append((s['scale'],s['hz']))
+        if s['scale']>=1 and s['hz']==60: break
+    print('   back up:',ups,f'in {time.time()-t0:.1f} s',flush=True)
+    # each change one level (a fall back after a step up is the probe failing, r7: the harness can be late too)
+    lv=[(-1 if h==30 else 0)+[0.75,1,1.5,2].index(a) for a,h in ups]
+    check(ups[0]==(0.75,30) and ups[-1]==(1,60) and all(abs(b-a)==1 for a,b in zip(lv,lv[1:])),
+          f's11 r7: frames on time step back up one level at a time: {ups}')
+    await pg.evaluate("document.querySelector('#run').click()")
+    await ctx.close()
+
+async def loss(b):
+    print('--- s10 r2, r3: context loss and restore',flush=True)
+    ctx=await b.new_context(viewport={'width':1200,'height':800}); pg=await ctx.new_page(); await watch(pg)
+    await pg.goto(page_url()); await pg.wait_for_timeout(500)
+    await pg.evaluate("window.__ev=[]; for (const n of ['v3lost','v3restored']) addEventListener(n, () => window.__ev.push(n))")
+    await pg.evaluate("window.__v3.set('3d')"); await pg.wait_for_timeout(300)
+    robot=ROBOT_PX
+    px0=await pg.evaluate(robot)
+    check(px0['px'] is not None and px0['px'][:3]!=px0['bg'],f'the robot is drawn: {px0}')
+    for way in ['the browser gives it back','the browser keeps it (a new canvas)']:
+        t=await pg.evaluate("performance.now()")
+        await pg.evaluate("window.__v3.lose()")
+        await pg.wait_for_timeout(200)
+        st=await pg.evaluate("({lost:window.__v3.stats().lost, ui:!document.querySelector('#v3-lost').hidden, txt:document.querySelector('#v3-lost').innerText, ev:window.__ev.slice(), n:window.__v3.stats().n, t:performance.now()})")
+        await pg.wait_for_timeout(300)
+        n2=await pg.evaluate('window.__v3.stats().n')
+        check(st['lost'] and st['ui'] and st['ev'][-1]=='v3lost' and n2==st['n'] and st['t']-t<1000,
+              f"s10 r2: lost within {st['t']-t:.0f} ms: drawing stopped ({st['n']} → {n2} frames), the lost state shows: {st['txt']!r}")
+        if 'keeps' in way: await pg.evaluate("window.__v3.V3.loseExt.restoreContext = () => {}")
+        await pg.click('#v3-restore'); await pg.wait_for_timeout(2200)
+        st=await pg.evaluate("({lost:window.__v3.stats().lost, ui:!document.querySelector('#v3-lost').hidden, ev:window.__ev.slice(), cv:document.querySelectorAll('#map3d').length, b:window.__v3.build()})")
+        px=await pg.evaluate(robot)
+        check(not st['lost'] and not st['ui'] and st['ev'][-1]=='v3restored' and st['cv']==1 and st['b']['nShapes']>0 and px['px'] and px['px'][:3]!=px['bg'],
+              f"s10 r3: Restore 3D ({way}): rebuilt ({st['b']['nShapes']} shapes) and drew the robot again {px['px']}")
+    # Back to 2D from the lost state
+    await pg.evaluate("window.__v3.lose()"); await pg.wait_for_timeout(200)
+    await pg.click('#v3-back'); await pg.wait_for_timeout(100)
+    st=await pg.evaluate("({m:window.__v3.state().mode, map:!document.querySelector('#map').hidden, ui:document.querySelector('#v3-lost').hidden})")
+    check(st['m']=='2d' and st['map'] and st['ui'],f'Back to 2D shows the 2D map: {st}')
+    await ctx.close()
+# the drawn pixel at the robot's top centre, and the background colour
+ROBOT_PX=r'''() => { const V=window.__v3, S=window.__nav.S, q=V.project(S.robot.x, S.robot.y, 0.3);
+  const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), h=bg.replace('#','');
+  return {px: q && V.pixel(q[0], q[1]), bg:[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}; }'''
+
+async def no_webgl(b):
+    print('--- s10 r1: without WebGL, and with a shader that fails',flush=True)
+    for why,init in [('no WebGL',"(() => { const g=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,...a){ return /webgl/i.test(t)?null:g.call(this,t,...a); }; })()"),
+                     ('a shader that does not compile',"(() => { for (const C of [WebGLRenderingContext, self.WebGL2RenderingContext].filter(Boolean)) { const f=C.prototype.getShaderParameter; C.prototype.getShaderParameter=function(s,p){ return p===this.COMPILE_STATUS?false:f.call(this,s,p); }; } })()")]:
+        ctx=await b.new_context(viewport={'width':1200,'height':800}); await ctx.add_init_script(init); pg=await ctx.new_page(); await watch(pg)
+        await pg.goto(page_url()); await pg.wait_for_timeout(400)
+        st=await pg.evaluate("({set:window.__v3.set('3d'), av:window.__v3.available(), map:!document.querySelector('#map').hidden, m3:document.querySelector('#map3d')&&document.querySelector('#map3d').hidden, t:window.__nav.S.t})")
+        check(st['set']['mode']=='2d' and st['set']['gl'] is None and not st['av']['ok'] and st['av']['why'] and st['map'] and st['m3'] is not False,
+              f"s10 r1: {why}: the page stays on 2D and says why: {st['av']['why']!r}")
+        await ctx.close()
+
+async def sandboxed(b):
+    print('--- s14 r1: in a sandboxed iframe (an opaque origin)',flush=True)
+    ctx=await b.new_context(viewport={'width':1300,'height':950}); pg=await ctx.new_page(); await watch(pg)
+    html=open(PAGE,encoding='utf-8').read()
+    await pg.set_content('<!doctype html><body style="margin:0"><iframe id="f" sandbox="allow-scripts" style="width:1280px;height:900px;border:0"></iframe></body>')
+    await pg.evaluate('(h) => { document.querySelector("#f").srcdoc = h; }',html)
+    await pg.wait_for_timeout(2500)
+    fr=[f for f in pg.frames if f!=pg.main_frame][0]
+    st=await fr.evaluate("({origin:location.origin, set:window.__v3.set('3d')})")
+    await pg.wait_for_timeout(300)
+    px=await fr.evaluate(ROBOT_PX)
+    check(st['origin']=='null' and st['set']['mode']=='3d' and px['px'] and px['px'][:3]!=px['bg'],
+          f"s14 r1: origin {st['origin']}: 3D shown ({st['set']['gl']}), the robot drawn {px['px']} on a background of {px['bg']}")
+    await ctx.close()
+
+ERRS=[]; REQS=[]
+async def watch(pg):
+    pg.on('pageerror',lambda e: ERRS.append('PAGEERR '+str(e)))
+    pg.on('console',lambda m: ERRS.append(m.text) if m.type=='error' and 'favicon' not in m.text else None)
+    pg.on('request',lambda r: REQS.append(r.url[:80]))
+
+async def main():
+    t0=time.time()
+    static_checks()
+    async with async_playwright() as p:
+        b=await launch(p,args=ARGS)
+        for part in (budget,degrade,loss,no_webgl,sandboxed):
+            try: await part(b)
+            except Exception as e: check(False,f'{part.__name__} stopped: '+str(e).strip().split('\n')[0][:200])
+        await b.close()
+    print('numbers',json.dumps(NUM))
+    print(f'v3test: {time.time()-t0:.0f} s')
+    print('FAILS',FAILS)
+    print('ERRORS',ERRS[:10])
+    return 1 if FAILS or ERRS else 0
+sys.exit(asyncio.run(main()))

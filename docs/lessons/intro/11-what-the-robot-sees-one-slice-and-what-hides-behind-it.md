@@ -29,11 +29,11 @@ Answer: 1
 ## Try: Out from behind a shelf
 cfg: {"sim":true,"level":{"format":"nav-stack-lab-level","version":1,"name":"Room with a shelf","about":"One person waits at the far wall until the robot comes near, then walks across its path. A shelf hides them until they step out.","size":[16,8],"walls":true,"shapes":[{"rect":[9,3.2,3,3.8]}],"beacons":[[1,7],[15,7],[8,0.6]],"start":[1.5,2.5,0],"goals":[[14.5,2.5]],"people":[{"from":[12.6,7.2],"to":[12.6,0.8],"speed":1.2,"mode":"pause","wait":60,"trigger":{"near":[10.5,2.5],"r":1}}],"settings":{"agents":"lidar","spd":"st"}},"view":"3d","cam":"orbit"}
 Setup: The same room, person and walk, with a shelf between them and the robot's path. From above you can see the person waiting behind it. The robot's slice stops at the shelf's face.
-See: The person starts walking in the shelf's shadow, the bare floor that no beam reaches: no hits, no ring. At 12.55 s the robot's beams reach past the shelf's corner to them, 2.1 m away, and a grey dotted ring appears. It turns solid at 12.75 s, 1.8 m away. The robot slows a little but is still rolling when they meet at 13.65 s: the Collisions count in the status strip goes up, and the event log says “Contact with a person”.
+See: The person starts walking in the shelf's shadow, the bare floor that no beam reaches: no hits, no ring. At 12.55 s, 2.1 m away, a grey dotted ring appears as soon as the beams reach any part of them past the corner. It turns solid at 12.75 s, 1.8 m away. The robot slows a little but is still rolling when they meet at 13.65 s: the Collisions count in the status strip goes up, and the event log says “Contact with a person”.
 Shows: The same person, walk and moment as in the open room, where the ring came 8 m away. Here the robot never saw them, so there was no track to carry through, and the first ring came 2.1 m away. From there, with 0.2 s to confirm and a person walking into its path at 1.2 m/s, there is no way left to stop clear of them. On seeds 2 to 5 it is the same contact (at 13.75 s on seed 5). A better tracker does not help here: a robot has to slow down where it cannot see, as a driver does at a blind corner.
 Predict: When does a ring first appear around the person?
 - While they are still in the shelf's shadow, out of the beams' reach
-- Only once the beams reach them past its corner, dotted first
+- As soon as the beams reach any part of them past the corner, dotted first
 - Only when they reach the robot's path, right in front of it
 Answer: 1
 

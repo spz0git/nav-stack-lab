@@ -36663,6 +36663,7 @@ const viewFor = (vs, n) => {
 const DRAW = {
   fN: 0,
   fA: 0,
+  xA: 0,
   fB: 0,
   sN: 0,
   hN: 0,
@@ -36884,6 +36885,36 @@ const V3_KEY = [
 V3.layers = Object.fromEntries(V3_KEY.map(k => [k[0], false]));
 // the 2D layers the 3D view draws too; any other shown layer is keyed "in 2D only"
 const V3_LAYERS3D = ['lidar', 'sonar', 'radar', 'trail', 'agents'];
+// tracks (dotted while tentative) and their predicted discs: strokes k times as wide, in col when it is not 0
+function v3Tracks(k, col) {
+  const lw = DRAW.lw,
+    c = (n, a) => col || tkc(n, a),
+    Ly = V3.layers;
+  for (let i = 0; i < S.agents.tracks.length; i++) {
+    const t = S.agents.tracks[i];
+    Ly.tracks = true;
+    if (!t.conf) {
+      fring(t.x, t.y, t.r, k * lw, c('muted', 0.8), 2 * lw, 0);
+      continue;
+    }
+    v3Pred(t, P.agT);
+    fseg(t.x, t.y, PR[0], PR[1], 1.2 * k * lw, c('warn', 0.75));
+    for (let j = 1; j <= P.agT + 1e-6; j++) {
+      v3Pred(t, j);
+      fring(PR[0], PR[1], PR[2], k * lw, c('warn', Math.max(0.15, 0.6 - 0.1 * j)), 3 * lw, 0);
+      Ly.predictions = true;
+    }
+    if (P.agPred === 'learned' && t.lp)
+      for (let m = 0; m < t.lp.modes.length; m++) {
+        const M = t.lp.modes[m];
+        for (let j = 0; M.p >= 0.05 && j < M.pts.length; j++) {
+          const a = j ? M.pts[j - 1] : null;
+          fseg(a ? a[0] : t.x, a ? a[1] : t.y, M.pts[j][0], M.pts[j][1], (1 + 2.5 * M.p) * k * lw, c('warn', 0.25 + 0.7 * M.p));
+        }
+      }
+    fring(t.x, t.y, t.r, 2 * k * lw, c('warn', 1), 0, 0);
+  }
+}
 function v3Fill() {
   fN = sN = DRAW.hN = DRAW.over = DRAW.nI.box = DRAW.nI.cyl = DRAW.nI.cap = 0;
   const Ly = V3.layers,
@@ -36942,32 +36973,7 @@ function v3Fill() {
       );
       Ly.plan = true;
     }
-  // tracks (dotted while tentative) and their predicted discs
-  if (LAYERS.agents && S.agents && agOn())
-    for (let i = 0; i < S.agents.tracks.length; i++) {
-      const t = S.agents.tracks[i];
-      Ly.tracks = true;
-      if (!t.conf) {
-        fring(t.x, t.y, t.r, lw, tkc('muted', 0.8), 2 * lw, 0);
-        continue;
-      }
-      v3Pred(t, P.agT);
-      fseg(t.x, t.y, PR[0], PR[1], 1.2 * lw, tkc('warn', 0.75));
-      for (let k = 1; k <= P.agT + 1e-6; k++) {
-        v3Pred(t, k);
-        fring(PR[0], PR[1], PR[2], lw, tkc('warn', Math.max(0.15, 0.6 - 0.1 * k)), 3 * lw, 0);
-        Ly.predictions = true;
-      }
-      if (P.agPred === 'learned' && t.lp)
-        for (let m = 0; m < t.lp.modes.length; m++) {
-          const M = t.lp.modes[m];
-          for (let j = 0; M.p >= 0.05 && j < M.pts.length; j++) {
-            const a = j ? M.pts[j - 1] : null;
-            fseg(a ? a[0] : t.x, a ? a[1] : t.y, M.pts[j][0], M.pts[j][1], (1 + 2.5 * M.p) * lw, tkc('warn', 0.25 + 0.7 * M.p));
-          }
-        }
-      fring(t.x, t.y, t.r, 2 * lw, tkc('warn', 1), 0, 0);
-    }
+  if (LAYERS.agents && S.agents && agOn()) v3Tracks(1, 0);
   // goals: numbered discs, the active one in the ok colour, reached ones ticked, a heading arrow where one is asked
   const rw = 0.4 * DRAW.k;
   for (let i = 0; i < WPS.length; i++) {
@@ -37045,6 +37051,10 @@ function v3Fill() {
     rcx = r.x + off * Math.cos(r.th),
     rcy = r.y + off * Math.sin(r.th);
   fshadow(rcx, rcy, r.th, car ? carLen() / 2 : RR, car ? CAR.width / 2 : RR, car ? 0.05 : RR, shA);
+  // the tracks again, drawn after the solids only where a body hides them (C33): a halo in the floor's colour, so
+  // that they read over a person of their own colour, then the same marks
+  DRAW.xA = fN;
+  if (Ly.tracks) (v3Tracks(2.6, tkc('map-bg', 0.9)), v3Tracks(1, 0));
   DRAW.fA = fN;
   // the robot's top (at HEIGHTS.robot): a stripe from its pose to its front, like the 2D heading line
   const L = car ? P.wheelbase + CAR.front - 0.05 : 0.95 * RR;
@@ -37282,7 +37292,7 @@ function v3Frame() {
   flat(gl, pr, 0, 6, MESH.nFloor);
   if (DRAW.sN) (use(gl, 'shadow', V3.buf.shadow), gl.drawArrays(gl.TRIANGLES, 0, DRAW.sN));
   pr = use(gl, 'flat', V3.buf.flat);
-  flat(gl, pr, 0.01, 0, DRAW.fA);
+  flat(gl, pr, 0.01, 0, DRAW.xA);
   // 2. solids with depth; their faces pushed back a little so that edges and the robot's top stripe win
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
@@ -37303,6 +37313,14 @@ function v3Frame() {
   gl.disable(gl.POLYGON_OFFSET_FILL);
   lines(gl, MESH.edges, MESH.nEdge, 'obst-edge');
   gl.enable(gl.BLEND);
+  // the tracks where a solid is in front of them (its depth nearer than theirs): seen through it (C33)
+  if (DRAW.fA > DRAW.xA && !DRAW.noX) {
+    gl.depthFunc(gl.GREATER);
+    gl.depthMask(false);
+    flat(gl, use(gl, 'flat', V3.buf.flat), 0.01, DRAW.xA, DRAW.fA);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+  }
   if (DRAW.hN) {
     pr = use(gl, 'pts', V3.buf.hits);
     gl.uniform1f(pr.u.uZ, HEIGHTS.lidar);
@@ -37671,6 +37689,7 @@ window.__v3 = {
     withShownState(() => JSON.parse(JSON.stringify({t: S.t, tick: S.tick, robot: S.robot, est: S.est, peds: S.peds, scanPts: S.scanPts}))),
   hits: () => Array.from(HV.subarray(0, DRAW.hN * 3)),
   over: () => DRAW.over,
+  xray: on => ((DRAW.noX = !on), (V3.dirty = true)), // tests: the tracks seen through solids on or off
   V3
 };
 

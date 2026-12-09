@@ -1319,6 +1319,10 @@ dialog:focus-visible {
 #map3d[hidden] {
   display: none;
 }
+/* in 3D the key is text over the view: it sits on --raise like the caption, the chip and the camera segment (s12 r5) */
+.legend.is3d {
+  background: var(--raise);
+}
 .legend.is3d > :not(.lg3),
 .legend:not(.is3d) > .lg3 {
   display: none;

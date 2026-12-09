@@ -30,6 +30,7 @@ SCOPE=[
     (r'^src/core/(safety|search|health|config|learnmon|radar|oddmon|argument)\.js|^src/ui/(safety|status|argument)\.js|^tools/(search|ood-ref|argument)\.mjs',['saftest.py']),
     (r'^docs/lessons/|^src/analysis/(lessons|lessons2|lessons-data|glossary)\.js|^src/ui/(learn|experiments|path)\.js|^tools/lesson(s|-folds)\.mjs',['tles.py','p5test.py','chtest.py']),
     (r'^docs/notes/|^src/ui/chapters\.js|^tools/notes\.mjs',['chtest.py']),
+    (r'^src/ui/(v3-cam|transport|maptools)\.js',['uitest.py','v3test.py']),  # the 3D view's controls: the switch, cameras, input, the tools in 3D
     (r'^src/ui/v3-|^src/ui/(map|loop|replay)\.js|^src/core/constants\.js',['v3test.py','lvtest.py']),  # the 3D view: its budget, degrade, context loss; levels and generated worlds
     (r'^src/ui/|^src/styles\.css|^src/core/record\.js',['uitest.py']),  # the workspace: replay, runs, palette, layers, the hash, …
     (r'^tests/(\w+\.py)$',None),  # a changed test runs itself

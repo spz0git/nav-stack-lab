@@ -56,7 +56,7 @@ Every pull request:
    (Playwright's Chromium; `pip install -r tests/requirements.txt && playwright install chromium` once). It runs the smoke test for
    any change to the page and the tests of the areas the change touches; `--changed --list` shows which. `test.py`'s
    summary must not change, and every script must report no errors. The full suite (`python3 tests/run_all.py`,
-   about twelve minutes) runs nightly in CI. A change in an area no test covers adds its check to the nearest test
+   about fourteen minutes) runs nightly in CI. A change in an area no test covers adds its check to the nearest test
    (or `smoke.py`); a new test, or a new area for an existing one, needs a `SCOPE` entry in `tests/run_all.py`, the
    table that maps changed paths to the tests they need.
 4. For a UI change: screenshots at 1440 × 900 and 390 × 844, light and dark, in the PR description

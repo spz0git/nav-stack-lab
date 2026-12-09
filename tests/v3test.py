@@ -16,7 +16,7 @@
 #  - s14 r1: in <iframe sandbox="allow-scripts"> (an opaque origin) the view draws a pixel other than the background at
 #    the robot.
 # Prints the measured numbers, then FAILS [...] and ERRORS [...] (page errors); both [] when everything held.
-#   python3 tests/v3test.py
+#   python3 tests/v3test.py [part …]     (parts: budget degrade degrade_frames loss no_webgl sandboxed xray)
 import asyncio,json,os,re,subprocess,sys,time
 from playwright.async_api import async_playwright
 from _browser import launch,page_url,ROOT,PAGE
@@ -234,6 +234,43 @@ async def xray(b):
         await pg.evaluate('window.__v3.xray(true)')
         await ctx.close()
 
+# s11 r6, r7 frame by frame: judged rAF intervals fed to the degrade in one synchronous call (__v3.judge), so the
+# counts are exact. At a device pixel ratio of 1 the levels are ×1, ×0.75, then 30 Hz. On time: 16.7 ms at 60 Hz,
+# 33.3 ms at 30 Hz; late: 30 ms at 60 Hz, 60 ms at 30 Hz.
+DGSIM=r"""() => { const V=window.__v3; V.set('3d'); V.fix();
+  const key=s=>s.scale+'@'+s.hz, at=()=>key(V.judge(0,0));
+  // frames of interval dt until the scale or rate changes (at most max): [frames, the new level]
+  const until=(dt,max)=>{ const k=at(); for (let n=1;n<=max;n++) { const s=key(V.judge(dt,1)); if (s!==k) return [n,s]; } return [max,k]; };
+  const out={start:at(), down:[until(30,200), until(30,200)]};
+  V.judge(60,100); // 100 late judged frames at the lowest level, 0.75 at 30 Hz
+  out.up=until(33.3,3000);
+  // failed probes at 30 Hz: each falls back 60 frames after its step up; the wait before the next, in frames at 30 Hz
+  out.w30=[]; for (let i=0;i<3;i++) { out.fall30=until(30,200); out.w30.push(until(33.3,6000)); }
+  // the last step up holds (100 frames on time), then ×1 at 60 Hz after 600 frames on time in all
+  V.judge(16.7,100); out.held=until(16.7,6000);
+  // failed probes at 60 Hz (×0.75 → ×1): the waits in frames at 60 Hz
+  out.w60=[]; for (let i=0;i<4;i++) { out.fall60=until(30,200); out.w60.push(until(16.7,9000)); }
+  // a probe that held 61 frames (its 60-frame wait over, 6 late frames step down): the next wait is 600 frames again
+  V.judge(16.7,61); out.late=until(30,200); out.after=until(16.7,9000);
+  V.fix(); return out; }"""
+async def degrade_frames(b):
+    print('--- s11 r6, r7 frame by frame',flush=True)
+    ctx=await b.new_context(viewport={'width':1200,'height':800}); pg=await ctx.new_page(); await watch(pg)
+    await pg.goto(page_url()); await pg.wait_for_timeout(500)
+    r=await pg.evaluate(DGSIM)
+    print('  ',json.dumps(r),flush=True)
+    check(r['start']=='1@60' and r['down']==[[60,'0.75@60'],[60,'0.75@30']],f"s11 r4, r6: late frames step ×1 → ×0.75 → 30 Hz, each 60 judged frames after the last: {r['down']}")
+    check(r['up']==[600,'0.75@60'],f"s11 r7: after 100 late frames at the lowest level, the step back up comes after 600 frames on time: {r['up']}")
+    w=[n for n,_ in r['w30']]
+    check(w==[1200,1800,1800] and all(k=='0.75@60' for _,k in r['w30']),
+          f"s11 r7: failed probes at 30 Hz double the wait, to at most 60 s: {[round(n/30,2) for n in w]} s (want [40, 60, 60])")
+    check(r['held']==[500,'1@60'],f"s11 r7: a probe that held: ×1 after 600 frames on time in all: {r['held']}")
+    w=[n for n,_ in r['w60']]
+    check(w==[1200,2400,3600,3600] and all(k=='1@60' for _,k in r['w60']),
+          f"s11 r7: failed probes at 60 Hz double the wait, to at most 60 s: {[round(n/60,2) for n in w]} s (want [20, 40, 60, 60])")
+    check(r['late']==[6,'0.75@60'] and r['after']==[600,'1@60'],f"s11 r7: a probe that held 61 frames, then 6 late frames step down; the next wait is 600 frames again: {r['late']}, {r['after']}")
+    await ctx.close()
+
 ERRS=[]; REQS=[]
 async def watch(pg):
     pg.on('pageerror',lambda e: ERRS.append('PAGEERR '+str(e)))
@@ -242,10 +279,12 @@ async def watch(pg):
 
 async def main():
     t0=time.time()
+    only=sys.argv[1:]  # part names to run only those (e.g. degrade_frames); the static checks run then too
     static_checks()
     async with async_playwright() as p:
         b=await launch(p,args=ARGS)
-        for part in (budget,degrade,loss,no_webgl,sandboxed,xray):
+        for part in (budget,degrade,degrade_frames,loss,no_webgl,sandboxed,xray):
+            if only and part.__name__ not in only: continue
             try: await part(b)
             except Exception as e: check(False,f'{part.__name__} stopped: '+str(e).strip().split('\n')[0][:200])
         await b.close()

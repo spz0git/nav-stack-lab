@@ -166,6 +166,7 @@ function levelPicked(i) {
 }
 async function tryGo(cfg) {
   firstRunDone();
+  const was = {...LAYERS};
   // The seed: 'next' steps it; a number pins it; a Try that names a level otherwise runs at the default seed, so the
   // numbers quoted in the lessons (measured at seed 7) hold whatever ran before. Level Try buttons keep the current seed.
   if (cfg.seed === 'next') P.seed = (P.seed % 99) + 1;
@@ -179,6 +180,7 @@ async function tryGo(cfg) {
   if (cfg.tab) showTab(cfg.tab, false);
   applyTabLayers();
   if (cfg.layers) Object.assign(LAYERS, cfg.layers);
+  tryView(cfg, was);
   renderAllPanes();
   if (cfg.plot) {
     plotCh = cfg.plot;
@@ -223,6 +225,17 @@ async function tryGo(cfg) {
   running = true;
   refreshAll();
 }
+// A Try's view of the map (spec 3d-view s13): "view": "2d" | "3d" and "cam": a 3D camera set it, after the layers;
+// without a view the view stays, except that a layer the Try turns on and the 3D view does not draw brings the 2D map
+// back. The previous run and the experiment runs are the user's, not the Try's. V3.set does not remember the choice.
+function tryView(cfg, was) {
+  if (cfg.view) return void V3.set(cfg.view, cfg.cam || null);
+  if (V3.on && tryOn2D(cfg, was).length) V3.set('2d');
+}
+const tryOn2D = (cfg, was) =>
+  Object.keys(LAYERS).filter(
+    k => LAYERS[k] && (!was[k] || (cfg.layers && cfg.layers[k] === true)) && !V3_LAYERS3D.includes(k) && k !== 'ghostrun' && k !== 'sweep'
+  );
 let activeTab = 'loc';
 const howOpen = {};
 // Phones show the console as its tab row until a tab is tapped; tapping the open tab folds it again. Wide screens ignore this.

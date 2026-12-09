@@ -28,19 +28,45 @@ function frameAt(t) {
   }
   return lo > 0 && Math.abs(F[lo - 1].t - t) < Math.abs(F[lo].t - t) ? lo - 1 : lo;
 }
-function drawMaybeReplay() {
+// Runs fn(f) with S as the state the page shows: the live S, f null; or, in replay, frameView(f) of the replayed
+// recorded frame f (no interpolation), restored to the live S afterwards even if fn throws. Returns fn's result.
+// The goals live on WPS, not S: in replay each recorded goal's done and skipped are the frame's for the call (f.done),
+// the live ones put back after (in SHOWN.wd, which grows only with the number of goals: no allocation per draw); a goal
+// added since the frame keeps its live state.
+// Every view draws through it (the 2D map here, the 3D view in loop.js), so both show the same moment. The view of a
+// frame is kept while the frame, the live S and its trails stay the same, so a replay paused or redrawn makes no new one.
+const SHOWN = {f: null, live: null, nT: 0, nE: 0, v: null, wd: []};
+function withShownState(fn) {
   const f = replayFrame();
-  if (!f) {
-    draw();
-    return;
+  if (!f) return fn(null);
+  const live = S,
+    goals = WPS,
+    wd = SHOWN.wd,
+    n = Math.min(goals.length, f.done.length);
+  if (SHOWN.f !== f || SHOWN.live !== live || SHOWN.nT !== live.trailT.length || SHOWN.nE !== live.trailE.length)
+    Object.assign(SHOWN, {f, live, nT: live.trailT.length, nE: live.trailE.length, v: frameView(f)});
+  for (let i = 0; i < n; i++) {
+    const w = goals[i];
+    wd[2 * i] = w.done;
+    wd[2 * i + 1] = w.skipped;
+    if (w.done !== f.done[i][0]) w.done = f.done[i][0]; // written only when different: no skipped appears where none was
+    if (w.skipped !== f.done[i][1]) w.skipped = f.done[i][1];
   }
-  const live = S;
-  S = frameView(f);
+  S = SHOWN.v;
   try {
-    draw();
+    return fn(f);
   } finally {
     S = live;
+    for (let i = 0; i < n; i++) {
+      const w = goals[i];
+      if (w.done !== wd[2 * i]) w.done = wd[2 * i];
+      if (wd[2 * i + 1] === undefined) delete w.skipped;
+      else if (w.skipped !== wd[2 * i + 1]) w.skipped = wd[2 * i + 1];
+    }
   }
+}
+function drawMaybeReplay() {
+  withShownState(draw);
 }
 // Jump to a time: pause, replay the nearest recorded frame
 function seekTime(t) {

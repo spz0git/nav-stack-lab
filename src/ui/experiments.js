@@ -759,7 +759,8 @@ function applyConfig(c) {
   draw();
   refreshAll(); // the tabs show the link's settings at once
 }
-function configURL() {
+// noView: without the 3D view's keys (the hash adds them last)
+function configURL(noView) {
   const c = currentConfig(),
     q = [`l=${c.level}`, `seed=${c.seed}`];
   // the level: a spec as key:value pairs; a level as deflated JSON (lz), or plain until that is ready (lj)
@@ -768,7 +769,7 @@ function configURL() {
   for (const [k, v] of Object.entries(c.params))
     q.push(`${k}=${encodeURIComponent(typeof v === 'boolean' ? (v ? 1 : 0) : typeof v === 'object' ? JSON.stringify(v) : v)}`); // the fault schedule as JSON
   if (c.goals) q.push('goals=' + c.goals.map(g => g.map(v => (v == null ? '' : v)).join(',')).join(';'));
-  return location.href.split('#')[0] + '#' + q.join('&');
+  return location.href.split('#')[0] + '#' + q.join('&') + (noView ? '' : v3Hash());
 }
 function configFromHash() {
   const h = location.hash.slice(1);
@@ -785,6 +786,8 @@ function configFromHash() {
     else if (k === 'goals') c.goals = val.split(';').map(g => g.split(',').map(x => (x === '' ? null : +x)));
     else if (k === 'mode') c.mode = val;
     else if (k === 't') c.t = +val;
+    else if (k === 'view' || k === 'cam')
+      c[k] = val; // the 3D view (ui/v3-cam.js v3FromLink checks them)
     else if (Object.hasOwn(DEFAULTS, k)) {
       const d = DEFAULTS[k];
       if (typeof d === 'object') {

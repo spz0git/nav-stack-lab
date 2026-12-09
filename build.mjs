@@ -37,6 +37,15 @@ const js = inlineData(manifest.map(f => `/* ---- ${f} ---- */\n` + mod(f)).join(
   .replace(/\/\*__CHAPTERS__\*\/\s*\[\s*\]/, () => JSON.stringify(notes).replace(/<\/script/g, '<\\/script'))
   .replace(/\/\*__LESSONS__\*\/\s*\{[^}]*\}/, () => JSON.stringify(lessons).replace(/<\/script/g, '<\\/script'))
   .replace(/\/\*__CHANGES__\*\/\s*\[\s*\]/, () => JSON.stringify(changes).replace(/<\/script/g, '<\\/script'));
+// The 3D view's modules (src/ui/v3-*.js) may add at most 96 KB to the page (docs/specs/3d-view.md s2 r1): their sections
+// in the page's script, as the page holds them, are counted here, before anything is written. NAV_LAB_V3_MAX (bytes)
+// lowers the limit, for tests/v3test.py's check that the build fails above it.
+const v3Max = +(process.env.NAV_LAB_V3_MAX || 98304),
+  v3Bytes = manifest.filter(f => /^ui\/v3-/.test(f)).reduce((n, f) => n + Buffer.byteLength(`/* ---- ${f} ---- */\n` + mod(f)), 0);
+if (v3Bytes > v3Max) {
+  console.error(`BUILD FAILED: the 3D view's modules (src/ui/v3-*.js) take ${v3Bytes} bytes of the page, over the ${v3Max} allowed`);
+  process.exit(1);
+}
 // Version label: src/version.json is bumped with every release (no build time or commit hash, so dist/ stays reproducible)
 const ver = JSON.parse(src('version.json')),
   verText = `v${ver.version} · ${ver.date}`;
@@ -127,5 +136,7 @@ console.log(
   Object.values(lessons).reduce((a, b) => a + b.length, 0),
   'lessons,',
   (page2.length / 1024).toFixed(0),
-  'KB'
+  'KB (3D view',
+  (v3Bytes / 1024).toFixed(1),
+  'KB)'
 );

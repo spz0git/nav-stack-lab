@@ -51,7 +51,9 @@ document.addEventListener('keydown', e => {
     $('#mv-fit').click();
   } else if (e.key === 'a' || e.key === 'A') {
     setMode(AN.mode === 'sim' ? 'an' : 'sim');
-  }
+  } else if ((e.key === 'd' || e.key === 'D') && AN.mode === 'sim') {
+    v3View(V3.on ? '2d' : '3d', null, true); // 2D ⇄ 3D (ui/v3-cam.js)
+  } else if ((e.key === 'c' || e.key === 'C') && AN.mode === 'sim' && V3.on) camCycle();
 });
 $('#pausec').onchange = e => {
   pauseOnContact = e.target.checked;
@@ -527,16 +529,18 @@ function tapAt(x, y, e) {
   const mw = $('.mapwrap');
   const bar = document.createElement('div');
   bar.className = 'mapview';
-  bar.innerHTML = `<button id="mv-in" title="Zoom in (scroll on the map also zooms)">+</button><button id="mv-out" title="Zoom out">−</button><button id="mv-fit" title="Fit the whole world (0)">⤢</button><button id="mv-follow" title="Follow the robot (F)" aria-pressed="false">◎</button><button id="mv-key" title="Map key: what the symbols mean" aria-pressed="false" aria-controls="legend">?</button>`;
+  bar.innerHTML = `<div class="seg sm" id="mv-dim" role="group" aria-label="Map view"><button type="button" id="mv-2d" aria-pressed="true" title="2D map (D)">2D</button><button type="button" id="mv-3d" aria-pressed="false" title="3D view (D)">3D</button></div><button id="mv-in" title="Zoom in (scroll on the map also zooms)">+</button><button id="mv-out" title="Zoom out">−</button><button id="mv-fit" title="Fit the whole world (0)">⤢</button><button id="mv-follow" title="Follow the robot (F)" aria-pressed="false">◎</button><button id="mv-key" title="Map key: what the symbols mean" aria-pressed="false" aria-controls="legend">?</button>`;
   mw.appendChild(bar);
   const tip = document.createElement('div');
   tip.className = 'maptip';
   tip.id = 'maptip';
   tip.hidden = true;
   mw.appendChild(tip);
-  $('#mv-in').onclick = () => zoomAt(1.5, cv.width / 2, cv.height / 2);
-  $('#mv-out').onclick = () => zoomAt(1 / 1.5, cv.width / 2, cv.height / 2);
+  // in 3D (ui/v3-cam.js) they move the camera: zoom 1.25×, reset it, Chase the robot
+  $('#mv-in').onclick = () => (V3.on ? camZoom(1.25, true) : zoomAt(1.5, cv.width / 2, cv.height / 2));
+  $('#mv-out').onclick = () => (V3.on ? camZoom(0.8, true) : zoomAt(1 / 1.5, cv.width / 2, cv.height / 2));
   $('#mv-fit').onclick = () => {
+    if (V3.on) return camReset();
     VIEW.z = 1;
     VIEW.cx = W / 2;
     VIEW.cy = H / 2;
@@ -546,6 +550,7 @@ function tapAt(x, y, e) {
   };
   $('#mv-key').onclick = () => legendShow($('#legend').hidden);
   $('#mv-follow').onclick = () => {
+    if (V3.on) return (camMode(CC.mode === 'chase' ? 'orbit' : 'chase'), v3Keep());
     VIEW.follow = !VIEW.follow;
     if (VIEW.follow && VIEW.z === 1) VIEW.z = 2.5;
     syncViewUI();
@@ -620,7 +625,7 @@ function mapCandidates(x, y) {
 function mapPick(x, y, tolPx) {
   const {kz} = viewXform(),
     r = cv.getBoundingClientRect(),
-    tol = (tolPx * (cv.width / r.width)) / kz;
+    tol = V3.on ? tolPx * v3MetresPerPx(x, y) : (tolPx * (cv.width / r.width)) / kz; // 3D: at that floor point
   let best = null;
   for (const c of mapCandidates(x, y)) if (c[0] < tol && (!best || c[0] < best[0])) best = c;
   return best;
@@ -642,4 +647,117 @@ function hoverAt(e) {
     py = e.clientY - r.top;
   t.style.left = Math.min(px + 14, r.width - t.offsetWidth - 6) + 'px';
   t.style.top = Math.max(4, py - t.offsetHeight - 10) + 'px';
+}
+/* ---------- the map's view: 2D or 3D (the 2D | 3D switch above), the 3D camera (ui/v3-cam.js), the page around ---------- */
+const V3_NO_GL = '3D needs WebGL, which this browser does not offer. The 2D map shows the same run.';
+// mode '2d' | '3d' (anything else keeps it), cam a camera (anything else keeps it); keep: remember it in this browser
+function v3View(mode, cam, keep) {
+  if (mode === '3d' && !V3.on && !v3Can(true)) mode = '2d';
+  if (cam) camMode(cam, V3.on && mode !== '2d');
+  if (mode === '3d' || mode === '2d') {
+    const was = V3.on;
+    V3.show(mode === '3d');
+    if (V3.on && !was) {
+      CC.dirty = true;
+      CC.tw0 = -1;
+      if (!CAM_TOOLS.includes(tapMode)) setTool('wp');
+      v3Wait(true);
+      if (V3.lost) v3Restore();
+    }
+    if (!V3.on) (v3Wait(false), syncViewUI());
+    V3UI.place();
+  }
+  v3SyncUI();
+  if (keep) v3Keep();
+  hashSoon();
+  return V3.state();
+}
+function v3Keep() {
+  WS.view = V3.on ? '3d' : '2d';
+  WS.cam = CC.mode;
+  wsSave();
+}
+// whether 3D can show; the first call makes the context. Without it the switch says why (and a toast, when asked).
+function v3Can(say) {
+  const a = V3.available(),
+    b = $('#mv-3d');
+  if (!a.ok) {
+    b.setAttribute('aria-disabled', 'true');
+    b.title = `3D view: not available. ${a.why}`;
+    if (say) toast(/WebGL/.test(a.why) ? V3_NO_GL : `The 3D view could not start: ${a.why} The 2D map shows the same run.`, 6000);
+  }
+  return a.ok;
+}
+// from a setup link (view, cam: invalid ones are ignored, a missing view is 2D), or this browser's last choice
+function v3FromLink(c) {
+  v3View(c && c.view === '3d' ? '3d' : '2d', c && CAM_MODES.includes(c.cam) ? c.cam : 'orbit');
+}
+function v3Boot(c) {
+  if (c) v3FromLink(c);
+  else v3View(WS.view, WS.cam);
+  // ask for WebGL soon after the start, so that the switch says at once when 3D cannot show
+  if (!V3.tried) setTimeout(() => V3.tried || v3Can(false), 2500);
+}
+// the hash's view keys: in 3D "&view=3d&cam=…", in 2D nothing (urlstate.js, experiments.js configURL)
+const v3Hash = () => (V3.on ? `&view=3d&cam=${CC.mode}` : '');
+// after a level change: the new world framed, the camera kept (boot.js UI.levelChanged)
+function v3CamLevel() {
+  CC.world = '';
+  CC.tw0 = -1;
+  CC.fol = false;
+  CC.dirty = true;
+}
+const V3_TITLES = {
+  2: {'mv-fit': ['Fit the whole world (0)', 'Fit the whole world'], 'mv-follow': ['Follow the robot (F)', 'Follow the robot']},
+  3: {'mv-fit': ['Reset the camera (0)', 'Reset the camera'], 'mv-follow': ['Chase the robot (F)', 'Chase the robot']}
+};
+// the switch, the camera segment, the view buttons and the tools' titles as the view is now
+function v3SyncUI() {
+  const on = V3.on,
+    b2 = $('#mv-2d');
+  if (!b2) return;
+  b2.setAttribute('aria-pressed', String(!on));
+  $('#mv-3d').setAttribute('aria-pressed', String(on));
+  const T = V3_TITLES[on ? 3 : 2];
+  for (const id in T) (($('#' + id).title = T[id][0]), $('#' + id).setAttribute('aria-label', T[id][1]));
+  const seg = $('#v3-cam');
+  seg.hidden = !on;
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cam === CC.mode)));
+  $('#maptools')
+    .querySelectorAll('[data-tool]')
+    .forEach(b => {
+      const t = TOOLS.find(x => x[0] === b.dataset.tool);
+      b.title = `${t[1]} (${t[2]})${on && !CAM_TOOLS.includes(t[0]) ? ' (opens the 2D map)' : ''}`;
+    });
+  if (!on) return;
+  $('#mv-follow').setAttribute('aria-pressed', String(CC.mode === 'chase'));
+  // ⤢ resets the camera: dimmed while it is at its default, as in 2D while the whole world shows
+  const c = CC[CC.mode];
+  $('#mv-fit').disabled =
+    CC.mode === 'orbit' ? !CC.moved : CC.mode === 'chase' ? !c.yaw && c.pitch === 25 && c.dist === 4 : !c.yaw && !c.pitch && c.fov === 75;
+}
+function v3Wait(on) {
+  CC.wait = on;
+  $('#v3-wait').hidden = !on;
+}
+
+// ---------- the lost context: Restore 3D (three tries), Back to 2D ----------
+const LOST = {fails: 0, busy: false};
+async function v3Restore() {
+  const b = $('#v3-restore'),
+    m = $('#v3-lostmsg');
+  if (LOST.busy) return;
+  LOST.busy = b.disabled = true;
+  b.textContent = 'Restoring…';
+  const ok = await V3.restore();
+  LOST.busy = b.disabled = false;
+  b.textContent = 'Restore 3D';
+  if (ok) return void ((LOST.fails = 0), (m.textContent = ''));
+  if (++LOST.fails >= 3) {
+    LOST.fails = 0;
+    m.textContent = '';
+    v3View('2d');
+    return toast('The 3D view could not restart. The 2D map shows the same run.', 6000);
+  }
+  m.textContent = `Restoring did not work (try ${LOST.fails} of 3). Try again, or go back to the 2D map.`;
 }

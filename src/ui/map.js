@@ -166,6 +166,7 @@ function zoomAt(f, sx, sy) {
   draw();
 }
 function syncViewUI() {
+  if (cv.hidden) return v3SyncUI(); // the 3D view shows: its camera's buttons (ui/v3-cam.js)
   const f = $('#mv-follow');
   if (f) f.setAttribute('aria-pressed', String(VIEW.follow));
   const t = $('#mv-fit');
@@ -192,6 +193,10 @@ function fitWorld() {
   syncViewUI();
 }
 function draw() {
+  if (V3.on) {
+    V3.dirty = true; // the 3D view shows instead (ui/v3-draw.js): it refills at its next frame
+    return;
+  }
   if (!cv.clientWidth || !cv.clientHeight) return; // hidden (Analyze, or the phone's Learn): nothing to fit the world to
   readTokens();
   fitWorld();

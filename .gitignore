@@ -4,4 +4,5 @@ __pycache__/
 .DS_Store
 dist/app.js
 !docs/readme/*.png
+!docs/screenshots/3d/*.png
 training/data/

@@ -61,11 +61,15 @@ function loop(ts) {
   } else if (!running) acc = 0;
   replayTick(dt);
   if (AN.mode === 'sim') {
-    drawMaybeReplay();
+    // only the shown view draws: the 3D view (ui/v3-draw.js) or the 2D map
+    if (V3.on)
+      (v3CamTick(ts), draw3dMaybe(ts)); // the camera first (ui/v3-cam.js)
+    else drawMaybeReplay();
     if (frame++ % 3 === 0) {
       drawPlot();
       refreshAll();
       syncScrub();
+      v3Refresh();
     }
   }
   requestAnimationFrame(loop);

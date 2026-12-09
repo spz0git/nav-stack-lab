@@ -21,7 +21,7 @@
   --bad: #bb3227;
   --map-bg: #fbfcf9;
   --obst: #cdd2cb;
-  --obst-edge: #9fa89f; /* the drawn edge of an obstacle */
+  --obst-edge: #848d84; /* the drawn edge of an obstacle: 3:1 on the floor (3D view s12 r5) */
   --occ: #3e4746; /* a cell the lidar map believes occupied */
   --unknown: #d3d9d1;
   --grid: #e5e9e2;
@@ -66,7 +66,7 @@
     --bad: #f06d61;
     --map-bg: #151a1d;
     --obst: #2b3439;
-    --obst-edge: #4b575e;
+    --obst-edge: #66737a;
     --occ: #a3afab;
     --unknown: #242b2f;
     --grid: #1d2326;
@@ -94,7 +94,7 @@
   --bad: #f06d61;
   --map-bg: #151a1d;
   --obst: #2b3439;
-  --obst-edge: #4b575e;
+  --obst-edge: #66737a;
   --occ: #a3afab;
   --unknown: #242b2f;
   --grid: #1d2326;
@@ -1272,6 +1272,212 @@ dialog:focus-visible {
 }
 .legend i.dash {
   border-top-style: dashed;
+}
+/* the 3D view (ui/v3-*.js): the canvas in the map's slot, its caption, key, degrade chip and lost state */
+#map3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#map[hidden],
+#map3d[hidden] {
+  display: none;
+}
+/* in 3D the key is text over the view: it sits on --raise like the caption, the chip and the camera segment (s12 r5) */
+.legend.is3d {
+  background: var(--raise);
+}
+.legend.is3d > :not(.lg3),
+.legend:not(.is3d) > .lg3 {
+  display: none;
+}
+.lg3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.lg3 .lg3-note {
+  flex: 1 1 100%;
+  margin: 0 0 2px;
+  color: var(--ink);
+}
+.lg3 i.blk {
+  width: 10px;
+  height: 10px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+.lg3 .lg3-2d {
+  font-style: italic;
+}
+.v3cap,
+.v3chip {
+  position: absolute;
+  bottom: 8px;
+  z-index: 2;
+  margin: 0;
+  padding: 3px 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.v3cap {
+  left: 8px;
+  max-width: calc(100% - 16px);
+}
+.v3chip {
+  right: 64px; /* left of the view buttons' column */
+  bottom: 10px;
+}
+.v3cap[hidden],
+.v3chip[hidden],
+.v3lost[hidden],
+.v3stats[hidden] {
+  display: none;
+}
+.v3lost {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.v3lost-box {
+  max-width: 340px;
+  padding: 14px 16px;
+  text-align: center;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.v3lost-box p {
+  margin: 0 0 10px;
+}
+.v3lost-box div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.v3stats {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 2;
+  padding: 2px 6px;
+  font: 11px var(--f-mono, monospace);
+  color: var(--ink);
+  background: var(--raise);
+  border-radius: 4px;
+}
+/* the 2D | 3D switch (ui/transport.js), first in the view buttons: on a desktop a pair at the top of their column */
+.mapview .seg {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  margin-bottom: 4px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+}
+.mapview .seg button,
+.mapview .seg button:hover {
+  width: auto;
+  height: auto;
+  min-height: calc(var(--h-dense) - 2px);
+  padding: 0 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  opacity: 1;
+}
+.mapview .seg button:not([aria-pressed='true']):not([aria-disabled='true']):hover {
+  color: var(--ink);
+  background: var(--track);
+}
+.mapview .seg button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.mapview .seg button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+/* bottom left, clear of the tool column: the key (in 3D, when open), the camera segment, the caption (ui/v3-cam.js) */
+.v3bl {
+  position: absolute;
+  left: 60px;
+  bottom: 10px;
+  z-index: 2;
+  max-width: calc(100% - 132px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.mapwrap:has(.v3chip:not([hidden])) .v3bl {
+  max-width: calc(100% - 400px); /* and clear of the degrade chip */
+}
+.v3bl > * {
+  pointer-events: auto;
+}
+.v3bl .v3cap,
+.v3bl .legend {
+  position: static;
+  max-width: 100%;
+}
+.v3bl .legend {
+  max-width: min(330px, 100%);
+  max-height: 45vh;
+  overflow: auto;
+  box-shadow: none;
+}
+.seg.v3cam {
+  flex-wrap: nowrap;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.v3cam button {
+  white-space: nowrap;
+}
+.v3cam[hidden],
+.v3cam .v3n {
+  display: none;
+}
+/* in 3D a pinned card sits at the top left: the bottom left holds the camera's controls */
+.mapwrap:has(#map3d:not([hidden])) .selcard {
+  bottom: auto;
+  top: 10px;
+  left: 60px;
+}
+.v3wait {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 6px 12px;
+  font-size: var(--fs-ui);
+  color: var(--ink);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  pointer-events: none;
+}
+.v3wait[hidden],
+.v3lost-msg:empty {
+  display: none;
+}
+.v3lost-box .v3lost-msg {
+  font-size: var(--fs-small);
 }
 
 .controls {
@@ -5218,9 +5424,54 @@ body:has(.layout[data-mode='learn']) .sheetbtn {
     display: flex;
     flex-direction: column;
   }
-  #map {
+  #map,
+  #map3d {
     aspect-ratio: 3/2;
     height: auto;
+  }
+  /* the 3D caption, the degrade chip and the key under the view (moved after .mapwrap by ui/v3-cam.js), full width:
+     over a phone's small view they would cover it and its buttons */
+  .v3cap,
+  .v3chip,
+  .legend.is3d {
+    position: static;
+    order: 3; /* the map's (#simview > .mapwrap), so they follow the map */
+    max-width: none;
+    margin-top: 6px;
+  }
+  .v3chip {
+    align-self: flex-end;
+  }
+  .legend.is3d {
+    box-shadow: none;
+  }
+  .v3bl {
+    left: 8px;
+    bottom: 8px;
+    max-width: calc(100% - 100px);
+  }
+  .v3cam .v3w {
+    display: none;
+  }
+  .v3cam .v3n {
+    display: inline;
+  }
+  /* the 2D | 3D switch left of the view buttons' column, a row as tall as its buttons */
+  .mapview #mv-dim {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 6px);
+    width: max-content;
+    max-width: none;
+    flex-direction: row;
+    margin: 0;
+  }
+  .mapview #mv-dim button {
+    min-height: calc(var(--h-ctl) - 6px);
+    padding: 0 10px;
+  }
+  .maptools.open {
+    z-index: 4; /* the open tool list over the switch */
   }
   .maptools {
     left: 8px;

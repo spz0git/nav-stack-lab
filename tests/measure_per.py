@@ -15,6 +15,17 @@ from _browser import launch, page_url
 # that field (until its velocity is within 0.3 m/s of the person's), and the radar's detections per scan by what they are;
 # 'radlog': true prints the radar's nearest detection ahead every half second (the moose test).
 # A case: {name, lvl, seed, set, secs, every, goals, radlog}.
+# The occl measure (the lesson on occlusion, intro:10): a case {"lesson": "intro:10"} runs each of that lesson's Tries,
+# its cfg read from the page; a case {"name", "cfg"} runs one cfg; both at "seeds" (default 7 and 2–5), pressed as the Try
+# button does and driven tick by tick. For the first person: the first line of sight (the straight line from the robot to
+# their centre crosses no shape), the first lidar hit on them, the first track near them (within 1 m; tentative, drawn
+# dotted) and its confirmation (solid), each with the time, the robot–person distance d, the person's y, the robot's x
+# and the person's bearing from the robot's heading (brg, degrees); every stretch out of sight after the first line of
+# sight: from–to, the track nearest them as it starts, whether that track lived through it, the tracks started near them
+# until 1 s after (newIds: a new ring), the nearest track then, and kept (the same confirmed track and no new one); the
+# gaps in the lidar's clusters on them (what the tracker coasts through); the closest approach while they walk and the
+# robot's slowest speed once it has seen them; the first yield, the closest approach (S.minPed), the contacts, the
+# largest pose error and the log's yields and contacts.
 RUN=r'''
 async ({lvl, seed, overrides, secs, every, goals, radlog}) => {
   const N=window.__nav; N.P.seed=seed;
@@ -70,8 +81,63 @@ async ({lvl, seed, overrides, secs, every, goals, radlog}) => {
   return{rad,rows,done,pe:pe(),guardPed,sonWhy,vErr:vErrN?+(vErrSum/vErrN).toFixed(2):null,confMax,dist:+S.dist.toFixed(1),minClear:isFinite(minClear)?+minClear.toFixed(2):null,
     log:S.log.filter(l=>/A\*|Replan|yield|Skipping|contact|Collision|walked into|Paused/i.test(l.msg)).slice(0,14).map(l=>l.t.toFixed(1)+' '+l.msg).reverse()};
 }'''
+
+OCCL=r'''
+async ({cfg, secs}) => {
+  const N=window.__nav; await N.tryGo({...cfg, hold:true});
+  const S=N.S, f2=v=>v==null?null:+v.toFixed(2);
+  const blocked=(ax,ay,bx,by)=>{const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d/0.02);for(let k=1;k<n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n;
+    if(S.shapes.some(q=>q.t==='r'?x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h:Math.hypot(x-q.x,y-q.y)<=q.r))return true;}return false;};
+  const o={los:null,hit:null,det:null,conf:null,yield:null,hides:[],gaps:[],maxErr:0,walkGap:Infinity,vMin:Infinity}; let hide=null,prevLos=null,lastDet=null;
+  const at=(p,r)=>({t:f2(S.t),d:f2(Math.hypot(p.x-r.x,p.y-r.y)),py:f2(p.y),rx:f2(r.x),brg:Math.round(Math.atan2(Math.sin(Math.atan2(p.y-r.y,p.x-r.x)-r.th),Math.cos(Math.atan2(p.y-r.y,p.x-r.x)-r.th))*180/Math.PI)});
+  document.querySelector('#run').click(); document.querySelector('#run').click(); // started, then paused: driven tick by tick here
+  const n=Math.round(secs/0.05);
+  for(let i=0;i<n;i++){
+    await N.advance(1);
+    const p=S.peds[0],r=S.robot,e=S.est; if(!p)break;
+    o.maxErr=Math.max(o.maxErr,Math.hypot(r.x-e.x,r.y-e.y));
+    if(Math.hypot(p.vx||0,p.vy||0)>0.1){o.walkGap=Math.min(o.walkGap,S.safe.gap);if(o.det)o.vMin=Math.min(o.vMin,Math.abs(r.v));}
+    const los=!blocked(r.x,r.y,p.x,p.y),
+      tr=S.agents&&S.agents.tracks?S.agents.tracks.filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<1):[],
+      ct=tr.find(t=>t.conf),
+      hits=S.scanTick===S.tick?S.scanPts.filter(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<p.r+0.1).length:-1;
+    if(los&&o.los==null)o.los=at(p,r);
+    if(hits>0&&o.hit==null)o.hit=at(p,r);
+    if(tr.length&&o.det==null)o.det={...at(p,r),conf:!!ct,los,v:f2(r.v)};
+    if(ct&&o.conf==null){o.conf={...at(p,r),id:ct.id};}
+    // a stretch out of sight: the track nearest the person when it starts; whether that track lived through it; every
+    // track started near the person from then until 1 s after they are back in sight (a new ring); the nearest track then
+    const T=S.agents&&S.agents.tracks||[],near=()=>{let b=null;for(const t of T){const d=Math.hypot(t.x-p.x,t.y-p.y);if(d<1&&(!b||d<b[0]))b=[d,t];}return b&&b[1];};
+    if(o.los&&prevLos&&!los&&!hide){const t=near();hide={from:f2(S.t),id:t?t.id:null,conf:!!(t&&t.conf),lived:true,maxId:S.agents.nextId-1,newIds:[],py0:f2(p.y)};}
+    if(hide){
+      if(hide.to==null&&!T.some(t=>t.id===hide.id))hide.lived=false;
+      for(const t of T)if(t.id>hide.maxId&&Math.hypot(t.x-p.x,t.y-p.y)<1&&!hide.newIds.includes(t.id))hide.newIds.push(t.id);
+      if(hide.to==null&&los){hide.to=f2(S.t);hide.dur=f2(hide.to-hide.from);hide.py1=f2(p.y);}
+      if(hide.to!=null&&S.t>=hide.to+1-1e-9){const t=near();hide.after=t?{id:t.id,conf:t.conf,d:f2(Math.hypot(t.x-p.x,t.y-p.y))}:null;
+        hide.kept=hide.lived&&!hide.newIds.length&&!!t&&t.id===hide.id&&t.conf;delete hide.maxId;o.hides.push(hide);hide=null;}}
+    if(S.scanTick===S.tick&&S.agents&&S.agents.det&&S.agents.det.some(d=>Math.hypot(d.x-p.x,d.y-p.y)<0.6)){if(lastDet!=null&&S.t-lastDet>0.15)o.gaps.push([f2(lastDet),f2(S.t)]);lastDet=S.t;}
+    if(o.yield==null){const l=S.log.find(l=>/yielding/.test(l.msg));if(l)o.yield={t:f2(l.t),rx:f2(r.x),d:f2(Math.hypot(p.x-r.x,p.y-r.y))};}
+    prevLos=los;
+    if(S.fsm.state==='DONE'&&o.done==null)o.done=f2(S.t);
+  }
+  if(hide)o.hides.push(hide);
+  o.log=S.log.filter(l=>/yield|contact|walked into|Collision/i.test(l.msg)).map(l=>l.t.toFixed(2)+' '+l.msg).reverse().slice(0,6);
+  o.maxErr=f2(o.maxErr); o.walkGap=f2(o.walkGap); o.vMin=isFinite(o.vMin)?f2(o.vMin):null; o.minPed=f2(S.minPed); o.contacts=S.collPed; o.coll=S.coll;
+  return o;
+}'''
+async def occl(pg,c):
+    for seed in c.get('seeds',[7,2,3,4,5]):
+        cfg={**c['cfg'],'seed':seed}
+        r=await pg.evaluate(OCCL,{'cfg':cfg,'secs':c.get('secs',30)})
+        print('== occl',c.get('name',''),'seed',seed)
+        print('   first line of sight',r['los'],'· first lidar hit',r['hit'])
+        print('   first track (dotted)',r['det'],'· confirmed (solid)',r['conf'])
+        print('   out of sight after first seen:',r['hides'],'· scans without a cluster on them (last seen, seen again):',r['gaps'])
+        print('   while the person walks: closest',r['walkGap'],'m, the robot\'s slowest speed once it has seen them',r['vMin'],'m/s')
+        print('   first yield',r['yield'],'· closest',r['minPed'],'m · contacts',r['contacts'],'· collisions',r['coll'],'· largest pose error',r['maxErr'],'m · done at',r.get('done'))
+        for l in r['log']: print('      ',l)
 async def main():
-    cases=json.loads(sys.argv[1])
+    a=sys.argv[1]; cases=json.load(open(a[1:])) if a.startswith('@') else json.loads(a) # a JSON list, or @file holding one
     async with async_playwright() as p:
         b=await launch(p)
         pg=await b.new_page(viewport={'width':1280,'height':900})
@@ -80,6 +146,13 @@ async def main():
         await pg.goto(page_url())
         await pg.wait_for_timeout(800)
         for c in cases:
+            if 'lesson' in c: # every Try of a lesson ("intro:10"), its cfg as the page holds it, then any extra cases
+                g,i=c['lesson'].split(':')
+                tries=await pg.evaluate(f"window.__an.LESSON_GROUPS().find(G=>G.id==='{g}').items[{i}].tries.map(t=>[t[0],t[1]])")
+                for lbl,cfg in tries: await occl(pg,{**c,'name':c['lesson']+' '+lbl,'cfg':cfg})
+                continue
+            if 'cfg' in c:
+                await occl(pg,c); continue
             r=await pg.evaluate(RUN,{'lvl':c['lvl'],'seed':c.get('seed',7),'overrides':c.get('set',{}),'secs':c.get('secs',150),'every':c.get('every',10),'goals':c.get('goals'),'radlog':c.get('radlog',False)})
             print('==',c.get('name',''),'L%d'%(c['lvl']+1),'seed',c.get('seed',7),c.get('set',{}),'vErr',r['vErr'],'confMax',r['confMax'],'dist',r['dist'],'minClear',r['minClear'],'guard first at',r['guardPed'],'m from a person','sonar',r['sonWhy'])
             print('   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2):',r['pe'],'· at Mission complete:',r['done'])

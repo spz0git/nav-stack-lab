@@ -43,6 +43,14 @@ const ARRIVE = 0.25,
   OFFPATH = 1.0; // arrival radius; replan when the estimate is this far from the path [m]
 const $ = s => (typeof document !== 'undefined' ? document.querySelector(s) : null);
 const CAR = {rear: 0.15, front: 0.15, width: 0.5}; // overhangs and width [m]; pose = rear-axle center
+// Heights [m] of what the 3D view draws, one per kind: the simulation is flat (2D) and nothing in the core reads these.
+// They are for the 3D view now (src/ui/v3-*.js) and for sensing at a mounted height later, so both use one table.
+// wall: shapes with border: true; obstacle: every other rect, circle and painted cell; carAgent: a moving car (p.car);
+// lidar: the one flat slice it measures; eye: the robot's-eye camera. Every obstacle is at least person + 0.1 m and the
+// lidar below the lowest obstacle, so the eye never shows a person the lidar cannot see (tests/node/view3d.test.mjs).
+// In 3D, core (x, y) is scene (x, y, z) with z up (right-handed: x east, y north) and a heading θ a turn about +z, so a
+// camera looking straight down sees the 2D map unflipped.
+const HEIGHTS = Object.freeze({wall: 2.2, obstacle: 1.8, person: 1.7, carAgent: 1.5, robot: 0.3, lidar: 0.4, eye: 0.6, beacon: 1.0});
 const wrap = a => {
   a = (a + Math.PI) % TAU;
   if (a < 0) a += TAU;
@@ -1833,7 +1841,11 @@ function recFrame() {
     est: {...S.est},
     Pc: S.Pc ? S.Pc.slice() : null,
     cmd: {...S.cmd},
-    peds: S.peds.map(p => ({x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0})),
+    // a moving car also keeps its body and speed (car, th, len, wid, v), so that a replay draws it as a car; display only
+    peds: S.peds.map(p => {
+      const q = {x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0};
+      return p.car ? Object.assign(q, {car: true, th: p.th, len: p.len, wid: p.wid, v: p.v}) : q;
+    }),
     scan: sc,
     lastZ: S.lastZ,
     sonArcs: S.sonArcs || null, // replaced, not changed, at each delivery (sonarApply)
@@ -1875,7 +1887,9 @@ function recFrame() {
   });
   if (REC.frames.length > REC.max) REC.frames.splice(0, REC.frames.length - REC.max);
 }
-// A frame as a view over the live state: fields the renderer reads come from the frame, everything else falls through
+// A frame as a view over the live state: fields the renderer reads come from the frame, everything else falls through.
+// Every field recFrame records is in the view (scan as scanPts, nT and nE as the trails' lengths), except done (the
+// goals' state, kept on WPS, not S) and sig (the plot dock reads it from the frames); tests/node/view3d.test.mjs checks it.
 function frameView(f) {
   const v = Object.create(S);
   Object.assign(v, {
@@ -1887,6 +1901,7 @@ function frameView(f) {
     cmd: f.cmd,
     peds: f.peds,
     lastZ: f.lastZ,
+    sonArcs: f.sonArcs,
     radar: f.radar,
     bDown: f.bDown,
     plan: f.plan,
@@ -13410,6 +13425,8 @@ self.__core = {
   scanMatch,
   initLoc,
   advance,
+  REC, // the replay recording and its view, for tests/node/view3d.test.mjs (the worker itself records nothing)
+  frameView,
   startMission,
   scanReproject,
   nnForward,

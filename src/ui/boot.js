@@ -8,6 +8,7 @@ UI.levelChanged = () => {
   SEL = null;
   searchPlayStop();
   legendShow(false);
+  v3CamLevel();
   if (REPLAY.active) {
     REPLAY.active = false;
     logDirty = true;
@@ -47,6 +48,7 @@ let linkCfg = null;
     configResolve(c).then(c2 => {
       try {
         apply(c2);
+        v3FromLink(c2);
         hashLast = location.hash.slice(1);
         if (c2.mode === 'an') setMode('an');
         else if (c2.t > 0) runToMoment(c2.t);
@@ -62,6 +64,8 @@ let linkCfg = null;
     }
   }
 }
+// 2D or 3D: a setup link's view, else this browser's last choice (ui/v3-cam.js); a compressed link's comes with it
+if (!(linkCfg === null && location.hash.includes('lz='))) v3Boot(linkCfg);
 custLoadSaved();
 safLoadSaved(); // the safety lab's arguments, sheets and sets kept in this browser (ui/argument.js)
 syncModeUI();

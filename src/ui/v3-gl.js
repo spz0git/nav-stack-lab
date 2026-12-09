@@ -26,8 +26,8 @@ const INST_K = 32;
 // [vertex, fragment, attributes]
 const SHADERS = {
   lit: [
-    `attribute vec3 aP;attribute vec3 aN;uniform mat4 uVP;uniform vec3 uCol;varying vec4 vC;${SH_LIGHT}
-void main(){vC=vec4(uCol*shade(aN),1.0);gl_Position=uVP*vec4(aP,1.0);}`,
+    `attribute vec3 aP;attribute vec3 aN;uniform mat4 uVP;uniform vec4 uCol;varying vec4 vC;${SH_LIGHT}
+void main(){vC=vec4(uCol.rgb*shade(aN),uCol.a);gl_Position=uVP*vec4(aP,1.0);}`,
     SH_COL,
     ['aP', 'aN']
   ],
@@ -59,6 +59,12 @@ float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-vH.z;gl_FragColor=vec4(0.0,0.0,
 void main(){vC=aC;gl_Position=uVP*vec4(aP,uZ,1.0);gl_PointSize=clamp(uS.x/gl_Position.w,uS.y,24.0);}`,
     'precision mediump float;varying vec4 vC;void main(){gl_FragColor=vec4(vC.rgb,vC.a*(1.0-smoothstep(0.32,0.5,length(gl_PointCoord-0.5))));}',
     ['aP', null, null, 'aC']
+  ],
+  // the robot's map on the floor (s16 r1): one texel per grid cell, the world's size in uS
+  occ: [
+    'attribute vec2 aP;uniform mat4 uVP;uniform vec2 uS;varying vec2 vT;void main(){vT=aP/uS;gl_Position=uVP*vec4(aP,0.0,1.0);}',
+    'precision mediump float;uniform sampler2D uTex;varying vec2 vT;void main(){gl_FragColor=texture2D(uTex,vT);}',
+    ['aP']
   ],
   line: [
     'attribute vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP,1.0);}',
@@ -180,7 +186,8 @@ function glSetup(gl) {
   glMask = 0;
   V3.tex = glTexture(gl);
   meshUnits(gl);
-  Object.assign(MESH, {key: '', chunks: [], edges: null, floor: null, grid: null});
+  Object.assign(MESH, {key: '', chunks: [], edges: null, floor: null, grid: null, ghost: null});
+  Object.assign(MAPV, {key: '', chunks: [], edges: null, tex: null, ib: null});
   drawBuffers(gl);
   gl.depthFunc(gl.LEQUAL);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -252,7 +259,9 @@ const TK = {key: '', dark: false, packed: {}, f: {}},
     'map-bg',
     'obst',
     'obst-edge',
-    'grid'
+    'grid',
+    'occ',
+    'unknown'
   ];
 function tkRead() {
   const cs = getComputedStyle(document.documentElement),

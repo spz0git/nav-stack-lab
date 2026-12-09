@@ -2,7 +2,9 @@
    3D view (2/3): meshes. The static scene comes from S.shapes (a box per rectangle, a cylinder per circle; painted
    cells are already merged into rectangles), with the obstacles' edges, the floor, its 1 m grid and ambient occlusion
    at the obstacles' bases baked into floor vertex colours. It is built again only when S.shapes is another list, the
-   world's size or the theme changed, never per frame, in chunks of at most 65,535 vertices (16-bit indices).
+   world's size or the theme changed, never per frame, in chunks of at most 65,535 vertices (16-bit indices). Each
+   block's index range is kept, so that one can be left out and drawn faded (s15). In mapping mode (s16) the robot's
+   map is shown instead: its cells as a texture on the floor, the occupied ones merged into blocks, rebuilt from S.lo.
    ============================================================ */
 const MESH = {
   key: '',
@@ -127,27 +129,38 @@ function skirt(F, s, dark) {
     }
   }
 }
-// Builds the scene when the shapes, the world's size or the theme changed; its time in ms, or -1 when nothing was due
+// a block list's per-block arrays: its chunk, first index and index count, and how far it is faded (0–1)
+function blockArrays(B, list) {
+  const n = list.length;
+  Object.assign(B, {list, ch: new Int32Array(n), i0: new Int32Array(n), ni: new Int32Array(n), p: new Float32Array(n), snap: true});
+}
+// Builds the scene when the shapes, the world's size, the theme or the mapping mode changed; its time in ms, or -1
+// when nothing was due
 function meshScene(gl) {
-  if (MESH.key && MESH.shapes === S.shapes && MESH.w === W && MESH.h === H && MESH.tk === TK.key) return -1;
+  const map = P.per === 'mapping';
+  if (MESH.key && MESH.shapes === S.shapes && MESH.w === W && MESH.h === H && MESH.tk === TK.key && MESH.map === map) return -1;
   const t0 = performance.now(),
     shapes = S.shapes;
   for (const c of MESH.chunks) (gl.deleteBuffer(c.vb), gl.deleteBuffer(c.ib));
-  for (const b of [MESH.edges, MESH.floor, MESH.grid]) if (b) gl.deleteBuffer(b);
+  for (const b of [MESH.edges, MESH.floor, MESH.grid, MESH.ghost]) if (b) gl.deleteBuffer(b);
   // chunks of whole shapes, each under 65,536 vertices
   const plan = [];
   let cur = null,
     nEdge = 0,
     nf = 6;
-  for (const s of shapes) {
+  blockArrays(MESH, shapes);
+  shapes.forEach((s, k) => {
     const [nv, ni, ne] = shapeSize(s);
     if (!cur || cur.nv + nv > 65535) plan.push((cur = {nv: 0, ni: 0, list: []}));
+    MESH.ch[k] = plan.length - 1;
+    MESH.i0[k] = cur.ni;
+    MESH.ni[k] = ni;
     cur.nv += nv;
     cur.ni += ni;
     cur.list.push(s);
     nEdge += ne;
     nf += s.t === 'c' ? 6 * circleN(s.r) : 120;
-  }
+  });
   const E = {v: new Float32Array(nEdge * 3), n: 0},
     edge = (a, za, b, zb) => (E.v.set([a[0], a[1], za, b[0], b[1], zb], E.n * 3), (E.n += 2));
   MESH.chunks = plan.map(p => {
@@ -162,7 +175,7 @@ function meshScene(gl) {
     bg = tkc('map-bg', 1),
     dark = (Math.round((TK.dark ? 0.34 : 0.16) * 255) << 24) >>> 0;
   floorQuad(F, [0, 0], [W, 0], [W, H], [0, H], bg, bg);
-  for (const s of shapes) skirt(F, s, dark);
+  if (!map) for (const s of shapes) skirt(F, s, dark);
   MESH.floor = glBuffer(gl, F.v);
   MESH.nFloor = F.n;
   const G = [];
@@ -170,8 +183,215 @@ function meshScene(gl) {
   for (let y = 1; y < H; y++) G.push(0, y, 0, W, y, 0);
   MESH.grid = glBuffer(gl, new Float32Array(G));
   MESH.nGrid = G.length / 3;
-  Object.assign(MESH, {key: 'built', shapes, w: W, h: H, tk: TK.key, nShapes: shapes.length, ms: performance.now() - t0});
+  // in mapping mode the true shapes' outlines, dashed, for the Ghost layer (s16 r3), written through the marks'
+  // writers (their buffer is refilled after any build)
+  fN = 0;
+  if (map)
+    for (const s of shapes) {
+      const c = tkc('muted', 0.7),
+        lw = DRAW.lw,
+        on = 4 * lw;
+      if (s.t === 'c') fring(s.x, s.y, s.r, lw, c, on, 0);
+      else {
+        dPh = 0;
+        for (let i = 0, q = [s.x, s.y, s.x + s.w, s.y, s.x + s.w, s.y + s.h, s.x, s.y + s.h, s.x, s.y]; i < 8; i += 2)
+          fdash(q[i], q[i + 1], q[i + 2], q[i + 3], lw, c, on, 0.75 * on);
+      }
+    }
+  MESH.ghost = glBuffer(gl, FV.subarray(0, Math.max(1, fN) * FLAT_FS));
+  MESH.nGhost = fN;
+  Object.assign(MESH, {key: 'built', shapes, map, w: W, h: H, tk: TK.key, nShapes: shapes.length, ms: performance.now() - t0});
   return MESH.ms;
+}
+// ---------- the robot's map (s16): S.lo as the 2D map paints it, occupied cells raised as merged blocks ----------
+const MAPV = {key: '', t: -1e9, due: false, pend: false, list: [], chunks: [], edges: null, nEdge: 0, tex: null, ms: 0, px: null};
+// a unit box's 20 vertices and 30 indices ([0, 1]² × [0, 1]), scaled into each mapped block
+const BOX1 = unitMesh(q => boxFaces(0, 0, 1, 1, 1, q));
+// Builds the map's texture and blocks when dirty.occ was set at least 0.5 s after the last build (s16 r4), or the
+// world's size or the theme changed; its time in ms, or -1. On a frame that refills the marks (busy) a due build
+// waits up to 100 ms more for one that does not, so the two do not add up. Only the rows of cells that changed are
+// painted again, and the blocks only when a cell changed sides of S.lo = 0; while the map grows, the blocks follow on
+// the next quiet frame (M.pend), so no one frame carries the whole build (s11 r1). M.ms is the build's whole time. dirty.occ is the 2D map's flag: the 3D view takes it
+// while it is shown and sets it again when it hides (V3.show).
+function meshMap(gl, busy) {
+  const M = MAPV,
+    now = performance.now(),
+    key = GW + 'x' + GH + TK.key;
+  if (dirty.occ) ((M.due = true), (dirty.occ = false));
+  if (M.pend && M.key === key) {
+    if (busy && now - M.t < 100) return -1;
+    M.pend = false;
+    mapSolid(gl, M);
+    return (M.ms += performance.now() - now);
+  }
+  if (M.key === key && !(M.due && now - M.t >= (busy ? 600 : 500))) return -1;
+  const gw = GW + 2,
+    fresh = !M.px || M.px.length !== 4 * NC || M.gw !== GW,
+    full = fresh || !M.tex || M.key !== key,
+    lo = S.lo;
+  Object.assign(M, {key, t: now, due: false});
+  if (fresh) {
+    const q = new Uint8Array(gw * (GH + 2));
+    Object.assign(M, {
+      px: new Uint8ClampedArray(4 * NC),
+      q,
+      open: new Int32Array(GW),
+      up: new Int32Array(GW + 1),
+      gw: GW,
+      prev: new Float32Array(NC)
+    });
+  }
+  // what changed since the last build: the rows to paint again, and whether a cell crossed 0 (the blocks change)
+  const P0 = M.prev;
+  let j0 = full ? 0 : GH,
+    j1 = full ? GH - 1 : -1,
+    side = full;
+  for (let k = 0; k < NC; k++) {
+    const l = lo[k],
+      p = P0[k];
+    if (l === p) continue;
+    const j = (k / GW) | 0;
+    if (j < j0) j0 = j;
+    if (j > j1) j1 = j;
+    if (l > 0 !== p > 0) side = true;
+    P0[k] = l;
+  }
+  if (full) P0.set(lo);
+  if (j1 >= j0) mapFloor(gl, M, lo, j0, j1, full);
+  M.pend = side && !full;
+  if (side && full) mapSolid(gl, M);
+  return (M.ms = performance.now() - now);
+}
+// the blocks and their edges from S.lo as it is now
+function mapSolid(gl, M) {
+  mapBlocks(gl, M, mapMerge(M, S.lo, M.gw + 2));
+  mapEdges(gl, M, M.gw + 2);
+}
+// (in parts, each a small function: the page's JIT optimises each one soon, not the whole as one large function)
+// the floor's rows j0 to j1: unknown, blended toward free or occupied by the log-odds, as paintOcc (ui/map.js); the
+// texture's storage is made once per context and world size, later builds only replace those rows' texels
+function mapFloor(gl, M, lo, j0, j1, full) {
+  const [U, Fr, O] = ['unknown', 'map-bg', 'occ'].map(n => [0, 1, 2].map(i => Math.round(TK.f[n][i] * 255))),
+    d = M.px;
+  for (let k = j0 * GW; k < (j1 + 1) * GW; k++) {
+    const l = lo[k],
+      t = Math.min(1, Math.abs(l) / 2),
+      c = l < 0 ? Fr : O;
+    d[4 * k] = U[0] + (c[0] - U[0]) * t;
+    d[4 * k + 1] = U[1] + (c[1] - U[1]) * t;
+    d[4 * k + 2] = U[2] + (c[2] - U[2]) * t;
+    d[4 * k + 3] = 255;
+  }
+  const u8 = new Uint8Array(d.buffer);
+  if (full) {
+    M.tex = M.tex || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, M.tex);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, u8);
+  } else {
+    gl.bindTexture(gl.TEXTURE_2D, M.tex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j0, GW, j1 - j0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, u8.subarray(4 * j0 * GW, 4 * (j1 + 1) * GW));
+  }
+}
+// the occupied cells (S.lo > 0) as rectangles: runs along each row, a run under one of the same span in the row before
+// joining it; the cells marked in the padded grid M.q for the edges
+function mapMerge(M, lo, gw) {
+  const Q = M.q.fill(0),
+    open = M.open.fill(-1),
+    list = [];
+  for (let j = 0; j < GH; j++)
+    for (let i = 0; i < GW;) {
+      if (!(lo[j * GW + i] > 0)) {
+        i++;
+        continue;
+      }
+      let e = i;
+      while (e < GW && lo[j * GW + e] > 0) Q[(j + 1) * gw + ++e] = 1;
+      const b = list[open[i]];
+      if (b && b.e === e && b.j1 === j) ((b.j1 = j + 1), (b.h += RES));
+      else ((open[i] = list.length), list.push({t: 'r', x: i * RES, y: j * RES, w: (e - i) * RES, h: RES, e, j1: j + 1}));
+      i = e;
+    }
+  return list;
+}
+// the blocks, in chunks of 3276 (65,520 vertices): one vertex scratch and one index buffer (the same boxes in every
+// chunk), made once per context; each chunk's vertex buffer refilled
+function mapBlocks(gl, M, list) {
+  blockArrays(M, list);
+  const [BV, BI] = BOX1,
+    per = 3276,
+    hb = HEIGHTS.obstacle;
+  if (!M.ib) {
+    const ix = new Uint16Array(per * 30);
+    for (let k = 0; k < per; k++) for (let j = 0; j < 30; j++) ix[k * 30 + j] = BI[j] + k * 20;
+    Object.assign(M, {ib: glBuffer(gl, ix, true), v: new Float32Array(per * 120), vbs: []});
+  }
+  M.chunks = [];
+  for (let c0 = 0; c0 < list.length; c0 += per) {
+    const n = Math.min(per, list.length - c0),
+      v = M.v,
+      vb = M.vbs[M.chunks.length] || (M.vbs[M.chunks.length] = gl.createBuffer());
+    for (let k = 0; k < n; k++) {
+      const s = list[c0 + k];
+      for (let j = 0; j < 20; j++) {
+        const a = BV[j],
+          o = (k * 20 + j) * 6;
+        v[o] = s.x + a[0] * s.w;
+        v[o + 1] = s.y + a[1] * s.h;
+        v[o + 2] = a[2] * hb;
+        v[o + 3] = a[3];
+        v[o + 4] = a[4];
+        v[o + 5] = a[5];
+      }
+      M.ch[c0 + k] = M.chunks.length;
+      M.i0[c0 + k] = k * 30;
+      M.ni[c0 + k] = 30;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, v.subarray(0, n * 120), gl.DYNAMIC_DRAW);
+    M.chunks.push({vb, ib: M.ib, n: n * 30});
+  }
+}
+// the edges: the map's outline along the top, where an occupied cell meets a free one (not each block's seams, nor an
+// upright at every step of a jagged wall). One pass along the rows: the lines across x at each row's lower side, and
+// across y within the row, each joined to the one from the row before (up[i]: where that one is in E). Into a scratch
+// that only grows and one buffer per context, so that a rebuild leaves little garbage.
+function mapEdges(gl, M, gw) {
+  const Q = M.q,
+    h = HEIGHTS.obstacle,
+    up = M.up.fill(-1),
+    put = (x0, y0, x1, y1) => {
+      if (ne + 6 > E.length) ((E = new Float32Array(2 * E.length)).set(M.e), (M.e = E));
+      E[ne] = x0;
+      E[ne + 1] = y0;
+      E[ne + 3] = x1;
+      E[ne + 4] = y1;
+      E[ne + 2] = E[ne + 5] = h;
+      ne += 6;
+    };
+  let E = M.e || (M.e = new Float32Array(6144)),
+    ne = 0;
+  for (let j = 0; j <= GH; j++) {
+    const r0 = j * gw,
+      r1 = r0 + gw;
+    for (let i = 0; i < GW;) {
+      if (Q[r0 + i + 1] === Q[r1 + i + 1]) {
+        i++;
+        continue;
+      }
+      const i0 = i;
+      while (i < GW && Q[r0 + i + 1] !== Q[r1 + i + 1]) i++;
+      put(i0 * RES, j * RES, i * RES, j * RES);
+    }
+    for (let i = 0; j < GH && i <= GW; i++)
+      if (Q[r1 + i] === Q[r1 + i + 1]) up[i] = -1;
+      else if (up[i] >= 0) E[up[i] + 4] = (j + 1) * RES;
+      else ((up[i] = ne), put(i * RES, j * RES, i * RES, (j + 1) * RES));
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, (M.edges = M.edges || gl.createBuffer()));
+  gl.bufferData(gl.ARRAY_BUFFER, E.subarray(0, Math.max(3, ne)), gl.DYNAMIC_DRAW);
+  M.nEdge = ne / 3;
 }
 // ---------- the unit meshes of the instanced shapes, each copied INST_K times with its instance id ----------
 // Vertex: x y z, nx ny nz, lift, id. Box: [-½, ½]² × [0, 1]; cylinder: r 1, z 0–1; capsule: r 1, a bottom half sphere

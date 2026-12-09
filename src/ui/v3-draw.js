@@ -35,6 +35,8 @@ const viewFor = (vs, n) => {
 const DRAW = {
   fN: 0,
   fA: 0,
+  tA: 0,
+  tB: 0,
   xA: 0,
   fB: 0,
   sN: 0,
@@ -252,12 +254,18 @@ const V3_KEY = [
   ['beacons', 'dot dia', 'background:var(--beacon)', 'Beacon'],
   ['trails', '', 'border-color:var(--ink)', 'Trails: solid = truth, dashed = estimate'],
   ['tracks', 'ring', 'border-color:var(--warn)', 'Agents: tracks (grey dotted while tentative)'],
-  ['predictions', 'ring dash', 'border-color:var(--warn)', 'Predictions: where each track will be in 1 s, 2 s, …']
+  ['predictions', 'ring dash', 'border-color:var(--warn)', 'Predictions: where each track will be in 1 s, 2 s, …'],
+  // mapping mode (s16 r5, r6)
+  ['mapFloor', 'blk', 'background:var(--unknown);border-color:var(--occ)', "Floor: the robot's map (grey: not seen yet)"],
+  ['mapped', 'blk', 'background:var(--occ)', 'Blocks: walls it has mapped'],
+  ['ghost', 'dash', 'border-color:var(--muted)', 'Outlines: the real walls (Ghost layer)'],
+  ['mapNow', '', 'display:none', "Robot's map: as now, not as at this moment"]
 ];
 V3.layers = Object.fromEntries(V3_KEY.map(k => [k[0], false]));
 // the 2D layers the 3D view draws too; any other shown layer is keyed "in 2D only"
-const V3_LAYERS3D = ['lidar', 'sonar', 'radar', 'trail', 'agents'];
-// tracks (dotted while tentative) and their predicted discs: strokes k times as wide, in col when it is not 0
+const V3_LAYERS3D = ['lidar', 'sonar', 'radar', 'trail', 'agents', 'ghost'];
+// tracks (dotted while tentative) and their predicted discs: strokes k times as wide; with col (the halo) only the
+// rings at the people's feet, in col
 function v3Tracks(k, col) {
   const lw = DRAW.lw,
     c = (n, a) => col || tkc(n, a),
@@ -267,6 +275,10 @@ function v3Tracks(k, col) {
     Ly.tracks = true;
     if (!t.conf) {
       fring(t.x, t.y, t.r, k * lw, c('muted', 0.8), 2 * lw, 0);
+      continue;
+    }
+    if (col) {
+      fring(t.x, t.y, t.r, 2 * k * lw, col, 0, 0);
       continue;
     }
     v3Pred(t, P.agT);
@@ -297,7 +309,12 @@ function v3Fill() {
     shA = TK.dark ? 0.35 : 0.18,
     peds = S.peds;
   for (let i = 0; i < V3_KEY.length; i++) Ly[V3_KEY[i][0]] = false;
-  Ly.obstacles = S.shapes.length > 0;
+  const map = P.per === 'mapping';
+  Ly.obstacles = !map && S.shapes.length > 0;
+  Ly.mapFloor = map;
+  Ly.mapped = map && MAPV.list.length > 0;
+  Ly.ghost = map && LAYERS.ghost && MESH.nGhost > 0;
+  Ly.mapNow = map && !!replayFrame(); // frameView keeps the live S.lo (s16 r5)
   if (LAYERS.trail && S.trailT.length > 1) {
     fpoly(S.trailT, lw, tkc('ink', 0.45), 0, 0.1);
     fpoly(S.trailE, lw, tkc('accent', 0.7), 3 * lw, 0.1);
@@ -345,7 +362,9 @@ function v3Fill() {
       );
       Ly.plan = true;
     }
+  DRAW.tA = fN;
   if (LAYERS.agents && S.agents && agOn()) v3Tracks(1, 0);
+  DRAW.tB = fN;
   // goals: numbered discs, the active one in the ok colour, reached ones ticked, a heading arrow where one is asked
   const rw = 0.4 * DRAW.k;
   for (let i = 0; i < WPS.length; i++) {
@@ -424,9 +443,9 @@ function v3Fill() {
     rcy = r.y + off * Math.sin(r.th);
   fshadow(rcx, rcy, r.th, car ? carLen() / 2 : RR, car ? CAR.width / 2 : RR, car ? 0.05 : RR, shA);
   // the tracks again, drawn after the solids only where a body hides them (C33): a halo in the floor's colour, so
-  // that they read over a person of their own colour, then the same marks
+  // that the rings read over a person of their own colour, then the same marks (tA to tB) a second time
   DRAW.xA = fN;
-  if (Ly.tracks) (v3Tracks(2.6, tkc('map-bg', 0.9)), v3Tracks(1, 0));
+  if (Ly.tracks) v3Tracks(2.6, tkc('map-bg', 0.9));
   DRAW.fA = fN;
   // the robot's top (at HEIGHTS.robot): a stripe from its pose to its front, like the 2D heading line
   const L = car ? P.wheelbase + CAR.front - 0.05 : 0.95 * RR;
@@ -569,6 +588,87 @@ function v3CamNow() {
   return r && r.width ? r : null;
 }
 
+// ---------- the fade (s15): a block between the camera and the robot drawn at 25 % ----------
+// Each frame, the blocks that a segment from the camera to the robot's centre (at HEIGHTS.robot / 2) or its top passes
+// through; each block's p eases to 1 (hidden) or back to 0 in 120 ms, a cut with reduced motion or after a rebuild.
+// While one eases the loop draws every frame (FADE.anim), so the time between frames is the real one.
+const FADE = {ids: new Int32Array(64), a: new Float32Array(64), n: 0, t: 0, anim: false, off: false};
+Object.assign(FADE, {e: new Float64Array(3), d: new Float64Array(3), s: new Float64Array(2)});
+// the segment's span [s0, s1] (of 0–1) narrowed to lo ≤ o + s·d ≤ hi; false when empty
+function slab(o, d, lo, hi) {
+  const T = FADE.s;
+  if (Math.abs(d) < 1e-12) return o >= lo && o <= hi;
+  const a = (lo - o) / d,
+    b = (hi - o) / d;
+  T[0] = Math.max(T[0], Math.min(a, b));
+  T[1] = Math.min(T[1], Math.max(a, b));
+  return T[0] <= T[1];
+}
+// does the segment FADE.e + s·FADE.d (0 ≤ s ≤ 1) pass through block s, h high
+function segHit(s, h) {
+  const e = FADE.e,
+    d = FADE.d,
+    T = FADE.s;
+  T[0] = 0;
+  T[1] = 1;
+  if (!slab(e[2], d[2], 0, h)) return false;
+  if (s.t === 'r') return slab(e[0], d[0], s.x, s.x + s.w) && slab(e[1], d[1], s.y, s.y + s.h);
+  const ox = e[0] - s.x,
+    oy = e[1] - s.y,
+    a = d[0] * d[0] + d[1] * d[1],
+    b = ox * d[0] + oy * d[1],
+    c = ox * ox + oy * oy - s.r * s.r,
+    q = b * b - a * c;
+  if (a < 1e-12) return c <= 0;
+  return q >= 0 && Math.max(T[0], (-b - Math.sqrt(q)) / a) <= Math.min(T[1], (-b + Math.sqrt(q)) / a);
+}
+function v3Fade(B) {
+  const F = FADE,
+    V = CAM.view,
+    r = S.robot,
+    now = performance.now(),
+    off = isCar() ? carLen() / 2 - CAR.rear : 0,
+    step = B.snap || camRM.matches ? 1 : (F.anim ? Math.min(now - F.t, 150) : 16.7) / 120; // a first step: one frame
+  F.t = now;
+  B.snap = false;
+  F.n = 0;
+  F.anim = false;
+  for (let i = 0; i < 3; i++) F.e[i] = -(V[4 * i] * V[12] + V[4 * i + 1] * V[13] + V[4 * i + 2] * V[14]); // the camera
+  const dx = r.x + off * Math.cos(r.th) - F.e[0],
+    dy = r.y + off * Math.sin(r.th) - F.e[1];
+  for (let k = 0; k < B.list.length; k++) {
+    const s = B.list[k];
+    let hit = false;
+    for (let z = 0.5; !F.off && !hit && z <= 1; z += 0.5) {
+      F.d[0] = dx;
+      F.d[1] = dy;
+      F.d[2] = z * HEIGHTS.robot - F.e[2];
+      hit = segHit(s, shapeTop(s));
+    }
+    const p = (B.p[k] = clamp(B.p[k] + (hit ? step : -step), 0, 1));
+    if (p > 0 && F.n < 64) ((F.ids[F.n] = k), (F.a[F.n++] = 1 - 0.75 * p * p * (3 - 2 * p)));
+    if (p > 0 && p < 1) F.anim = true;
+  }
+}
+// a block list's chunks without its faded blocks, or (fade) only those, each at its opacity; in COL4's colour
+function blocks(gl, pr, B, fade) {
+  const F = FADE;
+  for (let c = 0, f = 0; c < B.chunks.length; c++) {
+    const C = B.chunks[c];
+    if (fade && !(f < F.n && B.ch[F.ids[f]] === c)) continue;
+    bind(gl, 'lit', C.vb);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, C.ib);
+    let from = 0;
+    for (; f < F.n && B.ch[F.ids[f]] === c; f++) {
+      const k = F.ids[f],
+        i0 = B.i0[k];
+      if (fade) ((COL4[3] = F.a[f]), gl.uniform4fv(pr.u.uCol, COL4), gl.drawElements(gl.TRIANGLES, B.ni[k], gl.UNSIGNED_SHORT, 2 * i0));
+      else (i0 > from && gl.drawElements(gl.TRIANGLES, i0 - from, gl.UNSIGNED_SHORT, 2 * from), (from = i0 + B.ni[k]));
+    }
+    if (!fade && C.n > from) gl.drawElements(gl.TRIANGLES, C.n - from, gl.UNSIGNED_SHORT, 2 * from);
+  }
+}
+
 // ---------- the frame ----------
 // [location, size, type (5126 float, 5121 unsigned byte), normalized, offset] × n
 const AT = {
@@ -577,9 +677,10 @@ const AT = {
   flat: [A_POS, 2, 5126, 0, 0, A_B, 2, 5126, 0, 8, A_C, 2, 5126, 0, 16, A_COL, 4, 5121, 1, 24],
   shadow: [A_POS, 2, 5126, 0, 0, A_B, 2, 5126, 0, 8, A_C, 4, 5126, 0, 16],
   pts: [A_POS, 2, 5126, 0, 0, A_COL, 4, 5121, 1, 8],
-  line: [A_POS, 3, 5126, 0, 0]
+  line: [A_POS, 3, 5126, 0, 0],
+  occ: [A_POS, 2, 5126, 0, 0]
 };
-const STRIDE = {lit: 24, inst: 32, flat: 28, shadow: 32, pts: 12, line: 12};
+const STRIDE = {lit: 24, inst: 32, flat: 28, shadow: 32, pts: 12, line: 12, occ: 28};
 // binds a program with the camera, the light and the label turn, and a buffer laid out for it
 function use(gl, name, buf) {
   const pr = V3.prog[name],
@@ -631,10 +732,14 @@ function v3Frame() {
   if (DRAW.tok && !(DRAW.tok = false) && tkRead()) DRAW.s = null;
   DRAW.k = clamp(Math.max(W / 24, H / 16), 1, 2);
   DRAW.lw = 0.035 * DRAW.k;
-  const built = meshScene(gl);
+  const built = meshScene(gl),
+    map = P.per === 'mapping',
+    B = map ? MAPV : MESH;
   if (built >= 0) ((DRAW.buildMs = built), (DRAW.s = null));
   // refill when the shown state changed (another tick or frame, the goals) or the page said so (V3.dirty)
-  if (V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length) {
+  const refill = V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length;
+  if (map && meshMap(gl, refill) >= 0) V3.layers.mapped = MAPV.list.length > 0; // the key; the marks need no refill
+  if (refill) {
     DRAW.s = S;
     DRAW.tick = S.tick;
     DRAW.wps = WPS;
@@ -646,6 +751,7 @@ function v3Frame() {
     upload(gl, V3.buf.hits, VIEWS.h, DRAW.hN * 3);
   }
   v3Camera(w, h);
+  v3Fade(B);
   DRAW.ver = CAM.ver;
   DRAW.w = w;
   DRAW.h = h;
@@ -657,11 +763,19 @@ function v3Frame() {
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.bindTexture(gl.TEXTURE_2D, V3.tex);
-  let pr = use(gl, 'flat', MESH.floor);
-  flat(gl, pr, 0, 0, 6);
+  let pr;
+  if (map) {
+    // the robot's map (s16 r1), then over it the true walls' outlines while the Ghost layer is on (r3)
+    pr = use(gl, 'occ', MESH.floor);
+    gl.uniform2f(pr.u.uS, W, H);
+    gl.bindTexture(gl.TEXTURE_2D, MAPV.tex);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindTexture(gl.TEXTURE_2D, V3.tex);
+  } else flat(gl, (pr = use(gl, 'flat', MESH.floor)), 0, 0, 6);
   lines(gl, MESH.grid, MESH.nGrid, 'grid');
   pr = use(gl, 'flat', MESH.floor);
   flat(gl, pr, 0, 6, MESH.nFloor);
+  if (map && LAYERS.ghost) flat(gl, use(gl, 'flat', MESH.ghost), 0, 0, MESH.nGhost);
   if (DRAW.sN) (use(gl, 'shadow', V3.buf.shadow), gl.drawArrays(gl.TRIANGLES, 0, DRAW.sN));
   pr = use(gl, 'flat', V3.buf.flat);
   flat(gl, pr, 0.01, 0, DRAW.xA);
@@ -670,26 +784,26 @@ function v3Frame() {
   gl.disable(gl.BLEND);
   gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.polygonOffset(1, 1);
+  // the blocks: the true shapes, or in mapping mode the mapped cells (s16 r2); the faded ones are drawn last
   pr = use(gl, 'lit');
-  gl.uniform3fv(pr.u.uCol, TK.f.obst);
-  for (let i = 0; i < MESH.chunks.length; i++) {
-    const c = MESH.chunks[i];
-    bind(gl, 'lit', c.vb);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, c.ib);
-    gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_SHORT, 0);
-  }
+  COL4.set(map ? TK.f.occ : TK.f.obst);
+  COL4[3] = 1;
+  gl.uniform4fv(pr.u.uCol, COL4);
+  blocks(gl, pr, B, false);
   pr = use(gl, 'inst');
   solids(gl, pr, 'box');
   solids(gl, pr, 'cyl');
   solids(gl, pr, 'cap');
   gl.disable(gl.POLYGON_OFFSET_FILL);
-  lines(gl, MESH.edges, MESH.nEdge, 'obst-edge');
+  lines(gl, B.edges, B.nEdge, 'obst-edge');
   gl.enable(gl.BLEND);
   // the tracks where a solid is in front of them (its depth nearer than theirs): seen through it (C33)
   if (DRAW.fA > DRAW.xA && !DRAW.noX) {
     gl.depthFunc(gl.GREATER);
     gl.depthMask(false);
-    flat(gl, use(gl, 'flat', V3.buf.flat), 0.01, DRAW.xA, DRAW.fA);
+    pr = use(gl, 'flat', V3.buf.flat);
+    flat(gl, pr, 0.01, DRAW.xA, DRAW.fA);
+    flat(gl, pr, 0.01, DRAW.tA, DRAW.tB);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
   }
@@ -709,6 +823,16 @@ function v3Frame() {
   // 3. the lidar slice: translucent, behind whatever is in front of it, hiding nothing
   gl.depthMask(false);
   flat(gl, pr, HEIGHTS.lidar, DRAW.fB, DRAW.fN);
+  // 4. the faded blocks (s15) over all that is behind them, front faces only (one layer each), and their edges again
+  // at full opacity on top (r3)
+  if (FADE.n) {
+    gl.enable(gl.CULL_FACE);
+    pr = use(gl, 'lit');
+    COL4.set(map ? TK.f.occ : TK.f.obst);
+    blocks(gl, pr, B, true);
+    gl.disable(gl.CULL_FACE);
+    lines(gl, B.edges, B.nEdge, 'obst-edge');
+  }
 }
 
 // ---------- the rate (s11 r4–r8): late frames, the render scale and 30 Hz ----------
@@ -795,6 +919,8 @@ function draw3dMaybe(ts) {
   if (
     V3.dirty ||
     moved ||
+    FADE.anim ||
+    (P.per === 'mapping' && (dirty.occ || MAPV.due) && ts - MAPV.t >= 500) ||
     DRAW.tok ||
     !SNAP.drew ||
     DRAW.tick !== (f ? f.tick : S.tick) ||
@@ -926,7 +1052,9 @@ Object.assign(V3, {
       SNAP.drew = false;
       V3UI.keySig = '';
       if (on && !DG.fixed) dgStart();
-      if (!on) draw();
+      if (on)
+        MAPV.key = ''; // the 2D map may have taken dirty.occ meanwhile
+      else ((dirty.occ = true), draw());
     }
     V3UI.cap.hidden = !on;
     V3UI.lost.hidden = !(on && V3.lost);
@@ -1070,5 +1198,14 @@ window.__v3 = {
   hits: () => Array.from(HV.subarray(0, DRAW.hN * 3)),
   over: () => DRAW.over,
   xray: on => ((DRAW.noX = !on), (V3.dirty = true)), // tests: the tracks seen through solids on or off
+  // tests: the faded blocks [index in the block list, opacity]; the fade on or off; the robot's map's last build
+  faded: () => Array.from(FADE.ids.subarray(0, FADE.n), (k, i) => [k, +FADE.a[i].toFixed(3)]),
+  fade: on => ((FADE.off = !on), (V3.dirty = true)),
+  // (force: the next draw builds it again)
+  map: force => (
+    (MAPV.key = force ? '' : MAPV.key),
+    {t: MAPV.t, ms: MAPV.ms, n: MAPV.list.length, edges: MAPV.nEdge / 2, ghost: MESH.nGhost}
+  ),
+  mapBlocks: () => MAPV.list.map(b => [b.x, b.y, b.w, b.h]),
   V3
 };

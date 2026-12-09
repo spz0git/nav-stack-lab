@@ -59,6 +59,8 @@ self.__core = {
   scanMatch,
   initLoc,
   advance,
+  REC, // the replay recording and its view, for tests/node/view3d.test.mjs (the worker itself records nothing)
+  frameView,
   startMission,
   scanReproject,
   nnForward,

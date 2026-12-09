@@ -1,0 +1,120 @@
+# The lesson "What the robot sees: one slice, and what hides behind it" (intro:10), measured headless before it was
+# written (spec 3d-view s13 r6): each Try's cfg as the page holds it, at seeds 7 and 2-5.
+#   ./build.sh && cd tests && python3 measure_per.py '[{"lesson":"intro:10"}]'
+# The fields are explained in the header of tests/measure_per.py (the occl measure). What the Predicts rest on:
+#   Behind a pillar: out of sight 11.65-12.45 s (no cluster on them 11.75-12.25 s), the same confirmed track before
+#     and after, no new track near them (newIds []), kept True at every seed.
+#   Out from behind a shelf: the first track (dotted, conf False) at 12.55 s with the person at y 4.26 m, past the
+#     shelf's corner (y 3.2 m) and 1.8 m short of the path (y 2.5 m); solid at 12.75 s; a contact at every seed.
+# Tuning notes (not in the lesson): the pillar holds the track only in a narrow band of positions. At radius 0.2 m,
+# centres (11.6, 3.8), (11.65, 3.85) and (11.7, 3.9) kept it at all five seeds; (11.55, 3.75) lost it at all five and
+# (11.75, 3.95) at seed 4; radius 0.25 m at (11.7, 3.9) lost it at all five (hidden 0.95 s; the person comes out
+# outside the gate and a new dotted ring starts). The lesson uses the middle of the band.
+
+== occl intro:10 In the open seed 7
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 2
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 3
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 4
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest 0.98 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.98 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 5
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 7
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 2
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.03}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   while the person walks: closest 1.01 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1.01 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 3
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 4
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.04}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 5
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Out from behind a shelf seed 7
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 2
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 3
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): [[13.95, 14.15]]
+   while the person walks: closest -0.31 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.31 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 4
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 5
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   while the person walks: closest -0.14 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield {'t': 13.35, 'rx': 12.05, 'd': 0.97} · closest -0.14 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.5
+       13.35 Speed planner: yielding to agent #1
+       13.75 Contact with a person
+ERRORS: []

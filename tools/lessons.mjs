@@ -2,7 +2,9 @@
 // A lesson file is front matter ("key: value" lines: group, title, and extra: true for the control lessons that
 // were added after the first ten), then the body (HTML, kept verbatim up to the first "## " line), then sections:
 //   ## Try: <label>          one experiment; the lines that follow, each "Key: value" on one line:
-//     cfg: {json}              the Try configuration (tryGo when it has "sim": true, lessonGo otherwise)
+//     cfg: {json}              the Try configuration (tryGo when it has "sim": true, lessonGo otherwise); "view": "2d" |
+//                              "3d" opens that view of the map, "cam": "orbit" | "chase" | "eye" the 3D camera (only
+//                              with "view": "3d"); without "view" the view stays (tryGo, ui/panes.js)
 //     Setup: … / See: … / Shows: …    the explanation (optional; all three make an explained Try)
 //     Predict: <question>      then one "- option" line per answer and "Answer: <index>" (0-based)
 //     | a | b |                a pipe table right after Setup, See or Shows (header row, a |---| row, then one row
@@ -35,6 +37,14 @@ import path from 'node:path';
 import {texText} from './tex.mjs';
 const GROUPS = ['intro', 'loc', 'per', 'plan', 'ctl', 'saf']; // intro: Foundations, the first group in the list
 export const MATH_LEADS = ['The math', 'Where it comes from'];
+// A Try's view keys (tryGo in ui/panes.js): what is wrong with them, or null
+export function tryViewError(cfg) {
+  if (cfg.view != null && !['2d', '3d'].includes(cfg.view)) return `view is "2d" or "3d", not ${JSON.stringify(cfg.view)}`;
+  if (cfg.cam != null && !['orbit', 'chase', 'eye'].includes(cfg.cam))
+    return `cam is "orbit", "chase" or "eye", not ${JSON.stringify(cfg.cam)}`;
+  if (cfg.cam != null && cfg.view !== '3d') return 'cam needs "view": "3d"';
+  return null;
+}
 export function parseLesson(md, file) {
   const lines = md.split('\n');
   let i = 0;
@@ -109,6 +119,8 @@ export function parseLesson(md, file) {
       }
       flush();
       if (!cfg) throw new Error(`${file}: Try "${label}" has no cfg`);
+      const vw = tryViewError(cfg);
+      if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;
       L.tries.push(Object.keys(x).length ? [label, cfg, x] : [label, cfg]);
     } else if (/^Code:/.test(sec)) {

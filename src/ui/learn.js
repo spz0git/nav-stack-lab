@@ -4,7 +4,8 @@
 // uiMode is what the switch shows. The left side is AN.mode (map or loop analysis); in Learn it follows the lesson.
 let uiMode = 'sim',
   lessonOpen = null,
-  userLayers = null;
+  userLayers = null,
+  userView = null; // the view and 3D camera before the first lesson was opened, as userLayers (V3.state())
 // Analyze is no longer a mode button (v84): it is a view of the simulator's steering loop, opened from the Control tab
 // (Analyze this loop), the A key, lessons and chapters; while it shows, the switch shows Simulate pressed.
 const MODES = [
@@ -58,7 +59,8 @@ const LESSON_LAYERS = {
     ['search', 'cost'],
     ['trail', 'look'],
     ['trail', 'look'],
-    ['agents', 'lidar']
+    ['agents', 'lidar'],
+    ['agents', 'lidar'] // what the robot sees: the slice and the tracks
   ],
   loc: [
     ['belief', 'trail'],
@@ -115,6 +117,7 @@ function openLesson(id, opts) {
   const fresh = lessonOpen !== id && !(opts && opts.restore);
   if (lessonOpen !== id) searchPlayStop();
   if (!userLayers) userLayers = {...LAYERS};
+  if (!userView) userView = V3.state();
   lessonOpen = id;
   Object.assign(LAYERS, lessonLayers(id));
   if (!LEARN.seen[id]) {
@@ -151,6 +154,10 @@ function lessonBack() {
   if (userLayers) {
     Object.assign(LAYERS, userLayers);
     userLayers = null;
+  }
+  if (userView) {
+    V3.set(userView.mode, userView.cam);
+    userView = null;
   }
   renderLearn();
   draw();
@@ -380,7 +387,7 @@ function renderLearn() {
   v.innerHTML =
     (cur
       ? // two rows when narrow (back, label, Copy link; then Previous and Next), one when wide: see .lhead in styles.css
-        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${cur.i + 1} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
+        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers and view come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${cur.i + 1} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
       : `<div class="learn-head"><h2>Lessons</h2></div>`) +
     (cur ? '' : startHereHTML() + progressHTML()) +
     LESSON_GROUPS()

@@ -245,13 +245,13 @@ const V3_KEY = [
   ['lidar', 'blk', 'background:var(--amber);opacity:.35', 'Lidar: the one slice it sees'],
   ['hits', 'dot', 'background:var(--amber)', 'Hits, placed where it thinks it is; off the wall = pose error'],
   ['sonar', 'blk', 'background:var(--ok);opacity:.4', 'Sonar ring'],
-  ['radar', 'dot dia', 'background:var(--radar)', 'Radar: field of view and detections'],
+  ['radar', 'dot dia', 'background:var(--radar)', 'Radar: field of view and detections with their radial velocity'],
   ['goals', 'ring', 'border-color:var(--ink)', 'Goal, numbered'],
   ['plan', '', 'border-color:var(--accent)', 'Path'],
   ['beacons', 'dot dia', 'background:var(--beacon)', 'Beacon'],
   ['trails', '', 'border-color:var(--ink)', 'Trails: solid = truth, dashed = estimate'],
-  ['tracks', 'ring', 'border-color:var(--warn)', 'Agents: tracks'],
-  ['predictions', 'ring dash', 'border-color:var(--warn)', 'Predictions']
+  ['tracks', 'ring', 'border-color:var(--warn)', 'Agents: tracks (grey dotted while tentative)'],
+  ['predictions', 'ring dash', 'border-color:var(--warn)', 'Predictions: where each track will be in 1 s, 2 s, …']
 ];
 V3.layers = Object.fromEntries(V3_KEY.map(k => [k[0], false]));
 // the 2D layers the 3D view draws too; any other shown layer is keyed "in 2D only"

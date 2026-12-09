@@ -11,6 +11,8 @@
 #  - s10: without WebGL, or with a shader that does not compile, the page stays on 2D and says why; a lost context
 #    stops the drawing and shows the lost state within 1 s; Restore 3D (the browser's restore, or a new canvas when the
 #    browser does not give the context back) rebuilds everything and draws the shown moment.
+#  - C33: in lesson intro:10's Try "Behind a pillar" at 12 s, the person's confirmed track ring, hidden from the orbit
+#    by their body and the pillar, is still drawn (read with and without the see-through drawing).
 #  - s14 r1: in <iframe sandbox="allow-scripts"> (an opaque origin) the view draws a pixel other than the background at
 #    the robot.
 # Prints the measured numbers, then FAILS [...] and ERRORS [...] (page errors); both [] when everything held.
@@ -199,6 +201,39 @@ async def sandboxed(b):
           f"s14 r1: origin {st['origin']}: 3D shown ({st['set']['gl']}), the robot drawn {px['px']} on a background of {px['bg']}")
     await ctx.close()
 
+# C33: lesson intro:10's Try "Behind a pillar" at 12.00 s, when the person walks behind the pillar and no beam reaches
+# them: seen from the orbit, the confirmed track's ring at their feet lies partly behind their body and the pillar.
+# Each of 48 points on the ring is read with the tracks seen through solids off, then on. On, the ring must show at
+# (nearly) all of them, at least 8 of which it did not show off (hidden by a body); and the drawing must change no
+# point where the ring already showed. (The person is the ring's colour, shaded, and in dark mode the pillar's shaded
+# side is close to the floor's, so a point's colour alone does not say whether a body hides it.)
+PILLAR=r"""async () => { const N=window.__nav, V=window.__v3, T=window.__an.LESSON_GROUPS().flatMap(g=>g.items).flatMap(x=>x.tries).find(x=>x[0]==='Behind a pillar');
+  await N.tryGo(T[1]); await new Promise(r=>setTimeout(r,300)); if (N.running) document.querySelector('#run').click();
+  if (N.S.fsm.state==='IDLE') { document.querySelector('#run').click(); document.querySelector('#run').click(); }
+  while (N.S.t < 12-1e-9) await N.advance(1);
+  const t=N.S.agents.tracks.find(k=>k.conf), p=N.S.peds[0], cs=getComputedStyle(document.documentElement),
+    rgb=n=>{ const h=cs.getPropertyValue(n).trim().slice(1); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+  const read=on=>{ V.xray(on); V.draw(); const out=[]; for (let k=0;k<48;k++) { const a=k*Math.PI/24, q=V.project(t.x+t.r*Math.cos(a), t.y+t.r*Math.sin(a), 0.01); out.push(q && V.pixel(q[0],q[1]).slice(0,3)); } return out; };
+  const off=read(false), on=read(true);
+  return {t:N.S.t, view:V.state(), track:t&&{x:t.x,y:t.y,r:t.r}, person:{x:p.x,y:p.y}, hits:N.S.scanPts.filter(h=>Math.hypot(h[0]-p.x,h[1]-p.y)<0.6).length,
+    off, on, warn:rgb('--warn'), floor:rgb('--map-bg')}; }"""
+async def xray(b):
+    print('--- C33: track rings seen through the bodies that hide them',flush=True)
+    for scheme in ('light','dark'):
+        ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme=scheme); pg=await ctx.new_page(); await watch(pg)
+        await pg.goto(page_url()); await pg.wait_for_timeout(500)
+        r=await pg.evaluate(PILLAR)
+        d=lambda u,v: sum(abs(a-b) for a,b in zip(u,v))
+        ring=[k for k,c in enumerate(r['on']) if c and d(c,r['warn'])<=30]
+        hid=[k for k in ring if d(r['off'][k],r['warn'])>30]
+        changed=[k for k,c in enumerate(r['off']) if c and d(c,r['on'][k])>24]
+        bad=[k for k in changed if d(r['off'][k],r['warn'])<=30]
+        check(r['track'] and r['view']['mode']=='3d' and r['hits']==0 and len(ring)>=40 and len(hid)>=8,
+              f"C33 ({scheme}): at {r['t']:.2f} s, no hit on the person; the ring shows at {len(ring)} of 48 points, {len(hid)} of them hidden by a body without the see-through drawing")
+        check(not bad,f"C33 ({scheme}): the drawing changes only points the ring did not show ({len(changed)} changed; where it showed: {bad})")
+        await pg.evaluate('window.__v3.xray(true)')
+        await ctx.close()
+
 ERRS=[]; REQS=[]
 async def watch(pg):
     pg.on('pageerror',lambda e: ERRS.append('PAGEERR '+str(e)))
@@ -210,7 +245,7 @@ async def main():
     static_checks()
     async with async_playwright() as p:
         b=await launch(p,args=ARGS)
-        for part in (budget,degrade,loss,no_webgl,sandboxed):
+        for part in (budget,degrade,loss,no_webgl,sandboxed,xray):
             try: await part(b)
             except Exception as e: check(False,f'{part.__name__} stopped: '+str(e).strip().split('\n')[0][:200])
         await b.close()

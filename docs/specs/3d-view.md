@@ -159,7 +159,7 @@ Details for the builder (the new lesson):
 
 ## Build order
 1. Sim: HEIGHTS, recFrame fields, withShownState, tests/node/view3d.test.mjs.
-2. Realtime and UX in parallel on the interfaces above (realtime: v3-gl, v3-mesh, v3-draw, loop and map hooks, build size check, v3test.py; ux: v3-cam, switch, hash and WS, tools, key, help, palette, styles).
+2. Realtime, then UX on top of it (C24), on the interfaces above (realtime: v3-gl, v3-mesh, v3-draw, loop and map hooks, build size check, v3test.py; ux: v3-cam, switch, hash and WS, tools, key, help, palette, styles).
 3. Explainer after both: cfg keys, tryGo, p5test, measurements, the lesson, glossary, changelog.
 
 ## Assumptions

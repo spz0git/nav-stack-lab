@@ -88,10 +88,10 @@ Details for the builder:
 **s1**
 - r1 .mapview (src/ui/transport.js:530) must begin with <div class="seg sm" id="mv-dim" role="group" aria-label="Map view"> holding buttons "2D" (#mv-2d) and "3D" (#mv-3d) with aria-pressed. — verified by: test (uitest.py)
 - r2 Their tooltips must read "2D map (D)" and "3D view (D)"; D toggles the view unless a text field has focus or Analyze is open. — verified by: test
-- r3 In 3D, #map must be hidden and #map3d take its exact box; the hidden view draws 0 frames, as does 3D in Analyze and the phone's Learn. — verified by: test
+- r3 In 3D, #map must be hidden and #map3d take its exact box; the hidden view draws 0 frames, as does 3D wherever the map slot is hidden (Analyze); in the phone's Learn the map stays on screen, so 3D draws there as the 2D map does (amended, C35). — verified by: test
 - r4 Showing 3D must show "Building the 3D view…" centred until the first frame; a level change resets the camera's framing and keeps its mode. — verified by: test
 **s7**
-- r1 A camera segment #v3-cam at the view's bottom left must read "Orbit · Chase · Robot's eye" ("Orbit · Chase · Eye" below 760 px); C cycles cameras, F and ◎ choose Chase, 0 and ⤢ reset the camera. — verified by: test
+- r1 A camera segment #v3-cam at the view's bottom left must read "Orbit · Chase · Robot's eye" ("Orbit · Chase · Eye" below 760 px); C cycles cameras, F and ◎ toggle Chase ↔ Orbit (amended, C36), 0 and ⤢ reset the camera. — verified by: test
 - r2 Orbit's default must aim at the world's centre, vertical field of view 45°, pitch 55°, from the south, at the smallest distance showing the whole world. — verified by: test
 - r3 Orbit must be limited to pitch 10–89°, distance 0.25–1.5× the default, target inside the world. — verified by: test
 - r4 Chase's default must sit 4 m behind and 2.5 m above the true pose, pitch 25°, field of view 60°; drag turns it ±180° about the robot; distance 1.5–12 m. — verified by: test

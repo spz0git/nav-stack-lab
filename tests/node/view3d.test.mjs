@@ -340,6 +340,42 @@ test('recFrame keeps a moving car as a car (car, th, len, wid), people as before
   assert.deepEqual(C.frameView(f).peds, f.peds);
 });
 
+// Every field recFrame records reaches the view a replay draws from: an own property of frameView(f) holding the frame's
+// value, not the live state's showing through. Excepted: done (the goals' state is on WPS, not S) and sig (the plot dock
+// reads it from the frames). L5 with the sonar on, a frame 2 s old, so the live arcs, scan and people have moved on.
+test("frameView: every recorded field is the frame's (sonar arcs included), none falls through to the live state", async () => {
+  C.P.seed = 7;
+  C.loadLevel(4);
+  C.setParam('sonar', true, false);
+  C.REC.on = true;
+  C.REC.frames = [];
+  C.startMission();
+  await C.advance(200);
+  C.REC.on = false;
+  const f = C.REC.frames[C.REC.frames.length - 21],
+    v = C.frameView(f),
+    own = k => Object.prototype.hasOwnProperty.call(v, k);
+  assert.ok(f.tick < C.S.tick - 30, 'the frame is from before the live state');
+  assert.ok(Array.isArray(f.sonArcs) && f.sonArcs !== C.S.sonArcs, 'the frame holds sonar arcs other than the live ones');
+  assert.equal(v.sonArcs, f.sonArcs, "the view's sonar arcs are the frame's, not the live state's");
+  const MAPPED = {
+    scan: () => assert.deepEqual(v.scanPts.flat(), Array.from(f.scan), "scanPts are the frame's scan"),
+    nT: () => assert.equal(v.trailT.length, f.nT, "the true trail is cut at the frame's length"),
+    nE: () => assert.equal(v.trailE.length, f.nE, "the estimated trail is cut at the frame's length"),
+    fsm: () => assert.deepEqual([v.fsm.state, [...v.fsm.queue]], [f.fsm.state, f.fsm.queue], "the mission's state is the frame's"),
+    done: () => {},
+    sig: () => {}
+  };
+  for (const k of Object.keys(f)) {
+    if (MAPPED[k]) {
+      MAPPED[k]();
+      continue;
+    }
+    assert.ok(own(k), `frameView does not put the recorded ${k} into the view: a replay would show the live one`);
+    assert.equal(v[k], f[k], `the view's ${k} is not the frame's`);
+  }
+});
+
 // ---------- withShownState (src/ui/replay.js) ----------
 // The helper and replayFrame evaluated from the page's source, over a stand-in S, REC and frameView.
 function shownHarness() {

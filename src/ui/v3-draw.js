@@ -639,10 +639,10 @@ function v3Fade(B) {
   for (let k = 0; k < B.list.length; k++) {
     const s = B.list[k];
     let hit = false;
-    for (let z = 0.5; !F.off && !hit && z <= 1; z += 0.5) {
+    for (let w = 0.5; !F.off && !hit && w <= 1; w += 0.5) {
       F.d[0] = dx;
       F.d[1] = dy;
-      F.d[2] = z * HEIGHTS.robot - F.e[2];
+      F.d[2] = w * HEIGHTS.robot - F.e[2]; // at half and full robot height
       hit = segHit(s, shapeTop(s));
     }
     const p = (B.p[k] = clamp(B.p[k] + (hit ? step : -step), 0, 1));

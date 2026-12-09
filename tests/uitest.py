@@ -1,7 +1,8 @@
 # The workspace around the simulation, at 1440 × 900 (about 30 s): the timeline's replay and loop region, Runs (keep,
 # compare, export and import, the previous-run ghost), the command palette, Layers, the URL hash round trip, the
 # keyboard sheet's keys, dark mode's contrast, What's new, the How-it-works panels' MathML, the plot dock and its CSV,
-# a replayed moving car drawn as a car, the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
+# a replayed moving car drawn as a car, the 3D view (it draws exactly the shown state, live and in replay, and leaves
+# the run byte-identical), the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
 # Advanced (the level is kept in the context's storage, so every page after the first opens in Advanced too). Each check asserts what the page
 # shows or holds after the action, not only that nothing threw.
 # Prints one summary line per area, then FAILS [...] (checks that did not hold) and ERRORS [...] (page and console
@@ -46,10 +47,47 @@ async def fresh(pg,h=''):
     await pg.goto(page_url(h)); await pg.wait_for_timeout(700)
 async def tab(pg,t):
     await pg.click('#tab-'+t); await pg.wait_for_timeout(80)
+# the 3D draw's snapshot against the shown state (exact numbers; a person's x, y; a car's th, len, wid)
+def same3d(a,b):
+    if not a or not b: return False
+    k=lambda o:[o['x'],o['y'],o['th']]
+    pe=lambda L:[[p['x'],p['y']]+([p['th'],p['len'],p['wid']] if p.get('car') else []) for p in L]
+    return a['t']==b['t'] and a['tick']==b['tick'] and k(a['robot'])==k(b['robot']) and k(a['est'])==k(b['est']) and pe(a['peds'])==pe(b['peds'])
+# Looking straight down from 6 m above the first car (1 m ≈ 150 px), the drawn pixels 3 cm inside its top's corners and
+# 10 cm outside each corner and the middle of each edge: a box len × wid at th fills the first and none of the second
+# (a disc of r 0.5 would miss the corners and cover the sides' outside points). A sample within 0.4 m of another
+# person is left out: people walk the cars' lanes, and a person (1.7 m) covers a car (1.5 m) seen from above.
+CAR_PX=r"""() => { const V=window.__v3, s=V.snapshot(), c=s && s.peds.find(p=>p.car);
+  if (!c) return null;
+  V.V3.setView(new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -c.x,-c.y,-6,1]), Math.PI/4, 0.1, 50);
+  const at=(a,b)=>{ const x=c.x+a*Math.cos(c.th)-b*Math.sin(c.th), y=c.y+a*Math.sin(c.th)+b*Math.cos(c.th), q=V.project(x,y,1.5);
+    return s.peds.some(p=>p!==c && Math.hypot(p.x-x,p.y-y)<0.4) ? null : q && V.pixel(q[0],q[1]).slice(0,3); };
+  const L=c.len/2, Wd=c.wid/2, top=[], out=[];
+  for (const [sa,sb] of [[1,1],[1,-1],[-1,1],[-1,-1]]) { top.push(at(sa*(L-0.03),sb*(Wd-0.03))); out.push(at(sa*(L+0.1),sb*(Wd+0.1))); }
+  for (const [a,b] of [[L+0.1,0],[-L-0.1,0],[0,Wd+0.1],[0,-Wd-0.1]]) out.push(at(a,b));
+  V.V3.defaultView(); V.draw();
+  return {car:c, top:top.filter(Boolean), floor:out.filter(Boolean), sides:out.slice(6).filter(Boolean).length}; }"""
+def car_ok(px,cars):
+    far=lambda p,q: sum(abs(a-b) for a,b in zip(p,q))>90
+    c=px and px['car']
+    return bool(c and cars) and all(abs(c[k]-cars[0][k])<1e-9 for k in ('x','y','th','len','wid')) and len(px['top'])>=2 and len(px['floor'])>=4 and px['sides']>=1 and all(far(t,f) for t in px['top'] for f in px['floor'])
+# one run of s4 r1: seed 7, the level, advance(4) to secs, 3D drawn after each when on; the state as in
+# tests/node/view3d.test.mjs, the planner's wall-clock " · N ms" masked
+S4RUN=r"""async ({lv,secs,on}) => { const N=window.__nav, V=window.__v3; N.P.seed=7; N.loadLevel(lv);
+  if (on) V.set('3d');
+  document.querySelector('#run').click(); document.querySelector('#run').click();
+  let draws=0; const n=Math.round(secs/0.05);
+  for (let k=N.S.tick; k<n; k+=4) { await N.advance(4); if (on && V.draw()) draws++; }
+  const S=N.S, json=v=>JSON.stringify(v,(k,x)=>ArrayBuffer.isView(x)?Array.from(x):x);
+  const rngs=Object.keys(S).filter(k=>/^rng/.test(k)).sort().map(k=>[k,S[k]?S[k].u():null]);
+  const state=json({robot:S.robot, est:S.est, t:S.t, tick:S.tick, coll:S.coll, collPed:S.collPed, dist:S.dist, errSq:S.errSq, cteSq:S.cteSq,
+    log:S.log.map(l=>({...l, msg:l.msg.replace(/ · \d+ ms\b/g,' · _ ms')})), scan:S.scan, plan:S.plan, rngs});
+  const gl=V.state().gl; V.set('2d'); return {state, draws, gl: on ? gl : true}; }"""
 async def main():
     t_start=time.time()
     async with async_playwright() as p:
-        b=await launch(p)
+        # WebGL for the 3D view's checks: headless Chromium draws it with SwiftShader, which newer builds ask for by name
+        b=await launch(p,args=['--enable-unsafe-swiftshader'])
         ctx=await b.new_context(viewport={'width':1440,'height':900},accept_downloads=True,color_scheme='light')
         pg=await ctx.new_page(); errs=[]
         def watch(q):
@@ -420,6 +458,80 @@ async def main():
             far=lambda p,q: sum(abs(a-b) for a,b in zip(p,q))>120
             check(px['state']=='replay' and all(far(p,px['floor']) for p in px['box']),
                   f'a replayed car fills its box, len × wid at its heading, not a disc (box {px["box"]}, floor {px["floor"]})')
+
+            # ---- the 3D view (docs/specs/3d-view.md s3, s4 r1, s5 r4, s6 r1): it draws exactly the shown state,
+            # live and in replay, and drawing it leaves the run as it was
+            area('3D view')
+            await fresh(pg)
+            await pg.evaluate("window.__nav.loadLevel(5)")
+            await pg.evaluate(START,200)
+            st=await pg.evaluate("window.__v3.set('3d')")
+            check(st['mode']=='3d' and st['gl'] is not None,f'3D shows (WebGL: {st["gl"]})')
+            # s3 r1, paused: the draw's snapshot is the state it drew
+            await pg.evaluate('window.__v3.draw()')
+            snap,shown=await pg.evaluate('[window.__v3.snapshot(), window.__v3.shown()]')
+            check(same3d(snap,shown),f's3 r1: paused, the snapshot equals S (t {snap["t"]:.2f}, {len(snap["peds"])} people)')
+            # s3 r1, running: read after the loop's rAF, every one of 40 frames
+            runs=await pg.evaluate("""async () => { const V=window.__v3, out=[]; document.querySelector('#run').click();
+                for (let i=0;i<40;i++) { await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); out.push([V.snapshot(), V.shown()]); }
+                document.querySelector('#run').click(); return out; }""")
+            bad=[i for i,(a,b) in enumerate(runs) if not same3d(a,b)]
+            ticks=len({a['tick'] for a,_ in runs})
+            check(not bad and ticks>5,f's3 r1: running, the snapshot equals S after each of 40 frames ({ticks} ticks drawn; differing at {bad[:5]})')
+            # s3 r5, live: each moving car drawn as a box len × wid at its heading: its top's corners (3 cm in) are
+            # the car, the floor 0.4 m past its ends is not
+            await pg.evaluate('window.__v3.draw()')
+            shown=await pg.evaluate('window.__v3.shown()'); car=[p for p in shown['peds'] if p.get('car')]
+            px=await pg.evaluate(CAR_PX)
+            check(car_ok(px,car),f's3 r5: live, the car is a box {car and car[0]["len"]} × {car and car[0]["wid"]} m at its heading (top {px and px["top"]}, floor {px and px["floor"]})')
+            # s3 r1, r2 in replay: the shown frame's state, at a recorded frame's t exactly
+            for u in (0.35,0.8):
+                await pg.evaluate(SCRUB,u); await pg.wait_for_timeout(120)
+                await pg.evaluate('window.__v3.draw()')
+                snap,shown,ts=await pg.evaluate('[window.__v3.snapshot(), window.__v3.shown(), window.__v3.frames()]')
+                tl=await pg.evaluate(TL)
+                check(tl['state']=='replay' and same3d(snap,shown),f"s3 r1: in replay at {tl['shown']} s, the snapshot equals the replayed frame's state")
+                check(snap['t'] in ts and abs(snap['t']-tl['shown'])<0.051,f"s3 r2: the replayed t {snap['t']} is a recorded frame's t exactly ({len(ts)} frames)")
+            car=[p for p in shown['peds'] if p.get('car')]
+            px=await pg.evaluate(CAR_PX)
+            check(car_ok(px,car),f's3 r5: in replay, the car is the same box at its recorded heading {car and round(car[0]["th"],3)} (top {px and px["top"]}, floor {px and px["floor"]})')
+            await pg.evaluate("window.__v3.set('2d')"); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+            # s3 r4: project to the screen and pick back to the floor; a straight-down view has +y up, +x right
+            pts=await pg.evaluate("""() => { const V=window.__v3, [W,H]=window.__nav.world; V.set('3d'); V.draw();
+                const out=[]; for (const [x,y] of [[W/2,H/2],[1,1],[W-1,H-1],[W*0.3,H*0.7],[W-2,1.5]]) { const q=V.project(x,y,0); out.push([x,y,q&&V.pick(q[0],q[1])]); }
+                const m=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -W/2,-H/2,-30,1]); V.V3.setView(m, Math.PI/4, 0.1, 100);
+                const a=V.project(W/2,H/2,0), b=V.project(W/2,H/2+1,0), c=V.project(W/2+1,H/2,0); V.V3.defaultView();
+                return {out, up:b[1]<a[1] && Math.abs(b[0]-a[0])<0.5, right:c[0]>a[0] && Math.abs(c[1]-a[1])<0.5}; }""")
+            err=max((abs(q[0]-x)+abs(q[1]-y)) if q else 9 for x,y,q in pts['out'])
+            check(err<0.05,f's3 r4: five floor points projected and picked back within {err:.4f} m (≤ 0.05)')
+            check(pts['up'] and pts['right'],'s3: looking straight down, +y is up and +x right on the screen, as in the 2D map (no flip)')
+            # s5 r4: the caption and the key's first line; two lines at most at 360 px; gone in 2D
+            NOTE='The simulation is flat (2D). Heights are drawn, not sensed: the lidar sees one flat slice at 0.40 m; the sonar and radar are flat too.'
+            await pg.evaluate("window.__v3.set('2d')"); await pg.evaluate("window.__v3.set('3d')")
+            cap=await pg.evaluate("""() => { const c=document.querySelector('#v3-note'), k=document.querySelector('#legend3d .lg3-note');
+                return {txt:c.textContent, shown:!c.hidden && c.offsetHeight>0, key:k && k.textContent}; }""")
+            check(cap['shown'] and cap['txt']==NOTE and cap['key']==NOTE,"s5 r4: the caption and the key's first line read the note")
+            await pg.set_viewport_size({'width':360,'height':780}); await pg.wait_for_timeout(250)
+            c3=await pg.evaluate("(() => { const c=document.querySelector('#v3-note'), cs=getComputedStyle(c), r=c.getBoundingClientRect();\n                return {n:Math.round((c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))/parseFloat(cs.lineHeight)), w:r.width, shown:r.height>0}; })()")
+            check(c3['shown'] and c3['n']<=2,f's5 r4: at 360 px the caption takes {c3["n"]} lines ({c3["w"]:.0f} px wide)')
+            await pg.set_viewport_size({'width':1440,'height':900}); await pg.wait_for_timeout(150)
+            await pg.evaluate("window.__v3.set('2d')")
+            check(await pg.evaluate("document.querySelector('#v3-note').hidden"),'s5 r4: in 2D the caption is gone')
+            # s6 r1: on L3 with odometry drifting, the hits are drawn where the core placed them (from the estimate)
+            await pg.evaluate("window.__nav.loadLevel(2)"); await pg.evaluate("window.__nav.LAYERS.lidar=true"); await pg.evaluate(START,800)
+            h=await pg.evaluate("""() => { const V=window.__v3, N=window.__nav; V.set('3d'); V.draw(); const d=V.hits(), p=N.S.scanPts;
+                return {n:p.length, m:d.length/3, same:p.every((q,i)=>Math.fround(q[0])===d[3*i] && Math.fround(q[1])===d[3*i+1]),
+                  err:Math.hypot(N.S.est.x-N.S.robot.x, N.S.est.y-N.S.robot.y)}; }""")
+            check(h['n']>0 and h['m']==h['n'] and h['same'],f's6 r1: the {h["m"]} hits drawn are S.scanPts exactly (pose error {h["err"]:.2f} m)')
+            await pg.evaluate("window.__v3.set('2d')")
+            # s4 r1: 3D drawn after every 4-tick advance leaves the run byte-identical (planner times masked)
+            for lv,secs,name in [(2,150,'L3'),(4,200,'L5'),(5,120,'Parking lot')]:
+                out=[]
+                for on in (False,True):
+                    await fresh(pg)
+                    out.append(await pg.evaluate(S4RUN,{'lv':lv,'secs':secs,'on':on}))
+                off,on3=out
+                check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'],f's4 r1: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times ({len(off["state"]):,} bytes compared)')
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

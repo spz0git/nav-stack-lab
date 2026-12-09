@@ -1273,6 +1273,105 @@ dialog:focus-visible {
 .legend i.dash {
   border-top-style: dashed;
 }
+/* the 3D view (ui/v3-*.js): the canvas in the map's slot, its caption, key, degrade chip and lost state */
+#map3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#map[hidden],
+#map3d[hidden] {
+  display: none;
+}
+.legend.is3d > :not(.lg3),
+.legend:not(.is3d) > .lg3 {
+  display: none;
+}
+.lg3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+.lg3 .lg3-note {
+  flex: 1 1 100%;
+  margin: 0 0 2px;
+  color: var(--ink);
+}
+.lg3 i.blk {
+  width: 10px;
+  height: 10px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+.lg3 .lg3-2d {
+  font-style: italic;
+}
+.v3cap,
+.v3chip {
+  position: absolute;
+  bottom: 8px;
+  z-index: 2;
+  margin: 0;
+  padding: 3px 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.v3cap {
+  left: 8px;
+  max-width: calc(100% - 16px);
+}
+.v3chip {
+  right: 8px;
+  bottom: 52px;
+}
+.v3cap[hidden],
+.v3chip[hidden],
+.v3lost[hidden],
+.v3stats[hidden] {
+  display: none;
+}
+.v3lost {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.v3lost-box {
+  max-width: 340px;
+  padding: 14px 16px;
+  text-align: center;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.v3lost-box p {
+  margin: 0 0 10px;
+}
+.v3lost-box div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.v3stats {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 2;
+  padding: 2px 6px;
+  font: 11px var(--f-mono, monospace);
+  color: var(--ink);
+  background: var(--raise);
+  border-radius: 4px;
+}
 
 .controls {
   display: flex;
@@ -5218,9 +5317,18 @@ body:has(.layout[data-mode='learn']) .sheetbtn {
     display: flex;
     flex-direction: column;
   }
-  #map {
+  #map,
+  #map3d {
     aspect-ratio: 3/2;
     height: auto;
+  }
+  /* the 3D caption under the view (moved after .mapwrap by ui/v3-draw.js), full width: over it, it would run under
+     the map's buttons */
+  .v3cap {
+    position: static;
+    order: 3; /* the map's (#simview > .mapwrap), so it follows the map */
+    max-width: none;
+    margin-top: 6px;
   }
   .maptools {
     left: 8px;

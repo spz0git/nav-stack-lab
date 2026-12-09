@@ -1,7 +1,8 @@
 # Levels as data in the browser (the level menu's Custom entry, ui/levelmenu.js): generate a level of each family at
 # two sizes from the menu and drive its mission to the end, follow the links that carry a generated and an imported
 # level, export a level with a painted cell and import it back, keep it in the browser across a reload, collect Train
-# data on generated worlds, and check that the built-in levels and the Learn links still open as before.
+# data on generated worlds, check that the built-in levels and the Learn links still open as before, and that the 3D
+# view's scene follows paint, erase, level changes and generated worlds.
 # Prints ERRORS [] when everything held.
 #   python3 tests/lvtest.py
 import asyncio,json,os,tempfile
@@ -33,7 +34,7 @@ async def open_tab(pg,tab):
     await pg.wait_for_timeout(150)
 async def main():
     async with async_playwright() as p:
-        b=await launch(p)
+        b=await launch(p,args=['--enable-unsafe-swiftshader'])  # WebGL for the 3D view's check (8)
         ctx=await b.new_context(viewport={'width':1280,'height':900},accept_downloads=True)
         pg=await ctx.new_page()
         errs=[]
@@ -108,6 +109,23 @@ async def main():
         check(r=={'id':'L3','loc':'ekf','seed':9,'world':[24,16,240,160],'cx':12},'a built-in setup link opens as before: '+str(r))
         await pg.goto(page_url('#notes=ch1')); await pg.wait_for_timeout(900)
         check(await pg.evaluate("document.querySelector('.layout').dataset.mode")=='learn','a #notes= link still opens Learn')
+        # 8. the 3D view's scene follows the world (docs/specs/3d-view.md s3 r3): at the next draw after a paint stroke, an
+        #    erase stroke, a level change and a generated 48 × 32 m level, its obstacles are S.shapes and its floor W × H
+        await pg.goto(page_url()); await pg.wait_for_timeout(700)
+        await pg.evaluate("window.__nav.loadLevel(4)")
+        st=await pg.evaluate("window.__v3.set('3d')")
+        SCENE="() => { window.__v3.draw(); const s=window.__v3.snapshot(), N=window.__nav; return {n:s.nShapes, shapes:N.S.shapes.length, floor:s.floor, world:N.world.slice(0,2)}; }"
+        for what,js in [('L5',None),
+                        ('a paint stroke','window.__nav.setParam("mapAdd","610,611,612,613,1000,1001",false)'),
+                        ('an erase stroke','(N => N.setParam("mapDel", String((N.LV.shapes0 || N.LV.shapes).findIndex(s => !s.border)), false))(window.__nav)'),
+                        ('a level change (L3)','window.__nav.loadLevel(2)'),
+                        ('a generated 48 × 32 m warehouse',"window.__nav.loadLevel({gen:'warehouse',w:48,h:32,seed:5})"),
+                        ('a generated 48 × 32 m hall',"window.__nav.loadLevel({gen:'hall',w:48,h:32,seed:5})"),
+                        ('back to L1','window.__nav.loadLevel(0)')]:
+            if js: await pg.evaluate(js)
+            r=await pg.evaluate(SCENE)
+            check(st['gl'] and r['n']==r['shapes'] and r['floor']==r['world'],f"s3 r3: 3D after {what}: {r['n']} obstacles drawn of {r['shapes']}, floor {r['floor']} for a world {r['world']}")
+        await pg.evaluate("window.__v3.set('2d')")
         print('ERRORS',[e for e in errs if 'favicon' not in e][:10]+ERR)
         await b.close()
 asyncio.run(main())

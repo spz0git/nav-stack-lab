@@ -461,6 +461,7 @@ async def controls3d(b,watch):
     s=await pg.evaluate('window.__v3.state().mode'); t=await pg.evaluate(TOAST)
     check(s=='2d' and t=='The 3D view could not restart. The 2D map shows the same run.' and 'try 1 of 3' in msgs[0],f's10 r3: after 3 failed restores the page shows 2D and toasts "{t}" (messages {msgs[:2]})')
     await ctx.close()
+    await raise3d(b,watch)
 # the 3D key's words for each kind of mark (spec 3d-view, explainer s6 r2)
 KEY3D={'obstacles':'Obstacle: solid from the floor up','robot':'Robot: where it really is','est':'Outline: where it thinks it is',
   'people':'Person','lidar':'Lidar: the one slice it sees','hits':'Hits, placed where it thinks it is; off the wall = pose error',
@@ -526,7 +527,6 @@ async def lessons3d(b,watch):
     s=await pg.evaluate('window.__v3.state()'); await pg.keyboard.press('Space')
     check(s['mode']=='3d' and s['cam']=='eye',f"s13 r2: a Try without a view and with only 3D layers keeps 3D and the camera ({s['mode']}/{s['cam']})")
     await ctx.close()
-    await raise3d(b,watch)
 # s12 r5: the text over the 3D view sits on --raise. Each box's own computed background is --raise (the key, the
 # caption, the chip, the wait and lost messages, the camera segment), and the text inside it finds --raise as the first
 # opaque background behind it (no translucent layer between), at ≥ 4.5:1; at 375, 760 and 1440 px, light and dark.

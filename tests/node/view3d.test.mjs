@@ -340,26 +340,79 @@ test('recFrame keeps a moving car as a car (car, th, len, wid), people as before
   assert.deepEqual(C.frameView(f).peds, f.peds);
 });
 
+// Every field recFrame records reaches the view a replay draws from: an own property of frameView(f) holding the frame's
+// value, not the live state's showing through. done (the goals' state, on WPS, not S) is checked through withShownState,
+// on a frame from before the first goal was reached; sig is excepted (the plot dock reads it from the frames). L5 with
+// the sonar on, run until the first goal is reached; a frame 2 s old, so the live arcs, scan and people have moved on.
+test("frameView: every recorded field is the frame's (sonar arcs included), none falls through to the live state", async () => {
+  C.P.seed = 7;
+  C.loadLevel(4);
+  C.setParam('sonar', true, false);
+  C.REC.on = true;
+  C.REC.frames = [];
+  C.startMission();
+  for (let n = 0; n < 3000 && !C.WPS[0].done; n += 20) await C.advance(20); // until the first goal is reached
+  await C.advance(40);
+  C.REC.on = false;
+  assert.ok(C.WPS[0].done, 'L5: the first goal is reached');
+  const f = C.REC.frames[C.REC.frames.length - 21],
+    v = C.frameView(f),
+    own = k => Object.prototype.hasOwnProperty.call(v, k);
+  assert.ok(f.tick < C.S.tick - 30, 'the frame is from before the live state');
+  assert.ok(Array.isArray(f.sonArcs) && f.sonArcs !== C.S.sonArcs, 'the frame holds sonar arcs other than the live ones');
+  assert.equal(v.sonArcs, f.sonArcs, "the view's sonar arcs are the frame's, not the live state's");
+  const MAPPED = {
+    scan: () => assert.deepEqual(v.scanPts.flat(), Array.from(f.scan), "scanPts are the frame's scan"),
+    nT: () => assert.equal(v.trailT.length, f.nT, "the true trail is cut at the frame's length"),
+    nE: () => assert.equal(v.trailE.length, f.nE, "the estimated trail is cut at the frame's length"),
+    fsm: () => assert.deepEqual([v.fsm.state, [...v.fsm.queue]], [f.fsm.state, f.fsm.queue], "the mission's state is the frame's"),
+    done: () => {
+      // the goals are on WPS, not S: withShownState puts the frame's done and skipped on them for the draw
+      const X = loadShown({S: C.S, REC: C.REC, WPS: C.WPS, frameView: C.frameView, REPLAY: {active: true, i: 0}}),
+        state = () => C.WPS.map(w => [w.done, w.skipped]),
+        live = JSON.stringify(state());
+      for (const i of [5, C.REC.frames.length - 21]) {
+        X.REPLAY.i = i;
+        assert.deepEqual(X.withShownState(state), C.REC.frames[i].done, `frame ${i}: the goals drawn are the frame's`);
+        assert.equal(JSON.stringify(state()), live, 'the live goals are back after the draw');
+      }
+      assert.equal(C.REC.frames[5].done[0][0], false, 'an early frame: the first goal open');
+      assert.equal(C.WPS[0].done, true, 'live: the first goal reached');
+    },
+    sig: () => {}
+  };
+  for (const k of Object.keys(f)) {
+    if (MAPPED[k]) {
+      MAPPED[k]();
+      continue;
+    }
+    assert.ok(own(k), `frameView does not put the recorded ${k} into the view: a replay would show the live one`);
+    assert.equal(v[k], f[k], `the view's ${k} is not the frame's`);
+  }
+});
+
 // ---------- withShownState (src/ui/replay.js) ----------
-// The helper and replayFrame evaluated from the page's source, over a stand-in S, REC and frameView.
-function shownHarness() {
+// The helper and replayFrame evaluated from the page's source in a context holding S, REC, REPLAY, WPS and frameView:
+// stand-ins, or the core's own (the frameView test above).
+function loadShown(ctx, prelude = '') {
   const src = read('ui/replay.js'),
     rf = src.match(/function replayFrame\(\) \{[\s\S]*?\n\}\n/),
     ws = src.match(/const SHOWN = [\s\S]*?\nfunction withShownState\(fn\) \{[\s\S]*?\n\}\n/);
   assert.ok(rf && ws, 'replayFrame and withShownState not found in src/ui/replay.js');
-  const ctx = {
-    clamp: (x, a, b) => (x < a ? a : x > b ? b : x),
-    views: 0
-  };
-  vm.createContext(ctx);
-  vm.runInContext(
-    `var S = {t: 9, trailT: [1, 2, 3], trailE: [1]}, live = S;
-     var REC = {frames: [{t: 0.1}, {t: 0.2}]}, REPLAY = {active: false, i: 0};
-     function frameView(f) { views++; const v = Object.create(S); v.t = f.t; return v; }
-     ${rf[0]}${ws[0]}`,
-    ctx
-  );
+  vm.createContext(Object.assign(ctx, {clamp: (x, a, b) => (x < a ? a : x > b ? b : x)}));
+  vm.runInContext(prelude + rf[0] + ws[0], ctx);
   return ctx;
+}
+function shownHarness() {
+  return loadShown(
+    {views: 0},
+    `var S = {t: 9, trailT: [1, 2, 3], trailE: [1]}, live = S;
+     var REC = {frames: [{t: 0.1, done: [[false, undefined]]}, {t: 0.2, done: [[false, false], [true, true]]}]};
+     var REPLAY = {active: false, i: 0};
+     var WPS = [{done: true, skipped: false}, {done: true}, {done: false}]; // the third added after both frames
+     function frameView(f) { views++; const v = Object.create(S); v.t = f.t; return v; }
+     `
+  );
 }
 
 test('withShownState: live S when not replaying; the frame view in replay; S restored after, even on a throw', () => {
@@ -388,4 +441,42 @@ test('withShownState: live S when not replaying; the frame view in replay; S res
   run('S = live = {t: 1, trailT: [], trailE: []}; withShownState(() => 0)');
   assert.equal(X.views, v0 + 3);
   assert.equal(run('withShownState(() => S.t)'), 0.1);
+});
+
+test("withShownState: in replay the goals are the frame's (done, skipped), the live ones back after, even on a throw", () => {
+  const X = shownHarness(),
+    run = s => vm.runInContext(s, X),
+    get = s => JSON.parse(run(`JSON.stringify(${s})`)),
+    goals = 'WPS.map(w => [w.done, "skipped" in w ? w.skipped : "none"])',
+    LIVE = [
+      [true, false],
+      [true, 'none'],
+      [false, 'none']
+    ];
+  assert.deepEqual(get(`withShownState(() => ${goals})`), LIVE, 'live: the goals as they are');
+  run('REPLAY.active = true; REPLAY.i = 1');
+  assert.deepEqual(
+    get(`withShownState(() => ${goals})`),
+    [
+      [false, false],
+      [true, true],
+      [false, 'none']
+    ],
+    "the frame's goals; a later one as it is"
+  );
+  assert.deepEqual(get(goals), LIVE, 'the live goals are back, and no skipped appears where none was');
+  run('REPLAY.i = 0'); // frame 0 recorded the first goal's skipped as undefined (null here): the frame's, not the live false
+  assert.deepEqual(get(`withShownState(() => ${goals})`), [
+    [false, null],
+    [true, 'none'],
+    [false, 'none']
+  ]);
+  assert.deepEqual(get(goals), LIVE);
+  assert.throws(() => run('withShownState(() => { throw new Error("x"); })'));
+  assert.deepEqual(get(goals), LIVE, 'the live goals are back after a throw');
+  // the store for the live states is kept and grows only with the number of goals
+  const wd = run('SHOWN.wd');
+  run('REPLAY.i = 1; for (let i = 0; i < 50; i++) withShownState(() => 0)');
+  assert.equal(run('SHOWN.wd'), wd);
+  assert.equal(run('SHOWN.wd.length'), 4);
 });

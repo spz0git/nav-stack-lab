@@ -1,7 +1,7 @@
 # The workspace around the simulation, at 1440 × 900 (about 30 s): the timeline's replay and loop region, Runs (keep,
 # compare, export and import, the previous-run ghost), the command palette, Layers, the URL hash round trip, the
 # keyboard sheet's keys, dark mode's contrast, What's new, the How-it-works panels' MathML, the plot dock and its CSV,
-# a replayed moving car drawn as a car, the 3D view (it draws exactly the shown state, live and in replay, and leaves
+# a replayed moving car drawn as a car, a replayed goal as it was then (2D and 3D), the 3D view (it draws exactly the shown state, live and in replay, and leaves
 # the run byte-identical), the 3D view's controls (the 2D | 3D switch, the cameras by mouse, touch and keys, the tools
 # in 3D, the hash, no WebGL, a lost context, contrast, focus order), the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
 # Advanced (the level is kept in the context's storage, so every page after the first opens in Advanced too). Each check asserts what the page
@@ -836,6 +836,46 @@ async def main():
             far=lambda p,q: sum(abs(a-b) for a,b in zip(p,q))>120
             check(px['state']=='replay' and all(far(p,px['floor']) for p in px['box']),
                   f'a replayed car fills its box, len × wid at its heading, not a disc (box {px["box"]}, floor {px["floor"]})')
+
+            # ---- a replayed moment before the first goal was reached draws that goal open, in 2D and 3D: the goals
+            # live on WPS, and withShownState puts the frame's done and skipped on them for the draw (C25)
+            area('Replay goals')
+            await fresh(pg)
+            g=await pg.evaluate('''async () => { const N=window.__nav; N.loadLevel(4);
+                document.querySelector('#run').click(); document.querySelector('#run').click();
+                for (let n=0; n<4000 && !N.WPS[0].done; n+=20) await N.advance(20);
+                await N.advance(100); const w=N.WPS[0]; return {x:w.x, y:w.y, done:w.done, t:N.S.t}; }''')
+            check(g['done'],f'L5: the first goal is reached live (t {g["t"]:.1f} s)')
+            await pg.evaluate(SCRUB,0.03); await pg.wait_for_timeout(200)
+            early=await pg.evaluate(TL)
+            # the largest colour distance from the goal disc's own fill (0.22 m in) along its ring, 0.26–0.6 m out
+            RING2D='''(w) => { const N=window.__nav, V=N.VIEW; V.z=6; V.cx=w.x; V.cy=w.y;
+                document.querySelector('#map').focus(); return true; }'''
+            SAMPLE2D='''(w) => { const N=window.__nav, cv=document.querySelector('#map'), r=cv.getBoundingClientRect(), g=cv.getContext('2d'),
+                at=(x,y) => { const [sx,sy]=N.toScreen(x,y); return g.getImageData(Math.round(sx*cv.width/r.width),Math.round(sy*cv.height/r.height),1,1).data; },
+                bg=at(w.x,w.y+0.22); let d=0;
+                for (let a=0; a<6.28; a+=0.5) for (let s=0.26; s<=0.6; s+=0.01) { const p=at(w.x+s*Math.cos(a),w.y+s*Math.sin(a));
+                  d=Math.max(d,Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2])); }
+                return d; }'''
+            SAMPLE3D='''(w) => { const V=window.__v3; if (!V.state().gl) return null;
+                V.V3.setView(new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -w.x,-w.y,-6,1]), Math.PI/4, 0.1, 50);
+                const at=(x,y) => { const q=V.project(x,y,0); return q && V.pixel(q[0],q[1]); }, bg=at(w.x,w.y+0.22); let d=0;
+                for (let a=0; a<6.28; a+=0.5) for (let s=0.26; s<=0.6; s+=0.02) { const p=at(w.x+s*Math.cos(a),w.y+s*Math.sin(a));
+                  if (p) d=Math.max(d,Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2])); }
+                V.V3.defaultView(); return d; }'''
+            await pg.evaluate(RING2D,g); await pg.keyboard.press(','); await pg.keyboard.press('.'); await pg.wait_for_timeout(200)
+            rep2=await pg.evaluate(SAMPLE2D,g); st=(await pg.evaluate(TL))['state']
+            await pg.evaluate("window.__v3.set('3d')"); rep3=await pg.evaluate(SAMPLE3D,g)
+            await pg.evaluate("window.__v3.set('2d')")
+            await pg.click('#scrub-live'); await pg.wait_for_timeout(300)   # Live redraws the map, the zoom kept
+            live2=await pg.evaluate(SAMPLE2D,g)
+            await pg.evaluate("window.__v3.set('3d')"); live3=await pg.evaluate(SAMPLE3D,g)
+            await pg.evaluate("window.__v3.set('2d')")
+            done_now=await pg.evaluate('window.__nav.WPS[0].done')
+            check(st=='replay' and early['shown']<g['t']-5 and done_now,f"replaying {early['shown']} s, before the first goal was reached; live it stays reached")
+            check(rep2>live2+60,f'2D: in replay the first goal is drawn open (its ring {rep2} from its fill), live reached (muted, {live2})')
+            if rep3 is None: print('no WebGL: the 3D goal check skipped')
+            else: check(rep3>live3+60,f'3D: in replay the first goal is drawn open (its ring {rep3} from its fill), live reached (muted, {live3})')
 
             # ---- the 3D view (docs/specs/3d-view.md s3, s4 r1, s5 r4, s6 r1): it draws exactly the shown state,
             # live and in replay, and drawing it leaves the run as it was

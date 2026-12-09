@@ -1841,7 +1841,11 @@ function recFrame() {
     est: {...S.est},
     Pc: S.Pc ? S.Pc.slice() : null,
     cmd: {...S.cmd},
-    peds: S.peds.map(p => ({x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0})),
+    // a moving car also keeps its body and speed (car, th, len, wid, v), so that a replay draws it as a car; display only
+    peds: S.peds.map(p => {
+      const q = {x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0};
+      return p.car ? Object.assign(q, {car: true, th: p.th, len: p.len, wid: p.wid, v: p.v}) : q;
+    }),
     scan: sc,
     lastZ: S.lastZ,
     sonArcs: S.sonArcs || null, // replaced, not changed, at each delivery (sonarApply)

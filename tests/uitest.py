@@ -1,7 +1,7 @@
 # The workspace around the simulation, at 1440 × 900 (about 30 s): the timeline's replay and loop region, Runs (keep,
 # compare, export and import, the previous-run ghost), the command palette, Layers, the URL hash round trip, the
 # keyboard sheet's keys, dark mode's contrast, What's new, the How-it-works panels' MathML, the plot dock and its CSV,
-# the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
+# a replayed moving car drawn as a car, the Changed badge, Response to agents' dimmed options for each controller, and the Basic level. The checks run in
 # Advanced (the level is kept in the context's storage, so every page after the first opens in Advanced too). Each check asserts what the page
 # shows or holds after the action, not only that nothing threw.
 # Prints one summary line per area, then FAILS [...] (checks that did not hold) and ERRORS [...] (page and console
@@ -395,6 +395,31 @@ async def main():
                 h=await pg.evaluate(LH)
                 check(h['prev'] and h['next'] and h['fit'] and h['page'],f'{w} px: the lesson header holds Previous and Next without sideways scroll {h["fit"]} {h["page"]}')
             await pg.set_viewport_size({'width':1440,'height':900}); await pg.wait_for_timeout(200)
+            # ---- a replayed moving car is drawn as a car: a box len × wid at its heading, as live (recFrame keeps
+            # car, th, len, wid); before, the replay had only its centre and radius and drew a disc of r 0.5 m
+            area('Replay a car')
+            await fresh(pg)
+            poses=await pg.evaluate('''async () => { const N=window.__nav, out={}; N.loadLevel(5);
+                document.querySelector('#run').click(); document.querySelector('#run').click(); await N.advance(200);
+                for (let i=0;i<30;i++) { await N.advance(2); const c=N.S.peds.find(p=>p.car);
+                  out[N.S.t.toFixed(1)]={x:c.x,y:c.y,th:c.th,len:c.len,wid:c.wid}; }
+                return out; }''')
+            await pg.focus('#map')
+            for _ in range(25): await pg.keyboard.press(',')   # back about 2.5 s
+            await pg.wait_for_timeout(200)
+            shown=(await pg.evaluate(TL))['shown']; pose=poses.get(f'{shown:.1f}')
+            check(pose is not None,f'the replayed moment {shown} s is one whose live car pose was kept')
+            await pg.evaluate('''(c) => { const V=window.__nav.VIEW; V.z=8; V.cx=c.x; V.cy=c.y; }''',pose)
+            await pg.keyboard.press(','); await pg.keyboard.press('.'); await pg.wait_for_timeout(200)   # redraw at the zoom
+            # the map's pixels at points of the car's box outside a disc of r 0.5 (its corners, 2 cm in) and on the floor
+            px=await pg.evaluate('''(c) => { const N=window.__nav, cv=document.querySelector('#map'), r=cv.getBoundingClientRect(),
+                g=cv.getContext('2d'), at=(a,b) => { const x=c.x+a*Math.cos(c.th)-b*Math.sin(c.th), y=c.y+a*Math.sin(c.th)+b*Math.cos(c.th),
+                [sx,sy]=N.toScreen(x,y); return Array.from(g.getImageData(Math.round(sx*cv.width/r.width),Math.round(sy*cv.height/r.height),1,1).data).slice(0,3); };
+                const L=c.len/2-0.02, Wd=c.wid/2-0.02;
+                return {box:[at(-L,Wd),at(-L,-Wd),at(L,Wd),at(L,-Wd)], floor:at(0,c.wid/2+0.5), state:document.querySelector('#scrub').dataset.state}; }''',pose)
+            far=lambda p,q: sum(abs(a-b) for a,b in zip(p,q))>120
+            check(px['state']=='replay' and all(far(p,px['floor']) for p in px['box']),
+                  f'a replayed car fills its box, len × wid at its heading, not a disc (box {px["box"]}, floor {px["floor"]})')
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

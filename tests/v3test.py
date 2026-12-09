@@ -6,8 +6,9 @@
 #  - s11 r3: a full scene build on a 48 × 32 m level (rooms, warehouse, hall) at most 60 ms; a rebuild after a paint and after an erase stroke on
 #    L5 at most 8 ms.
 #  - s11 r4–r8: late frames made with __v3.slow() lower the render scale one step at a time, then the rate to 30 Hz, with
-#    the chip's words and a v3degrade event each time; frames on time bring it back up (r6–r7's windows and the probe's
-#    doubling are checked step by step in tests/node/v3degrade.test.mjs).
+#    the chip's words and a v3degrade event each time; frames on time bring it back up one level each 600 frames. The
+#    counts (r6's windows, r7's step up and the probe's doubling to 60 s) are fed frame by frame through __v3.judge,
+#    so no check depends on how the browser's own frames fall; the real loop is checked for judging and stepping.
 #  - s10: without WebGL, or with a shader that does not compile, the page stays on 2D and says why; a lost context
 #    stops the drawing and shows the lost state within 1 s; Restore 3D (the browser's restore, or a new canvas when the
 #    browser does not give the context back) rebuilds everything and draws the shown moment.
@@ -105,7 +106,8 @@ async def degrade(b):
     # a device pixel ratio of 2: the steps 2 → 1.5 → 1 → 0.75, then 30 Hz
     ctx=await b.new_context(viewport={'width':1200,'height':800},device_scale_factor=2); pg=await ctx.new_page(); await watch(pg)
     await pg.goto(page_url()); await pg.wait_for_timeout(500)
-    await pg.evaluate("window.__v3s=[]; addEventListener('v3degrade', e => window.__v3s.push([e.detail.scale, e.detail.hz]))")
+    # each v3degrade event with the chip's words as it fires (the chip is set before the event)
+    await pg.evaluate("window.__v3s=[]; window.__v3c=[]; addEventListener('v3degrade', e => { window.__v3s.push([e.detail.scale, e.detail.hz]); const c=document.querySelector('#v3-chip'); window.__v3c.push(c.hidden ? null : c.textContent); })")
     await pg.evaluate("window.__v3.set('3d'); document.querySelector('#run').click()")
     await pg.wait_for_timeout(1500)
     s=await pg.evaluate('window.__v3.stats()'); chip=await pg.evaluate("document.querySelector('#v3-chip').hidden")
@@ -119,25 +121,37 @@ async def degrade(b):
         k=(st['s']['scale'],st['s']['hz'],st['chip'])
         if not seen or seen[-1]!=k: seen.append(k)
         if st['s']['hz']==30: break
-    ev=await pg.evaluate('window.__v3s')
+    ev,chips=await pg.evaluate('[window.__v3s, window.__v3c]')
     print('   steps:',seen,'events:',ev,flush=True)
-    want=[(2,60),(1.5,60),(1,60),(0.75,60),(0.75,30)]
-    check([(a,h) for a,h,_ in seen]==want and [tuple(e) for e in ev]==want[1:],f's11 r4: late frames step the scale 2 → 1.5 → 1 → 0.75, then the rate to 30 Hz, a v3degrade event each')
-    check(seen[-1][2]=='Lower resolution (×0.75), 30 Hz, to keep up' and seen[1][2]=='Lower resolution (×1.5) to keep up',f's11 r8: the chip reads {seen[1][2]!r}, then {seen[-1][2]!r}')
-    # back on time: 600 frames with no late one step it back up, one level at a time
-    await pg.evaluate('window.__v3.slow(0)')
-    t0=time.time(); ups=[]
-    while time.time()-t0<45:
-        await pg.wait_for_timeout(500)
-        s=await pg.evaluate('window.__v3.stats()')
-        if not ups or ups[-1]!=(s['scale'],s['hz']): ups.append((s['scale'],s['hz']))
-        if s['scale']>=1 and s['hz']==60: break
-    print('   back up:',ups,f'in {time.time()-t0:.1f} s',flush=True)
-    # each change one level (a fall back after a step up is the probe failing, r7: the harness can be late too)
-    lv=[(-1 if h==30 else 0)+[0.75,1,1.5,2].index(a) for a,h in ups]
-    check(ups[0]==(0.75,30) and ups[-1]==(1,60) and all(abs(b-a)==1 for a,b in zip(lv,lv[1:])),
-          f's11 r7: frames on time step back up one level at a time: {ups}')
-    await pg.evaluate("document.querySelector('#run').click()")
+    want=[(1.5,60),(1,60),(0.75,60),(0.75,30)]
+    check([tuple(e) for e in ev]==want,f's11 r4: late frames step the scale 2 → 1.5 → 1 → 0.75, then the rate to 30 Hz, a v3degrade event each: {ev}')
+    check(chips==['Lower resolution (×1.5) to keep up','Lower resolution (×1) to keep up','Lower resolution (×0.75) to keep up','Lower resolution (×0.75), 30 Hz, to keep up'],
+          f's11 r8: at each step the chip reads {chips}')
+    # back on time. Headless Chromium gives an rAF interval over 20.8 ms every 5-15 s whatever the page does, and each
+    # rightly restarts the 600-frame count, so a climb's wall-clock time varies; the counts are checked through
+    # __v3.judge, in one synchronous call the loop cannot interleave with. The real loop is checked only for taking a
+    # step it is one on-time frame from: 599 judged frames are fed, then its own frames must step 30 Hz to 60 Hz
+    # (tried up to 3 times, in case a slow frame of the browser's lands on that one frame).
+    await pg.evaluate('window.__v3.slow(0)'); await pg.wait_for_timeout(500)  # past the last slowed frames' intervals
+    real=[]
+    for _ in range(3):
+        await pg.evaluate("(V => { V.judge(60,1); V.judge(33.3,599); })(window.__v3)")  # a late frame, then 599 on time at 30 Hz
+        t0=time.time(); s=None
+        while time.time()-t0<5:
+            await pg.wait_for_timeout(100); s=await pg.evaluate('window.__v3.stats()')
+            if s['hz']==60: break
+        real.append((s['scale'],s['hz'],round(time.time()-t0,1)))
+        if s['hz']==60: break
+    await pg.evaluate("document.querySelector('#run').click()")  # paused: the loop stops judging
+    check(real[-1][:2]==(0.75,60),f's11 r7: the real loop takes the step up it is one on-time frame from, 30 Hz → 60 Hz at ×0.75 (tries: {real})')
+    # from there, frames on time step it up one level each 600 frames, to the top, and no further
+    up=await pg.evaluate("""() => { const V=window.__v3, key=s=>s.scale+'@'+s.hz, at=()=>key(V.judge(0,0));
+      const until=(dt,max)=>{ const k=at(); for (let n=1;n<=max;n++) { const s=key(V.judge(dt,1)); if (s!==k) return [n,s]; } return [max,k]; };
+      V.judge(30,1); const out=[until(16.7,3000), until(16.7,3000), until(16.7,3000), until(16.7,3000)];
+      return {out, chip:document.querySelector('#v3-chip').hidden, ev:window.__v3s.slice(-3)}; }""")
+    print('   back up:',up,flush=True)
+    check(up['out']==[[600,'1@60'],[600,'1.5@60'],[600,'2@60'],[3000,'2@60']] and up['chip'] and up['ev']==[[1,60],[1.5,60],[2,60]],
+          f"s11 r7, r8: 600 frames on time step back up one level each (×1, ×1.5, ×2 at 60 Hz), a v3degrade event each, none past the top, chip gone: {up['out']}")
     await ctx.close()
 
 async def loss(b):
@@ -159,7 +173,12 @@ async def loss(b):
         check(st['lost'] and st['ui'] and st['ev'][-1]=='v3lost' and n2==st['n'] and st['t']-t<1000,
               f"s10 r2: lost within {st['t']-t:.0f} ms: drawing stopped ({st['n']} → {n2} frames), the lost state shows: {st['txt']!r}")
         if 'keeps' in way: await pg.evaluate("window.__v3.V3.loseExt.restoreContext = () => {}")
-        await pg.click('#v3-restore'); await pg.wait_for_timeout(2200)
+        # Restore 3D: the browser's restore, or a new canvas 1.5 s on; polled (up to 6 s), not slept
+        await pg.click('#v3-restore')
+        for _ in range(60):
+            await pg.wait_for_timeout(100)
+            if not await pg.evaluate('window.__v3.stats().lost'): break
+        await pg.wait_for_timeout(100)
         st=await pg.evaluate("({lost:window.__v3.stats().lost, ui:!document.querySelector('#v3-lost').hidden, ev:window.__ev.slice(), cv:document.querySelectorAll('#map3d').length, b:window.__v3.build()})")
         px=await pg.evaluate(robot)
         check(not st['lost'] and not st['ui'] and st['ev'][-1]=='v3restored' and st['cv']==1 and st['b']['nShapes']>0 and px['px'] and px['px'][:3]!=px['bg'],
@@ -192,8 +211,12 @@ async def sandboxed(b):
     html=open(PAGE,encoding='utf-8').read()
     await pg.set_content('<!doctype html><body style="margin:0"><iframe id="f" sandbox="allow-scripts" style="width:1280px;height:900px;border:0"></iframe></body>')
     await pg.evaluate('(h) => { document.querySelector("#f").srcdoc = h; }',html)
-    await pg.wait_for_timeout(2500)
-    fr=[f for f in pg.frames if f!=pg.main_frame][0]
+    # the page loads in the frame (polled up to 15 s for its __v3)
+    fr=None
+    for _ in range(150):
+        await pg.wait_for_timeout(100)
+        fs=[f for f in pg.frames if f!=pg.main_frame]
+        if fs and await fs[0].evaluate('!!(window.__v3 && window.__nav)'): fr=fs[0]; break
     st=await fr.evaluate("({origin:location.origin, set:window.__v3.set('3d')})")
     await pg.wait_for_timeout(300)
     px=await fr.evaluate(ROBOT_PX)

@@ -5931,6 +5931,8 @@ self.__core = {
   scanMatch,
   initLoc,
   advance,
+  REC, // the replay recording and its view, for tests/node/view3d.test.mjs (the worker itself records nothing)
+  frameView,
   startMission,
   scanReproject,
   nnForward,
@@ -6114,6 +6116,14 @@ const ARRIVE = 0.25,
   OFFPATH = 1.0; // arrival radius; replan when the estimate is this far from the path [m]
 const $ = s => (typeof document !== 'undefined' ? document.querySelector(s) : null);
 const CAR = {rear: 0.15, front: 0.15, width: 0.5}; // overhangs and width [m]; pose = rear-axle center
+// Heights [m] of what the 3D view draws, one per kind: the simulation is flat (2D) and nothing in the core reads these.
+// They are for the 3D view now (src/ui/v3-*.js) and for sensing at a mounted height later, so both use one table.
+// wall: shapes with border: true; obstacle: every other rect, circle and painted cell; carAgent: a moving car (p.car);
+// lidar: the one flat slice it measures; eye: the robot's-eye camera. Every obstacle is at least person + 0.1 m and the
+// lidar below the lowest obstacle, so the eye never shows a person the lidar cannot see (tests/node/view3d.test.mjs).
+// In 3D, core (x, y) is scene (x, y, z) with z up (right-handed: x east, y north) and a heading θ a turn about +z, so a
+// camera looking straight down sees the 2D map unflipped.
+const HEIGHTS = Object.freeze({wall: 2.2, obstacle: 1.8, person: 1.7, carAgent: 1.5, robot: 0.3, lidar: 0.4, eye: 0.6, beacon: 1.0});
 const wrap = a => {
   a = (a + Math.PI) % TAU;
   if (a < 0) a += TAU;
@@ -7904,7 +7914,11 @@ function recFrame() {
     est: {...S.est},
     Pc: S.Pc ? S.Pc.slice() : null,
     cmd: {...S.cmd},
-    peds: S.peds.map(p => ({x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0})),
+    // a moving car also keeps its body and speed (car, th, len, wid, v), so that a replay draws it as a car; display only
+    peds: S.peds.map(p => {
+      const q = {x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, r: p.r, wait: p.wait || 0};
+      return p.car ? Object.assign(q, {car: true, th: p.th, len: p.len, wid: p.wid, v: p.v}) : q;
+    }),
     scan: sc,
     lastZ: S.lastZ,
     sonArcs: S.sonArcs || null, // replaced, not changed, at each delivery (sonarApply)
@@ -33858,19 +33872,26 @@ function frameAt(t) {
   }
   return lo > 0 && Math.abs(F[lo - 1].t - t) < Math.abs(F[lo].t - t) ? lo - 1 : lo;
 }
-function drawMaybeReplay() {
+// Runs fn(f) with S as the state the page shows: the live S, f null; or, in replay, frameView(f) of the replayed
+// recorded frame f (no interpolation), restored to the live S afterwards even if fn throws. Returns fn's result.
+// Every view draws through it (the 2D map here, the 3D view in loop.js), so both show the same moment. The view of a
+// frame is kept while the frame, the live S and its trails stay the same, so a replay paused or redrawn makes no new one.
+const SHOWN = {f: null, live: null, nT: 0, nE: 0, v: null};
+function withShownState(fn) {
   const f = replayFrame();
-  if (!f) {
-    draw();
-    return;
-  }
+  if (!f) return fn(null);
   const live = S;
-  S = frameView(f);
+  if (SHOWN.f !== f || SHOWN.live !== live || SHOWN.nT !== live.trailT.length || SHOWN.nE !== live.trailE.length)
+    Object.assign(SHOWN, {f, live, nT: live.trailT.length, nE: live.trailE.length, v: frameView(f)});
+  S = SHOWN.v;
   try {
-    draw();
+    return fn(f);
   } finally {
     S = live;
   }
+}
+function drawMaybeReplay() {
+  withShownState(draw);
 }
 // Jump to a time: pause, replay the nearest recorded frame
 function seekTime(t) {

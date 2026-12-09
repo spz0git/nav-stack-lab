@@ -39,7 +39,7 @@ Details for the builder:
 - Replay: the 3D draw runs inside the same S swap as drawMaybeReplay (src/ui/replay.js:37-43); factor it into one shared withShownState(fn).
 - Static geometry is built from S.shapes (rect → box, circle → cylinder; painted cells are already merged into rects by applyMap, src/core/config.js:163). Rebuild when S.shapes is a different object from the last built (applyMap/mapChanged, reset), when W or H change (setWorld), when P.bOff changes. Never per frame.
 **s4**
-- r1 Three cases from tests/node/core.mjs CASES (L3, L5, Parking lot) must give byte-identical state with 3D off and with 3D drawn after every 4-tick advance: JSON of S.robot, S.est, t, tick, coll, collPed, dist, errSq, cteSq, the log, S.scan, the plan, and the next draw of every S.rng*. — verified by: test (uitest.py)
+- r1 L3 (150 s) and L5 (200 s) from tests/node/core.mjs CASES and the Parking lot (level index 5, 120 s), seed 7, must give byte-identical state with 3D off and with 3D drawn after every 4-tick advance: JSON of S.robot, S.est, t, tick, coll, collPed, dist, errSq, cteSq, the log (planner wall-clock " · N ms" masked), S.scan, the plan, and the next draw of every S.rng*. — verified by: test (uitest.py; tests/node/view3d.test.mjs for the recording)
 - r2 Files src/ui/v3-*.js must contain no assignment to S., P., LV. or WPS and no call to advance, setParam, reset or any rng. — verified by: test (tests/node/view3d.test.mjs)
 - r3 tests/node/golden.json must not change, and test.py's L1–L5 summary must equal the base branch's. — verified by: test (golden.test.mjs, test.py)
 **s5**

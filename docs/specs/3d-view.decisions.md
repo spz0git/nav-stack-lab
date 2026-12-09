@@ -19,3 +19,6 @@ C17 s6 also draws beacons, trails, people's tracks and predictions flat on the f
 C18 The switch key is D, not 3. Why: the tab row shows 3 for Perceive (src/ui/tabs.js:7) (chief, from the ux lead). Rejected: 3.
 C19 One module prefix src/ui/v3-*.js and one API V3 with the test hook window.__v3. Why: the leads named them three ways (chief). Rejected: view3d*, __nav.view3d.
 C20 s11's budget is 2 ms JS p95 headless desktop (checked by test) and 3 ms on the owner's phone (acceptance). Why: "a stated budget" was not checkable (chief, from the realtime lead). Rejected: GPU time in CI (SwiftShader cannot show it).
+C21 s4 r1 compares the log with the planner's wall-clock " · N ms" masked. Why: those timings differ between two identical runs today; no simulated number reads them in these cases (chief, from the sim builder). Rejected: byte-identical log (cannot hold, with or without 3D).
+C22 s4 r1's cases are L3 150 s and L5 200 s from CASES plus the Parking lot (level index 5) 120 s, seed 7. Why: the Parking lot is not in CASES; the statement meant the level (chief). Rejected: dropping the Parking lot.
+C23 Recorded cars also keep v. Why: the selection card and the tooltip read p.v for a car and would show NaN in replay (chief, from the sim builder). Rejected: none.

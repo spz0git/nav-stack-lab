@@ -46,7 +46,7 @@ Details for the builder:
 - r1 Every height the view draws must come from HEIGHTS in src/core/constants.js; the v3 code holds no height literal. — verified by: test (tests/node/view3d.test.mjs greps for numeric z literals other than 0 and 0.01) and review
 - r2 HEIGHTS (metres, frozen, read by nothing in the core until a 3D-sensing feature) must be exactly: wall 2.2 (shapes with border: true), obstacle 1.8 (every other rect, circle and painted cell), person 1.7, carAgent 1.5, robot 0.3, lidar 0.4, eye 0.6, beacon 1.0. — verified by: test
 - r3 Every obstacle height must be at least person + 0.1 m and every sensor height (lidar) below the lowest obstacle, so the robot's eye never shows a person the lidar cannot see. — verified by: test (tests/node/view3d.test.mjs)
-- r4 While 3D is shown, the view must show, as the bottom-left caption and the key's first line, at most two lines at 360 px: "The simulation is flat (2D). Heights are drawn, not sensed: the lidar sees one flat slice at 0.40 m; the sonar and radar are flat too." (0.40 read from HEIGHTS.lidar). — verified by: test (uitest.py)
+- r4 While 3D is shown, the view must show, as the caption (inside the view at its bottom left above 760 px; in a strip just under the view at 760 px and below, amended, C37) and the key's first line, at most two lines at 360 px: "The simulation is flat (2D). Heights are drawn, not sensed: the lidar sees one flat slice at 0.40 m; the sonar and radar are flat too." (0.40 read from HEIGHTS.lidar). — verified by: test (uitest.py)
 **s6** (with explainer)
 - r1 Lidar hits must be drawn at S.scanPts (placed from the estimate, src/core/fidelity.js:39-44) at z = HEIGHTS.lidar, never re-placed from the true pose. — verified by: test (uitest.py)
 - r2 Sonar arcs (S.sonArcs) and radar detections (S.radar.det) must be drawn where the core placed them, at z = 0.01 m. — verified by: review
@@ -66,7 +66,7 @@ Details: unicycle robot: cylinder radius RR = 0.3; car robot: box carLen() × CA
 - r5 A frame is late when its rAF interval exceeds 1.25 × the target period (20.8 ms at 60 Hz, 41.7 ms at 30 Hz); intervals over 250 ms are ignored. — verified by: test
 - r6 After any step the window must reset and the next judgement wait 60 frames. — verified by: test
 - r7 After 600 frames with no late frame the view must step back up one level; if it falls back within 60 frames, the wait before the next probe doubles, to at most 60 s. — verified by: test
-- r8 While degraded, a chip at the bottom right must read "Lower resolution (×0.75) to keep up" or "Lower resolution (×0.75), 30 Hz, to keep up", with the actual scale. — verified by: test
+- r8 While degraded, a chip (inside the view at its bottom right above 760 px; under the view at 760 px and below, amended, C37) must read "Lower resolution (×0.75) to keep up" or "Lower resolution (×0.75), 30 Hz, to keep up", with the actual scale. — verified by: test
 - r9 After start-up and level load, the per-frame 3D path must allocate no arrays, objects or closures. — verified by: review
 **s10** (with ux)
 - r1 If getContext returns null for webgl2, webgl and experimental-webgl, or a shader fails to compile or link, the page must stay on 2D and the switch be disabled with the reason (ux s10 r1). — verified by: test
@@ -117,7 +117,7 @@ Details for the builder:
 - r2 One key light from azimuth 135°, elevation 50°: top faces 100 % of the token, sides facing the light 85 %, sides facing away 70 %, in both themes. — verified by: review
 - r3 Contact shadows only: a blurred disc of footprint + 0.15 m at opacity 0.18 (light) and 0.35 (dark); no bloom, reflections or shadow maps. — verified by: the acceptance check
 - r4 In 3D, #legend must list every kind of mark drawn with its swatch (explainer s6 r1), the 2D-only layers, and the note (sim s5 r4) first. — verified by: test
-- r5 Text over the view must sit on --raise at contrast ≥ 4.5:1, and every mark ≥ 3:1 against the lit floor, in light and dark. — verified by: test
+- r5 Text over the view must sit on --raise at contrast ≥ 4.5:1 (a control's own fill, such as a pressed button's --accent, counts as its background, amended, C39), and every mark ≥ 3:1 against the lit floor, in light and dark. — verified by: test
 - r6 #map3d must have tabindex="0" and aria-label="3D view of the robot and its world. Drag to turn, pinch or scroll to zoom, tap the floor to add a goal; arrows turn, plus and minus zoom."; focus order map tools, canvas, view bar, camera segment. — verified by: test
 **s14** (with realtime)
 - r1 At 375, 760 and 1440 px, light and dark, the switch, camera segment, legend, note and degrade chip must be fully visible and not overlap. — verified by: test (smoke.py)

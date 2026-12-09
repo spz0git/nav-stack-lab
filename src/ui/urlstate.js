@@ -4,7 +4,8 @@
    JSON in base64url, a generated one l=G&gen=family:…,seed:…) plus mode=an in Analyze and t=<s> while a recorded moment is
    replayed; in Learn it is #learn, #lesson=… or #notes=… (learn.js, chapters.js). Written with replaceState, so the
    back button is untouched and a pasted link reproduces the setup; a link with t= runs the setup headless to that
-   moment and shows it paused. Writes are debounced and skipped when nothing changed.
+   moment and shows it paused. In 3D the hash ends with &view=3d&cam=orbit|chase|eye (ui/v3-cam.js); in 2D it has
+   neither. Writes are debounced and skipped when nothing changed.
    ============================================================ */
 let hashLast = null,
   hashTimer = null;
@@ -13,9 +14,10 @@ function hashNow() {
   if (uiMode === 'learn')
     h = lessonOpen ? lessonLink(lessonOpen).split('#')[1] : chapterOpen ? chapterLink(chapterOpen, chapterSec).split('#')[1] : 'learn';
   else {
-    h = configURL().split('#')[1];
+    h = configURL(true).split('#')[1];
     if (AN.mode === 'an') h += '&mode=an';
     else if (REPLAY.active) h += `&t=${shownT().toFixed(1)}`;
+    h += v3Hash();
   }
   return h;
 }
@@ -52,6 +54,7 @@ window.addEventListener('hashchange', async () => {
     const c = await configResolve(configFromHash());
     if (!c) return;
     applyConfig(c);
+    v3FromLink(c);
     hashLast = h;
     if (c.mode === 'an') setMode('an');
     else if (c.t > 0) runToMoment(c.t);

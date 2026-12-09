@@ -64,7 +64,7 @@
   RMS only a script computes), and one that holds at other seeds (`"seed": n` in the cfg) when it compares runs.
 - The tests (`python3 tests/run_all.py --changed` picks the ones a change needs; see Publishing rules): `./build.sh`, then
   from `tests/`: `python3 smoke.py` (every tab on every level at three widths, Analyze, Learn, a short run; the tab row
-  hides nothing; ERRORS must be []), `python3 test.py` (L1–L5 regression summary must not change unless
+  hides nothing; the 3D view's switch, camera segment, key, note and chip at 375, 760 and 1440 px; ERRORS must be []), `python3 test.py` (L1–L5 regression summary must not change unless
   intended), `python3 p5test.py` (all Try buttons, each on its level in a known mission state; ERRORS must be []),
   `python3 tles.py` (lessons and their glossary terms; ERR must be []), `python3 chtest.py` (companion notes),
   `python3 dyntest.py` (the car with tyre slip against chapter 1's theory, Analyze against the simulator; FAILS must be []),
@@ -74,8 +74,10 @@
   L3 and L5; FAILS must be []), `python3 saftest.py` (the safety lab's tools: the fault schedule, people who wait for the
   robot, Tools → Safety's check, search, sets and Open, and the page's search against `tools/search.mjs`; FAILS must be []),
   `python3 uitest.py` (the workspace: replay and loop, Runs, palette, Layers, the hash, keys, dark mode, What's new,
-  plots; FAILS must be []).
-  `python3 tests/run_all.py` runs all twelve (about twelve minutes).
+  plots, the 3D view's controls; FAILS must be []), `python3 v3test.py` (the 3D view's real-time side: its size and the
+  build's limit, no request, the frame-time budget, scene builds, the degrade steps, no WebGL, a lost context and
+  Restore, a sandboxed iframe; FAILS must be []).
+  `python3 tests/run_all.py` runs all thirteen (about fourteen minutes).
 - Levels are data: the JSON format is in the header of `src/core/levels.js` (built-ins convert to it and back unchanged,
   `tests/node/levels.test.mjs`); the world's size (`W`, `H`, `GW`, `GH`, `NC`) is the level's, set by `setWorld` in
   `loadLevel`, so nothing may assume 24 × 16 m or cache a grid-sized array across levels. Generators are in

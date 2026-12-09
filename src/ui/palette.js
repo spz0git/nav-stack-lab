@@ -149,6 +149,19 @@ function palItems() {
   act('clear', 'Clear goals and trails', () => $('#clearwp').click());
   act('fit', 'Fit the map', () => $('#mv-fit').click(), '0');
   act('follow', 'Follow the robot', () => $('#mv-follow').click(), 'F');
+  // the 3D view and its cameras (ui/v3-cam.js); from Analyze they show the map first
+  const v3 = (m, c) => () => {
+    if (AN.mode !== 'sim') setUIMode('sim');
+    v3View(m, c, true);
+  };
+  act('v3', '3D view', v3('3d'), 'D', 'the robot and its world in 3D');
+  act('v2', '2D map', v3('2d'), 'D');
+  for (const [k, n] of [
+    ['orbit', 'Orbit'],
+    ['chase', 'Chase'],
+    ['eye', "Robot's eye"]
+  ])
+    act('cam-' + k, `3D camera: ${n}`, v3('3d', k), k === 'chase' ? 'F' : 'C');
   act('kidnap', 'Kidnap the robot to a random free spot', () => kidnapTo(null), '', 'the estimator is not told');
   if (P.loc === 'pf') act('scatter', 'Scatter the particles', () => scatterParticles(), '', 'global localization');
   act('dock', 'Show or hide the telemetry dock', () => wsDock(WS.dockOff));

@@ -61,7 +61,7 @@ format checks (`npm run lint`, `npm run fmt:check`) use ESLint and Prettier, whi
 ```sh
 npm test                    # Node only, 69 tests, about 35–55 s (after ./build.sh)
 python3 tests/run_all.py --changed   # the browser tests this change needs (smoke test about 40 s)
-python3 tests/run_all.py             # all twelve browser tests, about 12 min
+python3 tests/run_all.py             # all thirteen browser tests, about 14 min
 ```
 
 The browser tests need Playwright and a Chromium once:

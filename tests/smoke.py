@@ -4,7 +4,7 @@ from _browser import launch, page_url
 # The smoke test (about 30 s): the page loads in Basic, whose four tabs fill their panes and say what Advanced adds;
 # then in Advanced every tab of Simulate opens and fills its pane, on every level, at a desktop and a phone width; the
 # pipeline tabs' row hides nothing (More stays in view); Analyze (from the Control tab) and Learn open; a short run
-# steps without a page error. run_all.py --changed runs it for every change to the page, before the scoped tests.
+# steps without a page error; the 3D view's switch, camera segment, key, note and chip at three widths in light and dark. run_all.py --changed runs it for every change to the page, before the scoped tests.
 TABS = '''() => [...document.querySelectorAll('#tabs .tab[role="tab"]')].map(b => b.id.slice(4))'''
 MORE = '''() => [...document.querySelectorAll('.tm-item')].map(b => b.id.slice(4))'''
 async def tabs_ok(pg, where, bad):
@@ -57,9 +57,44 @@ async def idle_quiet(pg, where, bad):
     n = await pg.evaluate('''() => new Promise(res => { const out = []; const mo = new MutationObserver(ms => ms.forEach(m => out.push((m.target.id || m.target.parentElement && m.target.parentElement.id || '?') + ':' + m.type)));
         mo.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true}); setTimeout(() => { mo.disconnect(); res(out); }, 1000); })''')
     if n: bad.append(f'{where}: idle, the page still rewrites itself ({len(n)} changes in 1 s, e.g. {sorted(set(n))[:6]})')
+# The 3D view's controls (docs/specs/3d-view.md s14 r1): at 375, 760 and 1440 px, light and dark, the 2D | 3D switch,
+# the camera segment, the key, the note and the degrade chip are each fully on screen (inside the page's width, inside
+# the map's frame when they sit in it, nothing on top of their corners) and no two of them overlap.
+V3PARTS = {'switch': '#mv-dim', 'camera': '#v3-cam', 'key': '#legend', 'note': '#v3-note', 'chip': '#v3-chip'}
+V3BOX = r'''(sels) => { const out = {}, W = innerWidth;
+  for (const [k, q] of Object.entries(sels)) { const e = document.querySelector(q); if (!e) { out[k] = null; continue; }
+    e.scrollIntoView({block: 'nearest'}); const r = e.getBoundingClientRect(), fr = e.closest('.mapwrap'), f = fr && fr.getBoundingClientRect();
+    const d = 2 + 0.3 * (parseFloat(getComputedStyle(e).borderRadius) || 0);  // inside a rounded corner
+    const pts = [[r.left + d, r.top + d], [r.right - d, r.top + d], [r.left + d, r.bottom - d], [r.right - d, r.bottom - d], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]];
+    const covered = pts.map(([x, y]) => document.elementFromPoint(x, y)).filter(h => !h || !(e === h || e.contains(h))).map(h => h ? h.id || h.className : 'nothing');
+    out[k] = {box: [r.left, r.top + scrollY, r.right, r.bottom + scrollY].map(Math.round), shown: !e.hidden && r.width > 0 && r.height > 0,
+      inPage: r.left >= -0.5 && r.right <= W + 0.5, inFrame: !f || (r.left >= f.left - 0.5 && r.right <= f.right + 0.5 && r.top >= f.top - 0.5 && r.bottom <= f.bottom + 0.5), covered}; }
+  return out; }'''
+async def view3d_ok(b, bad):
+    for w, h in ((375, 812), (760, 900), (1440, 900)):
+        for scheme in ('light', 'dark'):
+            where = f'3D at {w} px, {scheme}'
+            ctx = await b.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme, has_touch=w < 700, is_mobile=w < 700)
+            pg = await ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.goto(page_url('#l=L5&seed=7&view=3d&cam=chase')); await pg.wait_for_timeout(700)
+            if await pg.evaluate('window.__v3.state().mode') != '3d': bad.append(f'{where}: a view=3d link did not open the 3D view'); await ctx.close(); continue
+            await pg.evaluate('window.__v3.fix(0.75, 30)')
+            await pg.click('#mv-key'); await pg.wait_for_timeout(250)
+            r = await pg.evaluate(V3BOX, V3PARTS)
+            for k, v in r.items():
+                if not v or not v['shown'] or not v['inPage'] or not v['inFrame'] or v['covered']: bad.append(f'{where}: the {k} is not fully visible: {v}')
+            ks = [k for k in r if r[k]]
+            for i, a in enumerate(ks):
+                for c in ks[i + 1:]:
+                    p, q = r[a]['box'], r[c]['box']
+                    if p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]: bad.append(f'{where}: the {a} {p} and the {c} {q} overlap')
+            bad += [f'{where}: {e}' for e in errs]
+            await ctx.close()
+    print('3D view checked at 375, 760 and 1440 px')
 async def main():
     async with async_playwright() as p:
-        b = await launch(p)
+        b = await launch(p, args=['--enable-unsafe-swiftshader'])  # WebGL for the 3D view's check (SwiftShader in headless Chromium)
         bad = []
         for name, (w, h) in {'desktop': (1440, 900), 'narrow desktop': (1024, 768), 'phone': (390, 844)}.items():
             pg = await b.new_page(viewport={'width': w, 'height': h}); errs = []
@@ -88,6 +123,7 @@ async def main():
             bad += [f'{name}: {e}' for e in errs]
             print(name, 'checked')
             await pg.close()
+        await view3d_ok(b, bad)
         print('ERRORS', bad); await b.close()
         return bad
 sys.exit(1 if asyncio.run(main()) else 0)

@@ -4,7 +4,7 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
-## Unreleased
+## v86 · 2026-12-09
 
 - The map has a **3D view**: press 3D above the map (or D) to see the same robot, room and moment in perspective, live
   and in replay. Three cameras: Orbit, Chase (behind the robot) and Robot's eye. Drag to turn, pinch or scroll to zoom,
@@ -16,6 +16,10 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
   The first pass in Start here now has eleven lessons, and a lesson's experiments can open the 3D view.
 - In replay, a moving car on the 2D map is now drawn as a car, not as a person. Obstacle edges on the map stand out a
   little more from the floor, in light and dark.
+- In 3D, a wall or shelf between the camera and the robot turns see-through, so the robot stays in view, for example
+  when Chase follows it along a wall.
+- In 3D, a run that builds its own map (mapping) shows the robot's map, as the 2D map does: grey floor where it has not
+  looked yet, its mapped walls rising as blocks, and the real walls only as faint outlines with the Ghost layer on.
 
 ## v85 · 2026-11-07
 

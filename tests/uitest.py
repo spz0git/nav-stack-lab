@@ -73,17 +73,20 @@ def car_ok(px,cars):
     c=px and px['car']
     return bool(c and cars) and all(abs(c[k]-cars[0][k])<1e-9 for k in ('x','y','th','len','wid')) and len(px['top'])>=2 and len(px['floor'])>=4 and px['sides']>=1 and all(far(t,f) for t in px['top'] for f in px['floor'])
 # one run of s4 r1: seed 7, the level, advance(4) to secs, 3D drawn after each when on; the state as in
-# tests/node/view3d.test.mjs, the planner's wall-clock " · N ms" masked
-S4RUN=r"""async ({lv,secs,on}) => { const N=window.__nav, V=window.__v3; N.P.seed=7; N.loadLevel(lv);
+# tests/node/view3d.test.mjs, the planner's wall-clock " · N ms" masked. With per 'mapping' (s16 r7) the robot's map
+# S.lo is compared too, and builds counts the 3D view's builds of it
+S4RUN=r"""async ({lv,secs,on,per}) => { const N=window.__nav, V=window.__v3; N.P.seed=7; N.loadLevel(lv);
+  if (per) N.setParam('per', per, false);
   if (on) V.set('3d');
   document.querySelector('#run').click(); document.querySelector('#run').click();
-  let draws=0; const n=Math.round(secs/0.05);
-  for (let k=N.S.tick; k<n; k+=4) { await N.advance(4); if (on && V.draw()) draws++; }
+  let draws=0, builds=new Set(); const n=Math.round(secs/0.05);
+  for (let k=N.S.tick; k<n; k+=4) { await N.advance(4); if (on && V.draw()) draws++; if (on && per) builds.add(V.map().t); }
   const S=N.S, json=v=>JSON.stringify(v,(k,x)=>ArrayBuffer.isView(x)?Array.from(x):x);
   const rngs=Object.keys(S).filter(k=>/^rng/.test(k)).sort().map(k=>[k,S[k]?S[k].u():null]);
   const state=json({robot:S.robot, est:S.est, t:S.t, tick:S.tick, coll:S.coll, collPed:S.collPed, dist:S.dist, errSq:S.errSq, cteSq:S.cteSq,
-    log:S.log.map(l=>({...l, msg:l.msg.replace(/ · \d+ ms\b/g,' · _ ms')})), scan:S.scan, plan:S.plan, rngs});
-  const gl=V.state().gl; V.set('2d'); return {state, draws, gl: on ? gl : true}; }"""
+    log:S.log.map(l=>({...l, msg:l.msg.replace(/ · \d+ ms\b/g,' · _ ms')})), scan:S.scan, plan:S.plan, rngs, lo: per ? S.lo : null});
+  const gl=V.state().gl; V.set('2d');
+  return {state, draws, builds: builds.size, gl: on ? gl : true}; }"""
 # ---- 3D controls (docs/specs/3d-view.md, ux: s1, s7–s10, s12 r4–r6): the switch, the cameras by mouse, touch and
 # keyboard, the tools in 3D, the hash and the remembered view, no WebGL and a lost context, contrast and focus order
 CAMS=r'''() => window.__v3.cam()'''
@@ -1040,13 +1043,16 @@ async def main():
             check(h['n']>0 and h['m']==h['n'] and h['same'],f's6 r1: the {h["m"]} hits drawn are S.scanPts exactly (pose error {h["err"]:.2f} m)')
             await pg.evaluate("window.__v3.set('2d')")
             # s4 r1: 3D drawn after every 4-tick advance leaves the run byte-identical (planner times masked)
-            for lv,secs,name in [(2,150,'L3'),(4,200,'L5'),(5,120,'Parking lot')]:
+            # s16 r7: the same in mapping mode (P.per = 'mapping'), the robot's map included, with the 3D view building it
+            for lv,secs,name,per in [(2,150,'L3',None),(4,200,'L5',None),(5,120,'Parking lot',None),(4,60,'L5 mapping','mapping')]:
                 out=[]
                 for on in (False,True):
                     await fresh(pg)
-                    out.append(await pg.evaluate(S4RUN,{'lv':lv,'secs':secs,'on':on}))
+                    out.append(await pg.evaluate(S4RUN,{'lv':lv,'secs':secs,'on':on,'per':per}))
                 off,on3=out
-                check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'],f's4 r1: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times ({len(off["state"]):,} bytes compared)')
+                built=f', the map built {on3["builds"]} times' if per else ''
+                check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'] and (not per or on3['builds']>=2),
+                      f'{"s16 r7" if per else "s4 r1"}: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times{built} ({len(off["state"]):,} bytes compared)')
             await controls3d(b,watch)
             await lessons3d(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run

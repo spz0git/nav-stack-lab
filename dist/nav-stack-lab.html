@@ -37341,11 +37341,11 @@ function v3Frame() {
 
 // ---------- the rate (s11 r4–r8): late frames, the render scale and 30 Hz ----------
 const DG = {levels: [2, 1.5, 1, 0.75], list: [1], li: 0, scale: 1, hz: 60, fixed: false, late: new Uint8Array(60), wi: 0, wn: 0, nLate: 0};
-Object.assign(DG, {wait: 60, okRun: 0, probe: 600, frames: 0, upAt: -1e9, slowMs: 0});
+Object.assign(DG, {wait: 60, okRun: 0, probe: 600, trial: false, frames: 0, upAt: -1e9, slowMs: 0});
 // the steps from min(devicePixelRatio, 2) down
 function dgStart() {
   const s = Math.min(window.devicePixelRatio || 1, 2);
-  Object.assign(DG, {list: [s].concat(DG.levels.filter(l => l < s - 1e-9)), li: 0, scale: s, hz: 60, probe: 600});
+  Object.assign(DG, {list: [s].concat(DG.levels.filter(l => l < s - 1e-9)), li: 0, scale: s, hz: 60, probe: 600, trial: false});
   dgWindow();
   dgChip();
 }
@@ -37373,15 +37373,18 @@ function dgJudge(dt) {
   DG.okRun = late ? 0 : DG.okRun + 1;
   if (DG.fixed) return;
   if (DG.wait > 0) DG.wait--;
+  // a step up that stood 60 frames held: the next probe waits 600 frames again
+  if (DG.trial && DG.frames - DG.upAt > 60) ((DG.trial = false), (DG.probe = 600));
   if (!DG.wait && DG.nLate >= 6) {
-    // down within 60 frames of a step up: that probe failed, so the next one waits twice as long (at most 60 s)
-    if (DG.frames - DG.upAt <= 60) DG.probe = Math.min(2 * DG.probe, 60 * DG.hz);
+    // down within 60 frames of a step up: that probe failed, so the next one waits twice as long
+    if (DG.trial) ((DG.trial = false), (DG.probe = Math.min(2 * DG.probe, 3600)));
     if (DG.li < DG.list.length - 1) dgSet(DG.li + 1, DG.hz);
     else if (DG.hz === 60) dgSet(DG.li, 30);
-    else dgWindow();
-  } else if (DG.okRun >= DG.probe && (DG.hz < 60 || DG.li > 0)) {
-    if (DG.frames - DG.upAt > 60) DG.probe = 600; // the last probe held
+    // at the lowest scale and rate nothing is left to lower; the run of frames on time is kept
+  } else if (DG.okRun >= Math.min(DG.probe, 60 * DG.hz) && (DG.hz < 60 || DG.li > 0)) {
+    // the wait is at most 60 s at the rate it is counted at (1800 frames at 30 Hz, 3600 at 60 Hz)
     DG.upAt = DG.frames;
+    DG.trial = true;
     dgSet(DG.hz < 60 ? DG.li : DG.li - 1, 60);
   }
 }
@@ -37681,6 +37684,11 @@ window.__v3 = {
   },
   build: () => ({ms: MESH.ms, chunks: MESH.chunks.length, nShapes: MESH.nShapes}),
   available: () => V3.available(),
+  // tests: n judged frames of rAF interval dt [ms], as the loop would judge them
+  judge(dt, n) {
+    for (let i = 0; i < n; i++) dgJudge(dt);
+    return {scale: DG.scale, hz: DG.hz, probe: DG.probe};
+  },
   dg: () => ({probe: DG.probe, wait: DG.wait, list: DG.list.slice(), fixed: DG.fixed}),
   key: () => V3UI.key.textContent,
   // the recorded frames' times; the shown state as the 2D map would read it; the drawn hits (x, y, colour)

@@ -37,6 +37,11 @@ const drawTool = () => tapMode === 'paint' || tapMode === 'erase';
 let toolBefore = 'wp',
   toolHintT = 0;
 function setTool(id) {
+  // in 3D only Select and Goal work (a ray to the floor); any other tool shows the 2D map (ui/v3-cam.js)
+  if (id !== 'wp' && id !== 'select' && cv.hidden) {
+    v3View('2d', null, true);
+    toast(`${TOOLS.find(t => t[0] === id)[1]} works on the 2D map`);
+  }
   if (id !== 'kidnap') toolBefore = id;
   tapMode = id;
   if ($('#maptools')) $('#maptools').classList.remove('open');

@@ -810,12 +810,7 @@ const V3UI = {keySig: '', statsOn: false};
       return mw.appendChild(e);
     };
   V3UI.cap = el('p', 'v3-note', 'v3cap', '');
-  V3UI.cap.textContent = V3_NOTE;
-  // on a phone the caption goes under the view (the map's buttons sit over its bottom edge), full width
-  const phone = matchMedia('(max-width: 760px)'),
-    place = () => (phone.matches ? mw.after(V3UI.cap) : mw.appendChild(V3UI.cap));
-  phone.addEventListener('change', place);
-  place();
+  V3UI.cap.textContent = V3_NOTE; // placed with the camera's controls (ui/v3-cam.js)
   V3UI.chip = el('div', 'v3-chip', 'v3chip', '');
   V3UI.chip.setAttribute('role', 'status');
   V3UI.lost = el(

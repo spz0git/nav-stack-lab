@@ -63,6 +63,7 @@
  "ui/v3-gl.js",
  "ui/v3-mesh.js",
  "ui/v3-draw.js",
+ "ui/v3-cam.js",
  "ui/signals.js",
  "ui/plots.js",
  "ui/palette.js",

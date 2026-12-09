@@ -166,6 +166,7 @@ function zoomAt(f, sx, sy) {
   draw();
 }
 function syncViewUI() {
+  if (cv.hidden) return v3SyncUI(); // the 3D view shows: its camera's buttons (ui/v3-cam.js)
   const f = $('#mv-follow');
   if (f) f.setAttribute('aria-pressed', String(VIEW.follow));
   const t = $('#mv-fit');

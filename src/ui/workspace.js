@@ -5,7 +5,18 @@
 // dockAuto: the dock takes the height that leaves the map at the world's 3:2 aspect (no letterbox margins), within
 // limits, until the user drags the splitter; a stored layout with an untouched dock keeps that behaviour
 // level: 'basic' shows the four subsystem tabs, their main settings, one plot and three metrics; 'advanced' everything
-const WS = {insp: null, dock: 220, inspOff: false, dockOff: false, preset: 'tune', dockAuto: true, level: 'basic'};
+// view, cam: the map's 2D or 3D view and the 3D camera, as last chosen here (ui/v3-cam.js; the first open is 2D)
+const WS = {
+  insp: null,
+  dock: 220,
+  inspOff: false,
+  dockOff: false,
+  preset: 'tune',
+  dockAuto: true,
+  level: 'basic',
+  view: '2d',
+  cam: 'orbit'
+};
 const WS_KEY = 'nav-stack-lab.layout';
 try {
   const s = JSON.parse(localStorage.getItem(WS_KEY) || 'null');
@@ -14,6 +25,8 @@ try {
     if (!('dockAuto' in s)) WS.dockAuto = s.dock == null || s.dock === 220;
     if (typeof s.brief === 'boolean') briefOpen = s.brief;
     if (WS.level !== 'advanced') WS.level = 'basic';
+    if (WS.view !== '3d') WS.view = '2d';
+    if (!['orbit', 'chase', 'eye'].includes(WS.cam)) WS.cam = 'orbit';
   }
 } catch (_) {}
 function wsSave() {

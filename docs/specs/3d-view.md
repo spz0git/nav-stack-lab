@@ -1,5 +1,5 @@
 # 3D view of the robot and its world
-Status: build
+Status: qa
 Org: nav-3d-view
 
 ## Purpose

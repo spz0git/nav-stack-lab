@@ -461,6 +461,71 @@ async def controls3d(b,watch):
     s=await pg.evaluate('window.__v3.state().mode'); t=await pg.evaluate(TOAST)
     check(s=='2d' and t=='The 3D view could not restart. The 2D map shows the same run.' and 'try 1 of 3' in msgs[0],f's10 r3: after 3 failed restores the page shows 2D and toasts "{t}" (messages {msgs[:2]})')
     await ctx.close()
+# the 3D key's words for each kind of mark (spec 3d-view, explainer s6 r2)
+KEY3D={'obstacles':'Obstacle: solid from the floor up','robot':'Robot: where it really is','est':'Outline: where it thinks it is',
+  'people':'Person','lidar':'Lidar: the one slice it sees','hits':'Hits, placed where it thinks it is; off the wall = pose error',
+  'sonar':'Sonar ring','radar':'Radar: field of view and detections with their radial velocity','goals':'Goal, numbered','plan':'Path',
+  'beacons':'Beacon','trails':'Trails: solid = truth, dashed = estimate','tracks':'Agents: tracks (grey dotted while tentative)',
+  'predictions':'Predictions: where each track will be in 1 s, 2 s, …'}
+KEY=r'''() => { const k=document.querySelector('#legend3d');
+  return {on:[...k.querySelectorAll('span[data-k]:not(.lg3-2d)')].map(s=>[s.dataset.k,s.textContent]),
+    only:[...k.querySelectorAll('span.lg3-2d')].map(s=>[s.dataset.k,s.textContent]),
+    drawn:Object.entries(window.__v3.V3.layers).filter(([,v])=>v).map(([k])=>k)}; }'''
+async def lessons3d(b,watch):
+    area('3D in lessons')
+    ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme='light'); pg=await ctx.new_page(); watch(pg)
+    await fresh(pg,'#l=L1&seed=7'); await settle(pg)
+    # explainer s6 r1, r2: every kind of mark drawn has its key entry, in the spec's words: L5 with the tracker, the
+    # sonar ring, the radar and the EKF, every layer 3D draws on, run until a track is confirmed (rings and predictions)
+    await pg.evaluate("window.__v3.set('3d','orbit')"); await settle(pg)
+    await pg.evaluate("async()=>{const N=window.__nav; await N.tryGo({sim:true,level:4,set:{agents:'lidar',sonar:true,radar:true,loc:'ekf'},hold:true}); for(const k of Object.keys(N.LAYERS)) N.LAYERS[k]=['lidar','sonar','radar','trail','agents'].includes(k);}")
+    await pg.evaluate(START,20)
+    await pg.evaluate("async()=>{const N=window.__nav,S=N.S; while(S.t<120&&!(S.agents&&S.agents.tracks.some(t=>t.conf))) await N.advance(2);}")
+    await pg.click('#mv-key'); await settle(pg); await frames(pg,6)
+    k=await pg.evaluate(KEY)
+    wrong=[(a,t) for a,t in k['on'] if KEY3D.get(a)!=t]
+    check(len(k['drawn'])>=13 and sorted(a for a,_ in k['on'])==sorted(k['drawn']) and not wrong,
+          f"s6 r1, r2: the key names each of the {len(k['drawn'])} kinds of mark drawn, in the spec's words ({sorted(k['drawn'])}; wrong: {wrong})")
+    # explainer s6 r3: a layer that is on and has something to show, but is not drawn in 3D, is keyed "<name>: in 2D only"
+    await pg.evaluate("window.__nav.LAYERS.belief=true; window.__nav.LAYERS.ghost=false"); await frames(pg,6)
+    k=await pg.evaluate(KEY)
+    check(['belief','Belief: in 2D only'] in k['only'] and not any(a in KEY3D for a,_ in k['only']),f"s6 r3: Belief on (the EKF's ellipse) is keyed {k['only']}")
+    await pg.evaluate("window.__nav.LAYERS.belief=false"); await frames(pg,6)
+    k=await pg.evaluate(KEY)
+    check(not any(a=='belief' for a,_ in k['only']),f"s6 r3: with Belief off it leaves the key ({k['only']})")
+    await pg.click('#mv-key')
+    # s13 r3: opening a lesson keeps the user's view and camera; All lessons gives them back. The new lesson's first Try
+    # opens 3D with Chase; the remembered choice (nav-stack-lab.layout) is the user's, untouched by the lesson.
+    LS="(()=>{try{const w=JSON.parse(localStorage.getItem('nav-stack-lab.layout')||'{}');return [w.view||null,w.cam||null]}catch(e){return null}})()"
+    for mode,cam in (('3d','eye'),('2d','orbit')):
+        await pg.evaluate(f"window.__v3.set('{mode}','{cam}')"); await settle(pg)
+        ws0=await pg.evaluate(LS)
+        await pg.click('#tab-learn'); await pg.wait_for_timeout(150)
+        await pg.click('details.lesson[data-l="intro:10"] > summary'); await settle(pg)
+        s1=await pg.evaluate('window.__v3.state()')
+        await pg.click('#learn-back'); await settle(pg)
+        s2=await pg.evaluate('window.__v3.state()'); ws2=await pg.evaluate(LS)
+        check(s1['mode']=='3d' and s1['cam']=='chase' and s2['mode']==mode and s2['cam']==cam and ws2==ws0,
+              f"s13 r3: from {mode}/{cam}, the lesson opens {s1['mode']}/{s1['cam']}; All lessons gives back {s2['mode']}/{s2['cam']}; the remembered choice stays {ws2}")
+        await pg.click('#mode-sim'); await pg.wait_for_timeout(100)
+    # s13 r1, r2 through the page's own Try buttons: the new lesson's Tries open 3D with their cameras; a Try without a view
+    # keeps 3D unless it turns on a layer 3D does not draw (Foundations' A fix from outside: Belief)
+    await pg.evaluate("window.__v3.set('2d','orbit')"); await pg.click('#tab-learn'); await pg.wait_for_timeout(150)
+    await pg.click('details.lesson[data-l="intro:10"] > summary'); await settle(pg)
+    seen=[]
+    for j in range(3):
+        await pg.click(f'button[data-try="intro:10:{j}"]'); await settle(pg)
+        s=await pg.evaluate('window.__v3.state()'); seen.append((s['mode'],s['cam'])); await pg.keyboard.press('Space')
+    check(seen==[('3d','chase'),('3d','orbit'),('3d','orbit')],f"s13 r1: the lesson's Tries open {seen}")
+    await pg.evaluate("window.__an.openLesson('intro:2')"); await settle(pg)
+    s=await pg.evaluate('window.__v3.state()')
+    check(s['mode']=='2d',f"s13 r2: a lesson whose Try turns Belief on (2D only) brings back the 2D map ({s['mode']})")
+    await pg.evaluate("window.__an.openLesson('intro:9')"); await settle(pg)
+    await pg.evaluate("window.__v3.set('3d','eye')"); await settle(pg)
+    await pg.click('button[data-try="intro:9:0"]'); await settle(pg)
+    s=await pg.evaluate('window.__v3.state()'); await pg.keyboard.press('Space')
+    check(s['mode']=='3d' and s['cam']=='eye',f"s13 r2: a Try without a view and with only 3D layers keeps 3D and the camera ({s['mode']}/{s['cam']})")
+    await ctx.close()
 async def main():
     t_start=time.time()
     async with async_playwright() as p:
@@ -951,6 +1016,7 @@ async def main():
                 off,on3=out
                 check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'],f's4 r1: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times ({len(off["state"]):,} bytes compared)')
             await controls3d(b,watch)
+            await lessons3d(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

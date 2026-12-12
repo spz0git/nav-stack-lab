@@ -9,18 +9,20 @@ Make the page lighter on first contact and make predicting before pressing, and 
 For a first-time visitor (an engineering undergraduate or a curious engineer, on desktop or phone) who found the page "very dense": the first screen shows the map, Run and one line of help, and the lessons ask them to commit to a prediction before each experiment and to name the cause after it, so they leave able to say why, not only that a run worked. Experts keep everything through Advanced, unchanged.
 
 ## Spec
-- s1 [learning] In every lesson, a Try that has a Predict must show its button as "Predict first", dimmed, until a pick is made; pressed before a pick, it still runs the experiment. — verified by: test
+- s1 [learning] In every lesson, a Try that has a Predict must show its button below the Predict's answers, reading "Run experiment <n>", dimmed until a pick; pressed before a pick, it still runs (amended, C20). — verified by: test
 - s2 [learning] After a pick the button must show its own label at full strength, also after a reload (the pick is remembered); the lesson's Reset must bring the nudge back. — verified by: test
 - s3 [learning, autonomy] Every one of the 23 Tries in the Foundations lessons (docs/lessons/intro/, 11 lessons) must have a "why" question after its run: three causes, exactly one right. — verified by: test
 - s4 [autonomy] Each why question's right cause must be visible without a script in that Try's plots, status strip, map or log, and must hold at seeds 7, 2, 3, 4 and 5. — verified by: test
 - s5 [learning] The why question must appear only after its Try button has been pressed (this visit, or recorded as tried); a pick must mark right or wrong with a one-sentence reason, be remembered, and be cleared by the lesson's Reset. — verified by: test
-- s6 [ux] The first-run hint must be one line of at most 15 words, naming Run, goals on the map and Learn. — verified by: test
+- s6 [ux] The first-run hint must be a "Start lesson 1" button plus one line of at most 15 words saying the full simulator stays open to play with (amended, C21, C23). — verified by: test
 - s7 [ux] Start here must show at most three sentences and one button, "Start with lesson 1" (lesson 1 of the first pass) before any progress, else the next lesson as today; the rest stays, folded. — verified by: test
 - s8 [ux] In Basic at 760 px wide or less, the four health lights must be hidden unless a lesson is open; in Advanced and wider they show as today. — verified by: test
 - s9 [ux] In Basic, Kidnap, Beacon, Paint, Erase and Clear must sit in one "Edit map" menu, Goal and Select stay as buttons; in Advanced the toolbar is as today. — verified by: test
 - s10 [ux] In Basic, Localize must offer only Ground truth, Dead reckoning, EKF and Particle filter, plus whichever other estimator is selected, shown pressed; Advanced shows all seven as today. — verified by: test
 - s11 [ux, learning] Every lesson Try must still run with its cfg applied from Basic, with no error; a link that sets an item Basic now hides must open Advanced with its toast, as links do today. — verified by: test
 - s12 [ux] Every new or changed control must work by keyboard with a visible focus, have a label, and fit at 375, 760 and 1440 px in light and dark. — verified by: test
+- s13 [ux] In Basic with no lesson open, the speed menu, "Pause on contact", the recording scrubber and the event log must be hidden; Advanced and an open lesson show them (C22). — verified by: test
+- s14 [ux] Basic must show, on the first screen at 375 and 1440 px, a visible way into the full simulator (Advanced) whose words say it is the full simulator (C23). — verified by: test
 
 ## Requirements by area
 ### Learning

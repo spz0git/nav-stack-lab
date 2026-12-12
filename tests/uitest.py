@@ -684,6 +684,80 @@ TRYB="""() => { const k=document.querySelector('#try-back'), cs=k&&getComputedSt
 VISBTN="""(sel) => { const b=[...document.querySelectorAll(sel)].find(e=>e.offsetParent), r=b.getBoundingClientRect(), tr=document.querySelector('#transport'),
   top=tr&&getComputedStyle(tr).position==='sticky'?tr.getBoundingClientRect().height:0, bb=document.querySelector('.bottombar'), bot=bb&&getComputedStyle(bb).display!=='none'?bb.offsetHeight:0;
   return r.top>=top-1 && r.bottom<=innerHeight-bot+1; }"""
+# ---- ux think-first s16 (C30, C31): the robot drawn as a vehicle. robotShape is drawn alone onto the map's context at a
+# known scale (px per m) on the map's own background, its pixels read at once (before the loop redraws), at the origin.
+# A pixel is the robot's if it differs from the background by more than 24 (sum over R, G, B).
+ROBOT_LOOK=r"""(o) => { const N=window.__nav, g=N.mapCtx, cv=document.querySelector('#map'), cs=getComputedStyle(document.documentElement),
+  tok=n=>cs.getPropertyValue('--'+n).trim(), hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), bg=hex(tok('map-bg')), acc=hex(tok('accent')),
+  W=cv.width, H=cv.height, k=o.k, px=n=>n/k, th=o.th, c=Math.cos(th), s=Math.sin(th), RR=0.3, CARW=0.5, a=-0.15, wb=N.P.wheelbase, b=wb+0.15, lc=b-a, h=CARW/2;
+  const sub=(p,q)=>Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2]);
+  N.S.robot.d=o.d||0;
+  g.save(); g.setTransform(1,0,0,1,0,0); g.fillStyle=tok('map-bg'); g.fillRect(0,0,W,H); g.setTransform(k,0,0,-k,W/2,H/2);
+  N.robotShape(0,0,th,o.truth,px); g.restore();
+  const d=g.getImageData(0,0,W,H).data, at=(i,j)=>[d[4*(j*W+i)],d[4*(j*W+i)+1],d[4*(j*W+i)+2]];
+  // the pixel at the world point (u ahead, v left) of the pose
+  const ap=(u,v)=>{ const x=u*c-v*s, y=u*s+v*c; return at(Math.round(W/2+x*k), Math.round(H/2-y*k)); };
+  let i0=1e9,i1=-1,j0=1e9,j1=-1,over=0,rmax=0,umax=-9,umin=9,vmax=0,n=0;
+  for (let j=0;j<H;j++) for (let i=0;i<W;i++) { if (sub(at(i,j),bg)<=24) continue;
+    n++; i0=Math.min(i0,i); i1=Math.max(i1,i); j0=Math.min(j0,j); j1=Math.max(j1,j);
+    const x=(i-W/2)/k, y=(H/2-j)/k, u=x*c+y*s, v=-x*s+y*c, r=Math.hypot(x,y); rmax=Math.max(rmax,r);
+    umax=Math.max(umax,u); umin=Math.min(umin,u); vmax=Math.max(vmax,Math.abs(v));
+    over=Math.max(over, o.car ? Math.hypot(Math.max(0,a-u,u-b), Math.max(0,Math.abs(v)-h)) : r-RR); }
+  // the jumps in colour along a chord inside the body: across it, 0.4 to 0.85 R out on each side, behind the centre (diff: where the
+  // wheels are) or along it, off the axis (car)
+  let jumps=0, prev=null;
+  const L=o.car?[a+0.05*lc,b-0.02*lc]:[-0.9*RR,0.9*RR];
+  for (let t=L[0]; t<=L[1]; t+=1/k) { if (!o.car && (Math.abs(t)<0.4*RR || Math.abs(t)>0.85*RR)) { prev=null; continue; }
+    const q=o.car?ap(t,0.1):ap(-0.2*RR,t); if (prev && sub(q,prev)>25) jumps++; prev=q; }
+  const lum=q=>{ const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(q[0])+0.7152*f(q[1])+0.0722*f(q[2]); };
+  const body=o.car?ap(a+0.4*lc,0.1):ap(-0.45*RR,0), l1=lum(body), l2=lum(bg);
+  let accent=0; for (let j=0;j<H;j++) for (let i=0;i<W;i++) if (sub(at(i,j),acc)<60) accent++;
+  return {w:i1-i0+1, h:j1-j0+1, n, over:+over.toFixed(4), rmax:+rmax.toFixed(4), umax:+umax.toFixed(3), umin:+umin.toFixed(3), vmax:+vmax.toFixed(3), jumps,
+    contrast:+((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(2), centre:sub(o.car?ap(0.3,0.12):ap(0,0.3*RR),bg), accent,
+    steer:N.S.robot.d}; }"""
+ROBOT_COST=r"""() => { const N=window.__nav, g=N.mapCtx, k=40, px=n=>n/k, S=N.S;
+  g.save(); g.setTransform(k,0,0,-k,300,300);
+  for (let i=0;i<2000;i++) { N.robotShape(S.est.x,S.est.y,S.est.th,false,px); N.robotShape(S.robot.x,S.robot.y,S.robot.th,true,px); }
+  const t0=performance.now(), M=5000;
+  for (let i=0;i<M;i++) { N.robotShape(S.est.x,S.est.y,S.est.th,false,px); N.robotShape(S.robot.x,S.robot.y,S.robot.th,true,px); }
+  const ms=(performance.now()-t0)/M; g.restore(); return ms; }"""
+async def robotlook(b,watch):
+    area('Robot look')
+    src=open(os.path.join(ROOT,'src','ui','map.js')).read()
+    body=src[src.index('function carShape('):src.index('function ellipse(')]
+    check(not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[\d'\"`]",body),'s16 r5: the robot is drawn with the map\'s tokens only: no hard-coded colour in carShape or robotShape')
+    for scheme in ('light','dark'):
+        ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme=scheme); pg=await ctx.new_page(); watch(pg)
+        await pg.goto(page_url()); await pg.wait_for_timeout(700)
+        await pg.evaluate("window.__nav.setLevel('advanced')")
+        for car,lv,nm in ((False,0,'differential drive'),(True,6,'car')):
+            await pg.evaluate(f"window.__nav.loadLevel({lv})"); await pg.wait_for_timeout(200)
+            await pg.evaluate("window.__nav.P.lidar=true")
+            isc=await pg.evaluate("window.__nav.P.model==='car'")
+            check(isc==car,f'level {lv} is a {nm} level ({scheme})')
+            R=lambda **kw: pg.evaluate(ROBOT_LOOK,{'car':car,'th':0.7,'truth':True,**kw})
+            big=await R(k=200)
+            tol=0.03+2/200
+            check(big['n']>200 and big['over']<=tol,f's16 r1 ({scheme}, {nm}): nothing drawn sticks out of the footprint by more than 0.03 m (most: {big["over"]} m, limit {tol:.3f}; {big["w"]}×{big["h"]} px)')
+            if car:
+                check(big['umax']>=0.73 and big['umin']<=-0.13 and big['vmax']>=0.23,f's16 r1 ({scheme}, car): the body still reaches the footprint\'s ends and sides (u {big["umin"]}…{big["umax"]}, |v| {big["vmax"]})')
+                st=await R(k=200,d=0.55)
+                check(st['over']<=tol,f's16 r1 ({scheme}, car): with the front wheels at {st["steer"]:.2f} rad nothing sticks out by more than 0.03 m (most {st["over"]} m)')
+            else:
+                check(big['rmax']>=0.29,f's16 r1 ({scheme}, differential drive): the base reaches the circle of radius RR (r {big["rmax"]})')
+            check(big['jumps']>=(6 if car else 4),f's16 r2 ({scheme}, {nm}): at {200*(0.9 if car else 0.6):.0f} px the detail is drawn ({big["jumps"]} colour changes along the chord)')
+            sm=await R(k=26.7 if not car else 17.8)        # 16 px across: the simple glyph
+            lg=await R(k=40 if not car else 26.7)          # 24 px across: the full robot
+            check(sm['jumps']==0 and lg['jumps']>=(2 if car else 2),f's16 r3 ({scheme}, {nm}): 16 px across is the simple glyph ({sm["jumps"]} changes), 24 px the full robot ({lg["jumps"]})')
+            tiny=await R(k=10 if car else 16.7,th=0)
+            check(tiny['w']>=13,f's16 r3 ({scheme}, {nm}): a robot that would be 10 px across is still drawn 14 px ({tiny["w"]} px wide)')
+            check(big['contrast']>=3,f's16 r5 ({scheme}, {nm}): the body against the map has contrast {big["contrast"]}:1 (3:1 or more)')
+            est=await R(k=200,truth=False)
+            check(est['centre']<=24 and est['n']>100 and est['accent']>=50,f's16 r4 ({scheme}, {nm}): the estimate is an outline, no fill (centre differs from the map by {est["centre"]}; {est["n"]} px drawn; {est["accent"]} px in the accent colour)')
+        ms=await pg.evaluate(ROBOT_COST)
+        check(ms<=0.3,f's16 r6 ({scheme}): the estimate and the true robot draw in {ms:.3f} ms a frame (at most 0.3 ms more than before; before it was about 0.02)')
+        await ctx.close()
+
 async def tryjump(b,watch):
     area('Try jump')
     async def new(w,h,scheme='light',hash='#lesson=intro:2',rm=False):
@@ -1275,6 +1349,7 @@ async def main():
             await controls3d(b,watch)
             await lessons3d(b,watch)
             await tryjump(b,watch)
+            await robotlook(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

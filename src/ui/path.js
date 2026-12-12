@@ -147,13 +147,18 @@ function startHereHTML() {
     return `<li class="${st}"><a class="lsref" href="#lesson=${g}:${+i + 1}" data-sys="${g}">${it.L.t}</a> <span class="note">${why} · ${lessonMinutes(it.L)} min</span>${st === 'done' ? ' <span class="ldone" title="done">✓</span>' : ''}</li>`;
   }).join('');
   const mins = firstPassMinutes();
-  return `<details class="starthere" id="starthere" ${LEARN.start ? 'open' : ''}><summary><h3>Start here</h3></summary><div class="sh-body">
-<p><b>Who this is for.</b> Anyone who wants to see localization, perception, planning and control work together on one robot, change one thing, and watch what happens. The first group, Foundations, is written for an engineering undergraduate. You know vectors, derivatives and what a probability distribution is. Nothing else is assumed.</p>
+  const first = `<p><b>Who this is for.</b> Anyone who wants to see localization, perception, planning and control work together on one robot, change one thing, and watch what happens. The first group, Foundations, is written for an engineering undergraduate. You know vectors, derivatives and what a probability distribution is. Nothing else is assumed.</p>
 <p><b>How the pieces fit.</b> A <b>lesson</b> is a short read with experiments: each button sets the lab up and runs it, and the numbers in the text were measured in this simulator. A <b>chapter</b> (the companion notes at the end of this list) derives the formulas a lesson uses; the <i>Derivation</i> links go there and Back returns. The <b>levels</b> L1 to L7 are the floors the robot drives on; each has quick one-click experiments in its own panel under Simulate. The <b>Symbols</b> tab under Reference lists every symbol with its meaning; dotted terms in a lesson show their definition on hover or tap.</p>
 <p><b>A first pass, about ${mins} minutes with the experiments.</b> ${NUM_WORDS[LEARN_PATH.length] || LEARN_PATH.length} lessons that visit every part of the stack once, one idea each. The math behind each one is folded away under <i>Show the math</i>; open it when you want the derivation.</p>
 <ol class="path">${steps}</ol>
+<p><b>After the first pass.</b> The groups below Foundations are written at graduate level: they use linear algebra, probability and differential equations, and the control group also assumes transfer functions and Bode plots (chapter 6 builds them). Lessons marked <i>advanced</i> assume the ones before them in their group. The chapters at the end of the list derive every formula the lessons use; the <i>Derivation</i> links in the lessons go there.</p>`;
+  // Basic's first look: three sentences and one button; everything else is folded under "More about Start here"
+  return `<details class="starthere" id="starthere" ${LEARN.start ? 'open' : ''}><summary><h3>Start here</h3></summary><div class="sh-body">
+<p>Lessons are short reads with experiments you run on the robot.</p>
+<p>Each takes a few minutes; together they visit every part of the stack once.</p>
+<p>Press the button to begin.</p>
 <button class="btn primary" type="button" id="path-start">${pathNextLabel()}</button>
-<p><b>After the first pass.</b> The groups below Foundations are written at graduate level: they use linear algebra, probability and differential equations, and the control group also assumes transfer functions and Bode plots (chapter 6 builds them). Lessons marked <i>advanced</i> assume the ones before them in their group. The chapters at the end of the list derive every formula the lessons use; the <i>Derivation</i> links in the lessons go there.</p></div></details>`;
+<details class="sh-more" id="sh-more"><summary>More about Start here</summary><div class="sh-more-body">${first}</div></details></div></details>`;
 }
 // the first lesson of the pass not yet done
 const pathNext = () => {

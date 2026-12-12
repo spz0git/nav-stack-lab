@@ -92,6 +92,26 @@ async def view3d_ok(b, bad):
             bad += [f'{where}: {e}' for e in errs]
             await ctx.close()
     print('3D view checked at 375, 760 and 1440 px')
+# think-first s6, s8: the hint fits two lines at 375 px and one at 1440 px; in Basic with no lesson open the four health lights
+# are hidden at 760 px and below and shown above; Advanced and an open lesson show them at every width
+async def health_ok(b, bad):
+    for w, h in ((375, 812), (760, 900), (1440, 900)):
+        pg = await b.new_page(viewport={'width': w, 'height': h}); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(page_url()); await pg.wait_for_timeout(600)
+        vis = "(() => { const e = document.querySelector('#health'); return getComputedStyle(e).display !== 'none' })()"
+        lines = await pg.evaluate("(() => { const h = document.querySelector('#firstrun'), s = h.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size })()")
+        if lines > (2 if w == 375 else 1 if w == 1440 else 2): bad.append(f'{w}px: the first-run hint takes {lines} lines')
+        want_basic = w > 760
+        if await pg.evaluate(vis) != want_basic: bad.append(f'{w}px Basic, no lesson: health lights shown={not want_basic}, expected {want_basic}')
+        await pg.evaluate("document.querySelector('.layout').classList.add('lesson-open')")
+        if not await pg.evaluate(vis): bad.append(f'{w}px Basic with a lesson open: health lights hidden')
+        await pg.evaluate("document.querySelector('.layout').classList.remove('lesson-open')")
+        await pg.evaluate("document.querySelector('#tg-adv').click()"); await pg.wait_for_timeout(200)
+        if not await pg.evaluate(vis): bad.append(f'{w}px Advanced: health lights hidden')
+        bad += [f'{w}px: {e}' for e in errs]
+        await pg.close()
+    print('health lights checked at 375, 760 and 1440 px')
 async def main():
     async with async_playwright() as p:
         b = await launch(p, args=['--enable-unsafe-swiftshader'])  # WebGL for the 3D view's check (SwiftShader in headless Chromium)
@@ -124,6 +144,7 @@ async def main():
             print(name, 'checked')
             await pg.close()
         await view3d_ok(b, bad)
+        await health_ok(b, bad)
         print('ERRORS', bad); await b.close()
         return bad
 sys.exit(1 if asyncio.run(main()) else 0)

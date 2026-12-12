@@ -857,11 +857,19 @@ async def main():
             # ---- layout: the tool-tab row keeps its height, the header's tools exist at mid widths, the log announces
             area('Layout')
             await fresh(pg,'#l=L5')
-            fr=await pg.evaluate("[document.querySelector('#firstrun').textContent, (document.querySelector('#firstrun-min')||{}).textContent]")
+            # think-first s6, s7: the hint is one line of at most 15 words, "Got it" stays; Start here shows three sentences, one button, one fold
+            fr=await pg.evaluate("(()=>{const h=document.querySelector('#firstrun'),sp=h.querySelector('span');return [sp.textContent.trim(),!!document.querySelector('#firstrun-n, #firstrun-min'),h.querySelectorAll('button').length,document.querySelector('#firstrun-x').textContent]})()")
+            check(fr[0]=='Press Run, tap the map to set goals, and open Learn to start.' and len(fr[0].split())<=15 and not fr[1] and fr[2]==1 and fr[3]=='Got it',f'the first-run hint is the one line with Got it: {fr}')
             await pg.click('#tab-learn'); await pg.wait_for_timeout(300)
-            sh=await pg.evaluate("(/about (\\d+) minutes/.exec(document.querySelector('#starthere').textContent)||[])[1]")
+            await pg.evaluate("document.querySelector('#starthere').open=true")
+            sh=await pg.evaluate("""(()=>{const d=document.querySelector('#starthere'),b=d.querySelector('.sh-body'),k=[...b.children].map(e=>e.tagName+(e.id?'#'+e.id:'')+(e.className?'.'+e.className:''));
+              return {k, p:[...b.querySelectorAll(':scope > p')].map(p=>p.textContent), btn:document.querySelector('#path-start').textContent,
+                more:d.querySelector('details.sh-more > summary').textContent, folded:!d.querySelector('details.sh-more').open,
+                inFold:!!d.querySelector('.sh-more ol.path') && /minutes/.test(d.querySelector('.sh-more').textContent) && /Who this is for/.test(d.querySelector('.sh-more').textContent)}})()""")
+            check(sh['p']==['Lessons are short reads with experiments you run on the robot.','Each takes a few minutes; together they visit every part of the stack once.','Press the button to begin.'] and sh['btn']=='Start with lesson 1' and sh['more']=='More about Start here' and sh['folded'] and sh['inFold'] and sh['k'][-2].startswith('BUTTON#path-start'),f'Start here: three sentences, the button, the fold: {sh}')
+            await pg.click('#path-start'); await pg.wait_for_timeout(300)
+            check(await pg.evaluate("document.querySelector('.layout').classList.contains('lesson-open')"),'Start with lesson 1 opens a lesson')
             await pg.click('#mode-sim'); await pg.wait_for_timeout(200)
-            check('L7' in fr[0] and 'six' not in fr[0] and fr[1]==sh,f'the first-run hint names L7 and Start here\'s {sh} minutes ({fr[1]})')
             PANE="Math.round(document.querySelector('#pane').getBoundingClientRect().top)"
             for (w,h) in [(1440,900),(1024,768)]:
                 await pg.set_viewport_size({'width':w,'height':h}); await pg.wait_for_timeout(250)

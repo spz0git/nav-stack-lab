@@ -16,7 +16,7 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 - s5 [learning] The why question must appear only after its Try button has been pressed (this visit, or recorded as tried); a pick must mark right or wrong with a one-sentence reason, be remembered, and be cleared by the lesson's Reset. — verified by: test
 - s6 [ux] The first-run hint must be one line of at most 15 words, naming Run, goals on the map and Learn. — verified by: test
 - s7 [ux] Start here must show at most three sentences and one button, "Start with lesson 1" (lesson 1 of the first pass) before any progress, else the next lesson as today; the rest stays, folded. — verified by: test
-- s8 [ux] In Basic below 760 px wide, the four health lights must be hidden unless a lesson is open; in Advanced and above 760 px they show as today. — verified by: test
+- s8 [ux] In Basic at 760 px wide or less, the four health lights must be hidden unless a lesson is open; in Advanced and wider they show as today. — verified by: test
 - s9 [ux] In Basic, Kidnap, Beacon, Paint, Erase and Clear must sit in one "Edit map" menu, Goal and Select stay as buttons; in Advanced the toolbar is as today. — verified by: test
 - s10 [ux] In Basic, Localize must offer only Ground truth, Dead reckoning, EKF and Particle filter, plus whichever other estimator is selected, shown pressed; Advanced shows all seven as today. — verified by: test
 - s11 [ux, learning] Every lesson Try must still run with its cfg applied from Basic, with no error; a link that sets an item Basic now hides must open Advanced with its toast, as links do today. — verified by: test

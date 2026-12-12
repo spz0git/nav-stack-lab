@@ -159,6 +159,10 @@ window.__nav = {
   get running() {
     return running;
   },
+  robotShape, // the robot's drawing onto the map's context (tests/uitest.py: its footprint and its sizes)
+  get mapCtx() {
+    return ctx;
+  },
   safSearch,
   expCSV,
   configURL,

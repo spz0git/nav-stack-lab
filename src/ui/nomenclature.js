@@ -190,7 +190,7 @@ const NOMEN = [
     rows: [
       [
         '<i class="swatch" style="background:var(--ink)"></i>',
-        'True pose (ground truth); the car is drawn with its wheels at the actual steering angle',
+        'True pose (ground truth): a round base with wheels and a lit front; the car has its front wheels at the actual steering angle',
         ''
       ],
       ['<i class="swatch ring" style="border-color:var(--accent)"></i>', 'Estimated pose, dashed outline with a heading line', ''],

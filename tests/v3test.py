@@ -211,6 +211,46 @@ async def loss(b):
     st=await pg.evaluate("({m:window.__v3.state().mode, map:!document.querySelector('#map').hidden, ui:document.querySelector('#v3-lost').hidden})")
     check(st['m']=='2d' and st['map'] and st['ui'],f'Back to 2D shows the 2D map: {st}')
     await ctx.close()
+# ---- ux think-first s17 (C30, C31): the robot in 3D. The instances it adds (the base, deck, two wheels and a bumper; or
+# the body, cabin, four wheels and a lit strip; the lidar puck when the lidar is on), counted from the snapshot, and the
+# colours of its parts seen from above: the lit front marker against the body, the wheels against the floor.
+ROBOT3D=r"""async ([lv, lidar, d]) => { const V=window.__v3, A=V.V3, N=window.__nav;
+  N.loadLevel(lv); const S=N.S; N.P.lidar=lidar; S.robot.d=d; V.set('3d'); V.fix(1,60);
+  await new Promise(r=>setTimeout(r,300));
+  const car=N.P.model==='car', r=S.robot, wb=N.P.wheelbase, w=0.25, RR=0.3, m=new Float32Array(16);
+  const look=(ex,ey,ez,tx,ty,tz)=>{ let fx=tx-ex,fy=ty-ey,fz=tz-ez; const fl=Math.hypot(fx,fy,fz); fx/=fl;fy/=fl;fz/=fl;
+    let sx=fy, sy=-fx, sz=0; const L=Math.hypot(sx,sy); sx/=L; sy/=L; const ux=sy*fz-sz*fy, uy=sz*fx-sx*fz, uz=sx*fy-sy*fx;
+    m.set([sx,ux,-fx,0, sy,uy,-fy,0, sz,uz,-fz,0, -(sx*ex+sy*ey+sz*ez), -(ux*ex+uy*ey+uz*ez), fx*ex+fy*ey+fz*ez, 1]); return m; };
+  // from 1.6 m up, 0.2 m behind the robot (seen from the side the robot faces away from), so that its top is nearly flat to the view
+  const c=Math.cos(r.th), s=Math.sin(r.th);
+  A.setView(look(r.x-0.25*c, r.y-0.25*s, 1.6, r.x+0.1*c, r.y+0.1*s, 0.1), Math.PI/4, 0.05, 60);
+  V.draw(); const snap=V.snapshot();
+  const at=(u,v,z)=>{ const q=V.project(r.x+u*c-v*s, r.y+u*s+v*c, z); return q && V.pixel(q[0],q[1]).slice(0,3); };
+  const lvOk=snap.inst, carPeds=snap.peds.filter(p=>p.car).length, parts=lvOk.box+lvOk.cyl-S.beacons.length-carPeds;
+  const out={car, parts, inst:lvOk, th:r.th, wb};
+  if (car) { out.strip=at(wb+0.15-0.02,0,0.17); out.hood=at(wb+0.15-0.12,0,0.15); out.cabin=at(0.15,0,0.30); out.wheel=at(0,w+0.012,0.14); out.floor=at(0,w+0.12,0);
+    out.wheelT=at(wb+0.09,w+0.012,0.14); }
+  else { out.bumper=at(RR-0.02,0,0.10); out.base=at(-0.27,0,0.12); out.wheel=at(0,RR-0.0,0.14); out.floor=at(0,RR+0.12,0); }
+  return out; }"""
+async def robot3d(b):
+    print('--- s17: the robot in 3D (a mobile base with wheels, a car with a cabin)',flush=True)
+    dist=lambda p,q: sum(abs(x-y) for x,y in zip(p,q))
+    for scheme in ('light','dark'):
+        ctx=await b.new_context(viewport={'width':1000,'height':700},color_scheme=scheme); pg=await ctx.new_page(); await watch(pg)
+        await pg.goto(page_url()); await pg.wait_for_timeout(500)
+        for lv,car in ((0,False),(6,True)):
+            r=await pg.evaluate(ROBOT3D,[lv,True,0]); r0=await pg.evaluate(ROBOT3D,[lv,False,0]); rt=await pg.evaluate(ROBOT3D,[lv,True,0.5]) if car else None
+            exp=8 if car else 6
+            NUM[f'robot instances {"car" if car else "diff"}']=r['parts']
+            check(r['car']==car and r['parts']==exp and r0['parts']==exp-1,f's17 r3 ({scheme}, {"car" if car else "differential drive"}): the robot is {r["parts"]} instances with the lidar, {r0["parts"]} without (expected {exp} and {exp-1}); all instances {r["inst"]}')
+            if car:
+                check(dist(r['strip'],r['hood'])>60 and dist(r['cabin'],r['hood'])>20,f's17 r1 ({scheme}, car): the lit strip {r["strip"]} differs from the hood {r["hood"]} and the cabin {r["cabin"]} from the hood')
+                check(dist(r['wheel'],r['floor'])>30,f's17 r1 ({scheme}, car): a wheel {r["wheel"]} shows against the floor {r["floor"]}')
+                check(dist(r['wheelT'],rt['wheelT'])>30,f's17 r1 ({scheme}, car): the front wheel turns with the steering angle ({r["wheelT"]} straight, {rt["wheelT"]} at 0.5 rad)')
+            else:
+                check(dist(r['bumper'],r['base'])>60,f's17 r1 ({scheme}, differential drive): the lit bumper {r["bumper"]} differs from the base {r["base"]}')
+                check(dist(r['wheel'],r['floor'])>30,f's17 r1 ({scheme}, differential drive): a wheel {r["wheel"]} shows against the floor {r["floor"]}')
+        await ctx.close()
 # the drawn pixel at the robot's top centre, and the background colour
 ROBOT_PX=r'''() => { const V=window.__v3, S=window.__nav.S, q=V.project(S.robot.x, S.robot.y, 0.3);
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), h=bg.replace('#','');
@@ -469,7 +509,7 @@ async def main():
     static_checks()
     async with async_playwright() as p:
         b=await launch(p,args=ARGS)
-        for part in (budget,degrade,degrade_frames,loss,no_webgl,sandboxed,xray,fade,mapping):
+        for part in (budget,degrade,degrade_frames,loss,no_webgl,sandboxed,xray,fade,mapping,robot3d):
             if only and part.__name__ not in only: continue
             try: await part(b)
             except Exception as e: check(False,f'{part.__name__} stopped: '+str(e).strip().split('\n')[0][:200])

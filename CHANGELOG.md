@@ -6,6 +6,9 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- The robot now looks like a robot, in 2D and 3D: a round base with two wheels, a lit bumper at the front and the lidar puck on
+  top, and the car with a windshield, four wheels (the front pair turned by the steering angle) and headlights. The shape on
+  the map is still the footprint it collides with, and small on a phone it falls back to a simple dot with a heading mark.
 - On a phone or tablet, pressing a lesson's or chapter's experiment button now scrolls up to the map so you see it run,
   and a **Back to experiment** button at the bottom takes you back to the experiment and its question.
 - The first-run hint under the map is now a **Start lesson 1** button and one line saying the full simulator stays open

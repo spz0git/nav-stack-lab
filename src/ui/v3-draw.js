@@ -228,6 +228,12 @@ function inst(kind, x, y, z0, th, sx, sy, sz, ez, col) {
   A[o + 11] = 1;
   DRAW.nI[kind] = n + 1;
 }
+// a part of the robot, u ahead and v left of its pose, turned dth from its heading
+function rpart(r, kind, u, v, dth, sx, sy, sz, z, col) {
+  const c = Math.cos(r.th),
+    s = Math.sin(r.th);
+  inst(kind, r.x + u * c - v * s, r.y + u * s + v * c, z, r.th + dth, sx, sy, sz, 0, col);
+}
 // a track's predicted disc tt s ahead into PR, as the 2D map draws it (constant velocity unless a model predicts)
 const PR = new Float64Array(3);
 function v3Pred(t, tt) {
@@ -448,7 +454,7 @@ function v3Fill() {
   if (Ly.tracks) v3Tracks(2.6, tkc('map-bg', 0.9));
   DRAW.fA = fN;
   // the robot's top (at HEIGHTS.robot): a stripe from its pose to its front, like the 2D heading line
-  const L = car ? P.wheelbase + CAR.front - 0.05 : 0.95 * RR;
+  const L = car ? 0.6 * carLen() - CAR.rear - 0.02 : 0.75 * RR;
   fseg(r.x, r.y, r.x + L * Math.cos(r.th), r.y + L * Math.sin(r.th), 0.07, tkc('map-bg', 1));
   DRAW.fB = fN;
   // the lidar: its one slice (at HEIGHTS.lidar) from the estimate to each hit, or to its reach where nothing came
@@ -481,8 +487,22 @@ function v3Fill() {
     Ly.hits = DRAW.hN > 0;
   }
   // solids: the robot (cylinder, or the car's body) with its lidar on top, people (capsules), cars, beacons (posts)
-  if (car) inst('box', rcx, rcy, 0, r.th, carLen(), CAR.width, HEIGHTS.robot, 0, TK.f.ink);
-  else inst('cyl', r.x, r.y, 0, 0, RR, RR, HEIGHTS.robot, 0, TK.f.ink);
+  if (car) {
+    // body, cabin set back (its top at HEIGHTS.robot), four wheels (the front pair turned), a lit strip at the front
+    const lc = carLen(),
+      w = CAR.width / 2;
+    inst('box', rcx, rcy, 0.02, r.th, lc, CAR.width, 0.13, 0, TK.f.ink);
+    rpart(r, 'box', 0.375 * lc - CAR.rear, 0, 0, 0.45 * lc, 0.8 * CAR.width, HEIGHTS.robot - 0.15, 0.15, TK.f.muted);
+    rpart(r, 'box', lc - CAR.rear - 0.02, 0, 0, 0.04, 0.8 * CAR.width, 0.09, 0.08, TK.f['map-bg']);
+    for (let i = 0; i < 4; i++) rpart(r, 'box', i & 1 ? P.wheelbase : 0, i & 2 ? w : -w, i & 1 ? r.d : 0, 0.2, 0.05, 0.14, 0, TK.f.muted);
+  } else {
+    // base, a narrower deck (its top at HEIGHTS.robot), two wheels at the sides, a lit bumper at the front
+    inst('cyl', r.x, r.y, 0, 0, RR, RR, 0.12, 0, TK.f.ink);
+    inst('cyl', r.x, r.y, 0.12, 0, 0.78 * RR, 0.78 * RR, HEIGHTS.robot - 0.12, 0, TK.f.ink);
+    rpart(r, 'box', RR - 0.02, 0, 0, 0.05, 0.2, 0.06, 0.04, TK.f['map-bg']);
+    rpart(r, 'box', 0, RR - 0.01, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+    rpart(r, 'box', 0, 0.01 - RR, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+  }
   if (P.lidar) inst('cyl', r.x, r.y, HEIGHTS.robot, 0, 0.08, 0.08, 1.5 * (HEIGHTS.lidar - HEIGHTS.robot), 0, TK.f.amber);
   Ly.robot = true;
   for (let i = 0; i < peds.length; i++) {
@@ -1141,7 +1161,8 @@ window.__v3 = {
       peds: p,
       nShapes: SNAP.nShapes,
       floor: [SNAP.fw, SNAP.fh],
-      nHits: SNAP.nHits
+      nHits: SNAP.nHits,
+      inst: {...DRAW.nI}
     };
   },
   project: (x, y, z) => V3.project(x, y, z),

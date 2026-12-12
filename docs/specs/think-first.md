@@ -80,10 +80,12 @@ Details for the builder:
   11 Open: nothing blocks the beams, so the track is confirmed early. 11 Pillar: the tracker coasts at walking speed through a 0.5 s gap. 11 Shelf: never seen, so no track; the ring is 2.1 m away, too late to stop (all measure_per, occl).
 
 ### UX
-**s6**
-- r1 The hint must read exactly "Press Run, tap the map to set goals, and open Learn to start." (14 words), with no other sentence and no #firstrun-n / #firstrun-min spans. — verified by: test (uitest.py)
-- r2 "Got it" must stay, reachable by keyboard, and hide the hint for good (firstRunDone). — verified by: test
-- r3 The hint must fit on at most two lines at 375 px and one line at 1440 px. — verified by: test (smoke.py)
+**s6** (amended, C21, C23; r1–r3 as first built are replaced)
+- r1 `#firstrun` must hold a button `#firstrun-start` reading "Start lesson 1", the line "The full simulator stays open: press Run and tap the map to play." and "Got it". — verified by: test (uitest.py ~861)
+- r2 "Start lesson 1" must open Learn at LEARN_PATH[0], as `#path-start` does, and hide the hint. — verified by: test
+- r3 Got it, Run or starting a lesson must hide the hint, and it must stay hidden on later visits (stored in this browser, try/catch; without storage it shows each visit). — verified by: test
+- r4 The hint must fit in at most 3 lines at 375 px and 2 at 1440 px; the button comes first in tab order and is at least 44 px tall at 375 px. — verified by: test (smoke.py health_ok)
+- r5 With a lesson open or in Advanced the hint must not show. — verified by: test
 **s7**
 - r1 Start here's open body must show these three sentences, then the button, then one `<details>` "More about Start here": "Lessons are short reads with experiments you run on the robot." "Each takes a few minutes; together they visit every part of the stack once." "Press the button to begin." — verified by: test
 - r2 Before any lesson progress the button (id path-start) must read "Start with lesson 1" and open LEARN_PATH[0]; with progress it reads and opens as pathNextLabel does today. — verified by: test
@@ -106,7 +108,19 @@ Details for the builder:
 **s12**
 - r1 Edit map and its items must have accessible names and a visible :focus-visible ring; tab order Select, Goal, Goal with heading, Edit map. — verified by: test (uitest.py)
 - r2 At 375, 760 and 1440 px, light and dark, the menu must not overflow the viewport or cover Run. — verified by: test (smoke.py)
-Details for the builder:
+**s13** (C22)
+- r1 In Basic with no lesson open, `#speed`, the "Pause on contact" control, `#scrub` and the event log must compute to display:none at 375, 760 and 1440 px. — verified by: test (smoke.py)
+- r2 With a lesson open, or in Advanced, all four must show as today. — verified by: test
+**s14** (C23)
+- r1 `#tg-adv` must read "Full simulator" (title "Advanced: every tab, setting, plot and the event log") and stay in the app bar, visible and reachable by Tab, at 375 and 1440 px. — verified by: test (smoke.py)
+- r2 After the hint's line, a link button "Open full simulator" (data-adv) must switch to Advanced; it hides with the hint. — verified by: test
+- r3 The terms must match: View's row "Full simulator (Advanced): every tab, setting and plot"; the pane note "More tabs (Sensors, Mission, Vehicle) and plots in the full simulator"; the toast "Switched to the full simulator (Advanced) to show <what>". — verified by: test, review
+- r4 `#tg-adv` must stay visible after Got it, after lesson 1, with a lesson open and in Advanced, aria-pressed="true" in Advanced; pressing it again returns to Basic. — verified by: test
+Details for the builder (s6, s13, s14):
+- src/index.html:65 (hint markup); src/ui/transport.js:258-266 (`firstRun` is an in-memory `let` today: store the dismissal; wire #firstrun-start to the #path-start action); src/ui/polish.js:378-386 (placeTools moves #tg-adv into the phone's tools sheet below 760 px: keep it in the bar; if it cannot fit at 375 px, stop and say so); polish.js ~118, ~128 (labels); src/ui/panes.js ~418 (the pane note); src/ui/workspace.js ~203 (the toast); src/styles.css ~2236 and ~5208 (hint layout); the Basic rules in styles.css ~3612 for s13.
+- The level is still "advanced" in code, hashes and lessons; only the visible words change. learn.js:466's "advanced" lesson tag is a different meaning: leave it.
+- Tests: smoke.py health_ok (the hint's line count, s13 visibility at three widths, s14 at 375 and 1440); uitest.py ~861-862 (the hint: three controls, new ids) and any test expecting the "Advanced" label (grep tg-adv).
+Details for the builder (s7–s12):
 - src/index.html:65: replace the hint; drop the spans; remove src/ui/transport.js:267-268, which fill them.
 - src/ui/path.js startHereHTML (~135-158): three `<p>`, the button, then the fold with the existing paragraphs, the ol and the minutes.
 - src/styles.css ~3612 (the Basic block): add `.layout[data-level='basic']` rules; the health lights use `:not(.lesson-open)`. Inside a lesson the Edit map items stay folded too; no lesson needs them.

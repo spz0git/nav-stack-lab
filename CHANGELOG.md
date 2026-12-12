@@ -6,7 +6,18 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
-- The first-run hint under the map is one line: press Run, tap the map to set goals, and open Learn.
+- The first-run hint under the map is now a **Start lesson 1** button and one line saying the full simulator stays open
+  to play with, with **Open full simulator** and Got it beside it. Once you dismiss it, or press Run or start a lesson,
+  it stays away on later visits.
+- The **Advanced** switch in the header now reads **Full simulator**, and on a phone it stays in the top bar beside
+  Simulate and Learn instead of hiding in the panel. Links and search results that need something Basic leaves out say
+  "Switched to the full simulator (Advanced) to show ...".
+- In Basic, the map's toolbar keeps Select, Goal and Goal with heading; Kidnap, Beacon, Paint, Erase and Clear goals
+  are in one **Edit map** menu (the keys K, B, W and E work as before). Advanced keeps the full toolbar.
+- In Basic, Localize offers Ground truth, Dead reckoning, EKF and Particle filter; the SLAM and your-code estimators
+  are in the full simulator, and show up pressed if an experiment or a link has chosen one.
+- In Basic with no lesson open, the speed menu, the recording bar with Pause on contact, and the event log are out of
+  the way; they return with a lesson or in the full simulator.
 - **Start here** is shorter: three sentences and one button, "Start with lesson 1" (or the next lesson once you have
   begun). Who it is for, how the pieces fit and the list of lessons are under "More about Start here".
 - On a phone, Basic no longer shows the four health lights above the map until a lesson is open; Advanced shows them

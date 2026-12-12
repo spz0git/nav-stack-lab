@@ -298,9 +298,10 @@ const SCHEMA = {
         ['dr', 'Dead reckoning'],
         ['ekf', 'EKF'],
         ['pf', 'Particle filter'],
-        ['slam', 'EKF-SLAM'],
-        ['pgslam', 'Pose-graph SLAM'],
-        ['custom', 'Your code']
+        // a fourth slot true: Advanced only; Basic shows such an option only while it is the selected one (fieldHTML)
+        ['slam', 'EKF-SLAM', null, true],
+        ['pgslam', 'Pose-graph SLAM', null, true],
+        ['custom', 'Your code', null, true]
       ]
     },
     {

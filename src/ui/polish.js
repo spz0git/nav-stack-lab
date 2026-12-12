@@ -114,8 +114,8 @@ function vmMark() {
   adv.id = 'tg-adv';
   adv.className = 'btn quiet';
   adv.setAttribute('aria-pressed', 'false');
-  adv.title = 'Show every setting, tab, plot and the event log. Basic shows the essentials.';
-  adv.textContent = 'Advanced';
+  adv.title = 'Advanced: every tab, setting, plot and the event log';
+  adv.textContent = 'Full simulator';
   tools.appendChild(adv);
   tools.appendChild(b);
   document.body.appendChild(m);
@@ -125,7 +125,7 @@ function vmMark() {
   const va = adv.cloneNode(true);
   va.id = 'vm-adv';
   va.className = 'btn quiet';
-  va.textContent = 'Advanced: every tab, setting and plot';
+  va.textContent = 'Full simulator (Advanced): every tab, setting and plot';
   tg.appendChild(va);
   const place = () => {
     const r = b.getBoundingClientRect();
@@ -374,12 +374,17 @@ document.addEventListener('keydown', e => {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.body.classList.contains('sheet-open')) set(false);
   });
-  // the header's Changed, Runs, Advanced and View are hidden on phones: there they sit in the sheet's head
+  // the header's Changed, Runs and View are hidden on phones: there they sit in the sheet's head (Full simulator stays in the bar)
   const tools = document.createElement('span');
   tools.className = 'sheet-tools';
   head.insertBefore(tools, $('#sheet-x'));
-  const placeTools = () =>
-    ['#tg-chg', '#tg-runs', '#tg-adv', '#tg-view'].forEach(id => (narrowUI() ? tools : $('#bartools')).appendChild($(id)));
+  const placeTools = () => {
+    ['#tg-chg', '#tg-runs', '#tg-view'].forEach(id => (narrowUI() ? tools : $('#bartools')).appendChild($(id)));
+    // think-first s14: "Full simulator" stays in the app bar on phones, beside Simulate | Learn, not in the sheet
+    const adv = $('#tg-adv');
+    if (narrowUI()) $('.modebar').appendChild(adv);
+    else $('#bartools').insertBefore(adv, $('#tg-view'));
+  };
   placeTools();
   matchMedia('(max-width:760px)').addEventListener('change', e => {
     if (!e.matches) set(false);

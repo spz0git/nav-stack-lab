@@ -31,7 +31,7 @@ async def basic_ok(pg, where, bad):
     r = await pg.evaluate('''() => {const t = document.querySelector('.console .tabs'), m = document.querySelector('#tab-more').getBoundingClientRect(),
         c = t.getBoundingClientRect(); return [t.scrollWidth, t.clientWidth, Math.round(m.right), Math.round(c.right), document.scrollingElement.scrollWidth, innerWidth]}''')
     if r[0] > r[1] + 1 or r[2] > r[3] + 1 or r[4] > r[5]: bad.append(f'{where}: Basic overflows (tab row, More, page): {r}')
-    await pg.click('#tg-adv'); await pg.wait_for_timeout(150)
+    await pg.evaluate("document.querySelector('#tg-adv').click()"); await pg.wait_for_timeout(150)  # on a phone the sheet is open over the bar: its own check is basicui_ok
     row = await pg.evaluate("[...document.querySelectorAll('#tabs .tab')].map(b => b.id.slice(4))")
     if len(row) != 8 or await pg.evaluate('window.__nav.level()') != 'advanced': bad.append(f'{where}: the Advanced switch shows the tabs {row}')
 # On a phone the level menu is a sheet over most of the screen: it clears the bottom bar, a swipe that reaches its end
@@ -100,8 +100,10 @@ async def health_ok(b, bad):
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(page_url()); await pg.wait_for_timeout(600)
         vis = "(() => { const e = document.querySelector('#health'); return getComputedStyle(e).display !== 'none' })()"
-        lines = await pg.evaluate("(() => { const h = document.querySelector('#firstrun'), s = h.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size })()")
-        if lines > (2 if w == 375 else 1 if w == 1440 else 2): bad.append(f'{w}px: the first-run hint takes {lines} lines')
+        lines = await pg.evaluate("(() => { const h = document.querySelector('#firstrun'), s = h.querySelector('.fr-line'), r = document.createRange(); r.selectNodeContents(s); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size })()")
+        if lines > (3 if w < 1000 else 2): bad.append(f'{w}px: the first-run hint line takes {lines} lines')
+        hb = await pg.evaluate("(() => { const b = document.querySelector('#firstrun button'); return [b.id, b.getBoundingClientRect().height] })()")
+        if hb[0] != 'firstrun-start' or (w == 375 and hb[1] < 44): bad.append(f'{w}px: the hint\'s first button is {hb} (want firstrun-start, 44 px tall at 375)')
         want_basic = w > 760
         if await pg.evaluate(vis) != want_basic: bad.append(f'{w}px Basic, no lesson: health lights shown={not want_basic}, expected {want_basic}')
         await pg.evaluate("document.querySelector('.layout').classList.add('lesson-open')")
@@ -112,6 +114,38 @@ async def health_ok(b, bad):
         bad += [f'{w}px: {e}' for e in errs]
         await pg.close()
     print('health lights checked at 375, 760 and 1440 px')
+# think-first s9 r6, s10, s12 r2, s13 r1, s14 r1: Basic at 375, 760 and 1440 px, light and dark. No lesson open, the speed menu,
+# the recording row, Pause on contact and the event log are hidden; Full simulator sits in the app bar, on screen and
+# uncovered; the map tools are Select, Goal, Goal with heading and Edit map (on a phone nothing else, no fold button);
+# the Edit map menu opens inside the viewport and does not cover Run; Localize offers four estimators.
+async def basicui_ok(b, bad):
+    for w, h in ((375, 812), (760, 900), (1440, 900)):
+        for scheme in ('light', 'dark'):
+            where = f'{w}px {scheme}'
+            ctx = await b.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme, has_touch=w < 700, is_mobile=w < 700)
+            pg = await ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.goto(page_url()); await pg.wait_for_timeout(600)
+            vis = "(q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0 }"
+            hidden = [q for q in ('#speed', '#scrub', '#pausec', '.tele-log') if await pg.evaluate(vis, q)]
+            if hidden: bad.append(f'{where}: Basic with no lesson still shows {hidden}')
+            r = await pg.evaluate("""() => { const e = document.querySelector('#tg-adv'), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return [e.textContent, r.width > 0 && r.left >= 0 && r.right <= innerWidth, e === t || e.contains(t), !!e.closest('#appbar')] }""")
+            if r != ['Full simulator', True, True, True]: bad.append(f'{where}: Full simulator in the app bar: {r}')
+            shown = await pg.evaluate("[...document.querySelectorAll('#maptools button')].filter(b => getComputedStyle(b).display !== 'none' && b.getClientRects().length).map(b => b.getAttribute('aria-label'))")
+            if shown != ['Select', 'Goal', 'Goal with heading', 'Edit map']: bad.append(f'{where}: the map tools show {shown}')
+            await pg.click('#mt-edit'); await pg.wait_for_timeout(150)
+            r = await pg.evaluate("""() => { const m = document.querySelector('#mt-menu').getBoundingClientRect(), run = document.querySelector('#run').getBoundingClientRect();
+                return {inView: m.left >= 0 && m.right <= innerWidth && m.top >= 0 && m.bottom <= innerHeight, h: m.height, coversRun: m.left < run.right && run.left < m.right && m.top < run.bottom && run.top < m.bottom,
+                  hit: document.elementFromPoint(m.left + m.width / 2, m.bottom - 20) && document.elementFromPoint(m.left + m.width / 2, m.bottom - 20).closest('#mt-menu') !== null} }""")
+            if not r['inView'] or r['coversRun'] or not r['hit']: bad.append(f'{where}: the Edit map menu overflows, covers Run or sits under something: {r}')
+            await pg.keyboard.press('Escape')
+            await pg.click('#tab-loc'); await pg.wait_for_timeout(100)
+            est = await pg.evaluate("[...document.querySelectorAll('#pane .seg[data-k=\"loc\"] button')].map(b => b.textContent)")
+            if est != ['Ground truth', 'Dead reckoning', 'EKF', 'Particle filter']: bad.append(f'{where}: Basic estimators {est}')
+            bad += [f'{where}: {e}' for e in errs]
+            await ctx.close()
+    print('Basic first screen checked at 375, 760 and 1440 px, light and dark')
 async def main():
     async with async_playwright() as p:
         b = await launch(p, args=['--enable-unsafe-swiftshader'])  # WebGL for the 3D view's check (SwiftShader in headless Chromium)
@@ -145,6 +179,7 @@ async def main():
             await pg.close()
         await view3d_ok(b, bad)
         await health_ok(b, bad)
+        await basicui_ok(b, bad)
         print('ERRORS', bad); await b.close()
         return bad
 sys.exit(1 if asyncio.run(main()) else 0)

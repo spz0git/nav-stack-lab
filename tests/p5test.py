@@ -33,9 +33,10 @@ async def main():
         # every sim lesson try button exists and runs without error (short), on the level it names, in a known state
         n=await pg.evaluate("document.querySelectorAll('button[data-try]').length"); print('try buttons',n)
         ids=await pg.evaluate("[...document.querySelectorAll('button[data-try]')].map(b=>b.dataset.try).filter(x=>!x.startsWith('ctl:'))")
-        bad=[]; noGL=[]; n3=0
+        bad=[]; noGL=[]; n3=0; hidn=[]
         for t in ids:
             g,i,j=t.split(':')
+            await pg.evaluate("window.__nav.setLevel('basic')")  # think-first s11 r1: every Try is pressed from Basic
             r=await pg.evaluate(TRY,[g,int(i),int(j),ON3D]); lv=r['lv']
             errs.extend(f'{e} after {t}' for e in view_errors(r,noGL)); n3+=r['v1']['mode']=='3d'
             await pg.wait_for_timeout(250)
@@ -47,8 +48,14 @@ async def main():
                 if st[2]!=lv.get('name'): errs.append(f"LEVEL {st[2]!r} not {lv.get('name')!r}")
             elif lv is not None and st[0]!=lv: errs.append(f'LEVEL {st[0]} not {lv}')
             if st[1] not in FSM: errs.append(f'FSM {st[1]}')
+            # think-first s11 r1: a Try that selects an estimator Basic hides leaves the page in Basic with that button pressed
+            hid=await pg.evaluate("(async()=>{const N=window.__nav; if(N.level()!=='basic'||!['slam','pgslam','custom'].includes(N.P.loc)) return null; document.querySelector('#tab-loc').click(); await new Promise(r=>setTimeout(r,60)); const b=document.querySelector('#pane .seg[data-k=\"loc\"] [aria-pressed=\"true\"]'); return [N.P.loc, b&&b.dataset.v, N.level()]})()")
+            if hid is not None:
+                hidn.append(t)
+                if hid[0]!=hid[1] or hid[2]!='basic': errs.append(f'HIDDEN ESTIMATOR {hid}')
             if errs: bad.append((t,errs[:])); errs.clear()
             await pg.keyboard.press('Space'); await pg.click('#tab-learn'); await pg.wait_for_timeout(50)
+        print('Tries that select a hidden estimator, shown pressed in Basic:',hidn)
         print('lesson tries run:',len(ids),'· in 3D after the Try:',n3,'errors:',bad)
         # level tries
         for lvl in range(await pg.evaluate("window.__nav.LEVELS.length")):

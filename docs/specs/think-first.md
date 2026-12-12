@@ -26,16 +26,17 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 
 ## Requirements by area
 ### Learning
-**s1**
-- r1 Every Try button whose Try has a Predict must read "Predict first", with class `nudge` (opacity 0.55), while its pick (`LEARN.pred["<lesson>:<j>"]`) is unset. — verified by: test (tles.py: all 239, text and computed opacity)
-- r2 A Try without a Predict (8 of 247) must show its own label at full strength, without `nudge`. — verified by: test (tles.py)
+**s1** (amended, C20)
+- r1 For every Try with a Predict, its run button must sit directly below the Predict's answers, read "Run experiment <n>" (n = its number in the lesson), and carry class `nudge` (opacity 0.55) while its pick is unset. — verified by: test (tles.py: all 239, position, text, opacity)
+- r2 A Try without a Predict (8 of 247) must keep its button where and as it is today, at full strength, without `nudge`. — verified by: test (tles.py)
 - r3 Pressing a nudged button before any pick must apply the cfg, run, and mark the Try as tried. — verified by: test (p5test.py)
-- r4 A nudged button must not be `disabled` or aria-disabled; its accessible name must be its own label plus ", predict first"; it keeps its focus ring. — verified by: test (tles.py)
+- r4 A nudged button must not be `disabled` or aria-disabled; its accessible name must be "Run experiment <n>, pick an answer first"; it keeps its focus ring. — verified by: test (tles.py)
 - r5 Its title must read "Pick an answer above first, or press to just run it". — verified by: test
+- r6 The "Experiment <n>" heading of the Try card stays at the top of the card, without a button beside it, for Tries with a Predict. — verified by: test (tles.py)
 **s2**
-- r1 After a pick the button must show its own label at opacity 1 at once, without re-rendering the lesson. — verified by: test (p5test.py)
-- r2 After a reload, a Try with a stored pick must show its own label at full strength. — verified by: test (p5test.py)
-- r3 The lesson's Reset (`.lp-reset`) and "Reset all progress" must clear the picks and why picks they cover, bringing "Predict first" back. — verified by: test (p5test.py)
+- r1 After a pick the button must show at opacity 1, without `nudge`, at once, without re-rendering the lesson; its text stays "Run experiment <n>". — verified by: test (p5test.py)
+- r2 After a reload, a Try with a stored pick must show its button at full strength. — verified by: test (p5test.py)
+- r3 The lesson's Reset (`.lp-reset`) and "Reset all progress" must clear the picks and why picks they cover, bringing the nudge back. — verified by: test (p5test.py)
 **s3**
 - r1 Each of the 23 Foundations Tries must carry a `Why:` block with exactly three causes and one `Answer:`; the build must fail on any other count. — verified by: test (build, tles.py)
 - r2 Each cause must carry a reason of at most 25 words; each cause at most 12 words; no "all of the above" or "none". — verified by: test (build)

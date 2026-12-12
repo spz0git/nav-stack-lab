@@ -3296,6 +3296,9 @@ details.see > p {
 .btn.nudge {
   opacity: 0.55;
 }
+.predict > .btn {
+  align-self: flex-start;
+}
 .btn.tried::after {
   content: ' ✓';
   color: var(--ok);

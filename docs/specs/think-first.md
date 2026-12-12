@@ -21,9 +21,11 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 - s10 [ux] In Basic, Localize must offer only Ground truth, Dead reckoning, EKF and Particle filter, plus whichever other estimator is selected, shown pressed; Advanced shows all seven as today. — verified by: test
 - s11 [ux, learning] Every lesson Try must still run with its cfg applied from Basic, with no error; a link that sets an item Basic now hides must open Advanced with its toast, as links do today. — verified by: test
 - s12 [ux] Every new or changed control must work by keyboard with a visible focus, have a label, and fit at 375, 760 and 1440 px in light and dark. — verified by: test
-- s13 [ux] In Basic with no lesson open, the speed menu, "Pause on contact", the recording scrubber and the event log must be hidden; Advanced and an open lesson show them (C22). — verified by: test
+- s13 [ux] (amended, C29) In Basic with no lesson open, "Pause on contact", the recording scrubber and the event log must be hidden, and the speed menu must show; Advanced and an open lesson show all four (C22, C29). — verified by: test
 - s14 [ux] Basic must show, on the first screen at 375 and 1440 px, a visible way into the full simulator (Advanced) whose words say it is the full simulator (C23). — verified by: test
 - s15 [ux] Pressing a lesson's or chapter's Try button where the map is not beside the lesson (the stacked layout, phones and tablets) must bring the simulator into view, and the learner must be able to get back to that experiment in one press (C27, C28). — verified by: test
+- s16 [ux] On the 2D map the true robot must be drawn as a recognisable vehicle, not a plain disc or box: the differential-drive robot as a round mobile base and the car as a car, each with its heading readable at a glance, at every zoom and in light and dark (C30, C31). — verified by: test, review
+- s17 [ux] In the 3D view the robot must be modelled the same way (a mobile base with wheels and its lidar; a car with wheels and cabin), within the 3D view's size limit and frame-time budget (C30, C31). — verified by: test, review
 
 ## Requirements by area
 ### Learning
@@ -110,7 +112,7 @@ Details for the builder:
 - r1 Edit map and its items must have accessible names and a visible :focus-visible ring; tab order Select, Goal, Goal with heading, Edit map. — verified by: test (uitest.py)
 - r2 At 375, 760 and 1440 px, light and dark, the menu must not overflow the viewport or cover Run. — verified by: test (smoke.py)
 **s13** (C22)
-- r1 In Basic with no lesson open, `#speed`, the "Pause on contact" control, `#scrub` and the event log must compute to display:none at 375, 760 and 1440 px. — verified by: test (smoke.py)
+- r1 (amended, C29) In Basic with no lesson open, the "Pause on contact" control, `#scrub` and the event log must compute to display:none at 375, 760 and 1440 px; `#speed` must show in the transport bar at those widths, fit without wrapping Run off the bar, and keep its options and its stored value as in Advanced. — verified by: test (smoke.py)
 - r2 With a lesson open, or in Advanced, all four must show as today. — verified by: test
 **s14** (C23)
 - r1 `#tg-adv` must read "Full simulator" (title "Advanced: every tab, setting, plot and the event log") and stay in the app bar, visible and reachable by Tab, at 375 and 1440 px. — verified by: test (smoke.py)
@@ -122,6 +124,19 @@ Details for the builder:
 - r2 Where the map is beside the lesson (the desktop grid), the press must not scroll the page or the lesson column. — verified by: test (at 1440 px: scroll positions unchanged)
 - r3 After the jump, a button "Back to experiment <n>" (the Try's number in its lesson; "Back to the lesson" for a Try without a number) must show fixed near the bottom of the viewport, not covering Run or the status strip, while that Try's button is out of view. Pressing it must scroll back so the Try's button is in view with its why question below it, and move focus to the why question's first cause if there is one, else to the Try's button. It hides when the Try's button scrolls back into view, on another Try, on closing the lesson, and on leaving Learn. — verified by: test
 - r4 The jump must not move keyboard focus; the back button must have an accessible name, a visible :focus-visible ring and fit at 375 and 760 px in light and dark. — verified by: test
+**s16** (C30, C31)
+- r1 The footprint drawn must stay the collision footprint: the differential-drive base a circle of radius RR (src/core/constants.js:17), the car its rectangle (carPath, src/ui/map.js); nothing drawn may stick out of it by more than 0.03 m, so a robot touching a wall still looks like it touches. — verified by: test
+- r2 Differential drive, true pose: a round base with a rim, two drive wheels at the sides (dark tyres inside the circle's edge), a caster or bumper at the front, a lidar puck at the centre when the lidar is on (P.lidar), and a front marker (lit bumper strip or headlights) that shows the heading. Car, true pose: body, windshield toward the front, four wheels with the front pair turned by the actual steering angle (as today), headlights at the front. — verified by: review (screenshots at 375 and 1440 px, light and dark, zoom 1× and 4×)
+- r3 Below about 18 px across on screen the robot must fall back to a simpler glyph (filled base plus heading mark) so it stays legible; it must never draw smaller than today's minimum (14 px). — verified by: test
+- r4 The estimated pose stays an outline in the accent colour, dashed, in the same new silhouette (no fill, no detail), with its heading line, so truth and estimate are never confused. The hover ghost and the replay robot follow the same rule as the estimate or the truth, as today. — verified by: test, review
+- r5 The true robot keeps a body colour that contrasts with the map background (3:1 or more) in light and dark; a second colour for details comes from the existing tokens (TOK), no new hard-coded colours. — verified by: test
+- r6 The map must draw no slower than before: the robot's draw cost may rise by at most 0.3 ms a frame at 1440 px (measure before and after). — verified by: test
+- r7 Lesson and chapter text that describes the robot's look ("dark disc", "circle", "cylinder" meaning the robot) must be updated to the new look, and only such text. — verified by: review (grep)
+**s17** (C30, C31)
+- r1 Differential drive: a base cylinder of radius RR lower than today, two wheels at the sides, a bumper or caster at the front, the lidar puck on top when P.lidar is on, and a front marker in a contrasting token colour showing the heading. Car: body box, a cabin or windshield box set back from the front, four wheels, front wheels turned by the steering angle if the instancing allows a yaw per instance. Built only from the instanced primitives the 3D view already has (box, cyl, cap via `inst`, src/ui/v3-draw.js ~483) unless a new one fits the size limit. — verified by: review (screenshots in the default orbit and the follow camera)
+- r2 The 3D view's modules must stay within the build's limit (96 KB, build.mjs:40; 94.7 KB before this change). If the robot cannot fit, stop and report how many bytes it needs; do not raise the limit. — verified by: test (build, v3test.py)
+- r3 v3test.py's frame-time budget and degrade steps must still pass; the robot adds at most a fixed handful of instances (state the count). — verified by: test (v3test.py)
+- r4 `__v3.snapshot()` and any test reading the robot's instance count or colours must be updated to the new model. — verified by: test
 Details for the builder (s6, s13, s14):
 - src/index.html:65 (hint markup); src/ui/transport.js:258-266 (`firstRun` is an in-memory `let` today: store the dismissal; wire #firstrun-start to the #path-start action); src/ui/polish.js:378-386 (placeTools moves #tg-adv into the phone's tools sheet below 760 px: keep it in the bar; if it cannot fit at 375 px, stop and say so); polish.js ~118, ~128 (labels); src/ui/panes.js ~418 (the pane note); src/ui/workspace.js ~203 (the toast); src/styles.css ~2236 and ~5208 (hint layout); the Basic rules in styles.css ~3612 for s13.
 - The level is still "advanced" in code, hashes and lessons; only the visible words change. learn.js:466's "advanced" lesson tag is a different meaning: leave it.

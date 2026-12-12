@@ -4,9 +4,9 @@
    What the reader has opened is remembered in this browser (localStorage, guarded).
    ============================================================ */
 const LEARN_KEY = 'nav-stack-lab.learn';
-// start: the Start here card is unfolded; pred: predictions picked; check: self-checks passed; seen: lessons opened;
+// start: the Start here card is unfolded; pred: predictions picked; why: why causes picked; check: self-checks passed; seen: lessons opened;
 // tried: the experiments pressed per lesson
-const LEARN = {start: true, pred: {}, check: {}, seen: {}, tried: {}};
+const LEARN = {start: true, pred: {}, why: {}, check: {}, seen: {}, tried: {}};
 try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
@@ -47,6 +47,7 @@ function learnReset(id) {
     else delete LEARN[k][id];
   }
   for (const pk of Object.keys(LEARN.pred)) if (!keys || pk.startsWith(id + ':')) delete LEARN.pred[pk];
+  for (const wk of Object.keys(LEARN.why)) if (!keys || wk.startsWith(id + ':')) delete LEARN.why[wk];
   learnSave();
 }
 const allLessonIds = () => LESSON_GROUPS().flatMap(G => G.items.map((_, i) => `${G.id}:${i}`));

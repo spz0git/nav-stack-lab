@@ -2938,7 +2938,8 @@ canvas.an-drag:focus-visible {
   flex-wrap: wrap;
   gap: 5px;
 }
-.pred-opt {
+.pred-opt,
+.why-opt {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
@@ -2948,27 +2949,42 @@ canvas.an-drag:focus-visible {
   font-size: var(--fs-ui);
   text-align: left;
 }
-.pred-opt:hover {
+.pred-opt:hover,
+.why-opt:hover {
   border-color: var(--muted);
 }
-.pred-opt[aria-pressed='true'] {
+.pred-opt[aria-pressed='true'],
+.why-opt[aria-pressed='true'] {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
-.pred-opt.ok {
+.pred-opt.ok,
+.why-opt.ok {
   border-color: var(--ok);
   background: color-mix(in srgb, var(--ok) 14%, var(--panel));
 }
-.pred-opt.no {
+.pred-opt.no,
+.why-opt.no {
   border-color: var(--bad);
   background: color-mix(in srgb, var(--bad) 12%, var(--panel));
   text-decoration: line-through;
 }
-.pred-res {
+.why {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--raise);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pred-res,
+.why-res {
   font-size: var(--fs-ui);
   color: var(--muted);
 }
-.pred-res:empty {
+.pred-res:empty,
+.why-res:empty {
   display: none;
 }
 details.see > summary {
@@ -3276,6 +3292,9 @@ details.see > p {
 }
 .lprog .lp-reset {
   margin-left: auto;
+}
+.btn.nudge {
+  opacity: 0.55;
 }
 .btn.tried::after {
   content: ' ✓';

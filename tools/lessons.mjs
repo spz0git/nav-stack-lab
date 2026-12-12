@@ -7,6 +7,11 @@
 //                              with "view": "3d"); without "view" the view stays (tryGo, ui/panes.js)
 //     Setup: … / See: … / Shows: …    the explanation (optional; all three make an explained Try)
 //     Predict: <question>      then one "- option" line per answer and "Answer: <index>" (0-based)
+//     Why: <question>          after the run, "Why did …?": then three "- cause :: reason" lines (the reason says why that
+//                              cause is right, or why the run contradicts it) and "Answer: <index>" (0-based). Exactly three
+//                              causes, one answer, a cause of at most 12 words, a reason of at most 25, no "all of the
+//                              above" or "none"; the build fails otherwise. "Answer:" belongs to the block above it
+//                              (Predict or Why). The page asks it only once the Try has been pressed (ui/learn.js).
 //     | a | b |                a pipe table right after Setup, See or Shows (header row, a |---| row, then one row
 //                              per line) joins that field; plain lines after the table continue the same field.
 //                              The field is printed inside a <p>, so the table closes it and opens a new one.
@@ -31,7 +36,7 @@
 // <!-- math --> … <!-- /math --> around blocks in the body sets the folds by hand: the heuristic is then off for
 // that lesson, and only the marked blocks fold. "math: keep" in the front matter folds nothing.
 // The output has the same shape as the objects the JS files used to hold: {t, b, tries:[[label, cfg, {setup, see,
-// shows, predict:{q, opts, a}}]], q:[[question, answer]], check:{q, a, tol, unit, how}}.
+// shows, predict:{q, opts, a}, why:{q, opts:[{t, r}], a}}]], q:[[question, answer]], check:{q, a, tol, unit, how}}.
 import fs from 'node:fs';
 import path from 'node:path';
 import {texText} from './tex.mjs';
@@ -44,6 +49,20 @@ export function tryViewError(cfg) {
     return `cam is "orbit", "chase" or "eye", not ${JSON.stringify(cfg.cam)}`;
   if (cfg.cam != null && cfg.view !== '3d') return 'cam needs "view": "3d"';
   return null;
+}
+// A Why block: three causes with a reason each, one answer (the spec's s3 r1, r2)
+const words = h => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+export function checkWhy(why, file, label) {
+  const at = `${file}: Try "${label}": Why`;
+  if (!why.q.trim()) throw new Error(`${at} has no question`);
+  if (why.opts.length !== 3) throw new Error(`${at} needs exactly three causes, has ${why.opts.length}`);
+  if (why.a === null || !Number.isInteger(why.a) || why.a < 0 || why.a > 2) throw new Error(`${at} needs one Answer: 0, 1 or 2`);
+  for (const o of why.opts) {
+    if (words(o.t) > 12) throw new Error(`${at}: a cause is at most 12 words: "${o.t}"`);
+    if (words(o.r) > 25) throw new Error(`${at}: a reason is at most 25 words: "${o.r}"`);
+    if (/all of the above|none of the above|^none\b/i.test(o.t)) throw new Error(`${at}: no "all of the above" or "none": "${o.t}"`);
+  }
+  return why;
 }
 export function parseLesson(md, file) {
   const lines = md.split('\n');
@@ -79,6 +98,8 @@ export function parseLesson(md, file) {
         x = {};
       let cfg = null,
         predict = null,
+        why = null,
+        cur = null, // the block "- " and "Answer:" lines belong to: predict or why
         field = null,
         rows = null;
       const flush = () => {
@@ -94,14 +115,18 @@ export function parseLesson(md, file) {
         if (rows) {
           flush();
           const p = kv(l);
-          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|Predict|Answer)$/.test(p[0]))) {
+          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|Predict|Why|Answer)$/.test(p[0]))) {
             x[field] += l;
             continue;
           }
         }
         field = null;
         if (/^- /.test(l)) {
-          if (predict) predict.opts.push(l.slice(2));
+          if (cur === 'why') {
+            const m = /^(.*?)\s+::\s+(.*)$/.exec(l.slice(2));
+            if (!m) throw new Error(`${file}: Try "${label}": a Why cause is "- cause :: reason", not "${l.slice(0, 60)}"`);
+            why.opts.push({t: m[1].trim(), r: m[2].trim()});
+          } else if (predict) predict.opts.push(l.slice(2));
           continue;
         }
         const p = kv(l);
@@ -111,10 +136,17 @@ export function parseLesson(md, file) {
         else if (k === 'Setup') x[(field = 'setup')] = v;
         else if (k === 'See') x[(field = 'see')] = v;
         else if (k === 'Shows') x[(field = 'shows')] = v;
-        else if (k === 'Predict') predict = {q: v, opts: [], a: 0};
-        else if (k === 'Answer') {
-          if (!predict) throw new Error(`${file}: Answer without Predict`);
-          predict.a = +v;
+        else if (k === 'Predict') predict = {q: v, opts: [], a: 0}, (cur = 'predict');
+        else if (k === 'Why') {
+          if (why) throw new Error(`${file}: Try "${label}": two Why blocks`);
+          why = {q: v, opts: [], a: null};
+          cur = 'why';
+        } else if (k === 'Answer') {
+          if (cur === 'why') {
+            if (why.a !== null) throw new Error(`${file}: Try "${label}": a Why block has one Answer`);
+            why.a = /^\d+$/.test(v.trim()) ? +v : NaN;
+          } else if (!predict) throw new Error(`${file}: Answer without Predict`);
+          else predict.a = +v;
         } else throw new Error(`${file}: Try "${label}": unknown key ${k}`);
       }
       flush();
@@ -122,6 +154,7 @@ export function parseLesson(md, file) {
       const vw = tryViewError(cfg);
       if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;
+      if (why) x.why = checkWhy(why, file, label);
       L.tries.push(Object.keys(x).length ? [label, cfg, x] : [label, cfg]);
     } else if (/^Code:/.test(sec)) {
       const c = {t: sec.replace(/^Code:\s*/, ''), focus: []};
@@ -333,6 +366,10 @@ function texLesson(L, file) {
     const x = tr[2];
     if (!x) continue;
     for (const k of ['setup', 'see', 'shows']) if (x[k]) x[k] = t(x[k]);
+    if (x.why) {
+      x.why.q = t(x.why.q);
+      x.why.opts = x.why.opts.map(o => ({t: t(o.t), r: t(o.r)}));
+    }
     if (x.predict) {
       x.predict.q = t(x.predict.q);
       x.predict.opts = x.predict.opts.map(t);

@@ -4,6 +4,14 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- In the lessons, an experiment that asks for a prediction now reads **Predict first** and is dimmed until you pick an
+  answer; you can still press it to just run. Your pick is remembered, and the lesson's Reset brings the nudge back.
+- After you run an experiment, some lessons ask **why** it came out that way: choose the cause from three. The
+  answer says whether you were right and why, and your pick is remembered until you reset the lesson. The first two
+  experiments of "The loop a robot runs" have one; the rest of the first group follows.
+
 ## v86 · 2026-12-09
 
 - The map has a **3D view**: press 3D above the map (or D) to see the same robot, room and moment in perspective, live

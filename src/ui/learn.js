@@ -204,15 +204,69 @@ function lessonProgRefresh(id) {
   const s = d.querySelector('summary');
   s.title = lessonStateText(id);
   s.querySelector('.ldot').dataset.st = lessonState(id).st;
-  d.querySelectorAll('[data-try]').forEach(b =>
-    b.classList.toggle('tried', (LEARN.tried[id] || []).includes(+b.dataset.try.split(':')[2]))
-  );
+  d.querySelectorAll('[data-try]').forEach(b => {
+    const j = +b.dataset.try.split(':')[2];
+    b.classList.toggle('tried', whyTried(id, j));
+    if (whyTried(id, j)) whyShow(id, j);
+  });
+}
+const NUDGE_TITLE = 'Pick an answer above first, or press to just run it';
+const escAttr = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const labelText = h => {
+  const d = document.createElement('div');
+  d.innerHTML = h;
+  return d.textContent.replace(/\s+/g, ' ').trim();
+};
+// The why question after a run: three causes, one right; a pick marks the pick and the right cause and says why
+const whyTried = (id, j) => (LEARN.tried[id] || []).includes(j);
+const whyCause = t => t.replace(/\.\s*$/, '');
+const whyResText = (w, k) =>
+  k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`;
+function whyHTML(w, id, j) {
+  const wk = `${id}:${j}`,
+    ch = LEARN.why[wk];
+  return `<div class="why" data-wk="${wk}" role="group" aria-label="Why question"><p><b>After the run.</b> ${w.q}</p><div class="pred-opts">${w.opts.map((o, k) => `<button type="button" class="why-opt${ch == null ? '' : k === w.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o.t}</button>`).join('')}</div><p class="why-res" aria-live="polite">${ch == null ? '' : whyResText(w, ch)}</p></div>`;
+}
+// The Try's why block in the page, after its first press (the card is not rebuilt)
+function whyShow(id, j) {
+  const it = lessonItem(id),
+    w = it && it.L.tries[j][2] && it.L.tries[j][2].why,
+    li = $('#learnview') && $('#learnview').querySelector(`[data-try="${id}:${j}"]`);
+  if (!w || !li || !li.closest('li') || li.closest('li').querySelector('.why')) return;
+  li.closest('li').insertAdjacentHTML('beforeend', whyHTML(w, id, j));
+  wireWhy(li.closest('li'));
+}
+function wireWhy(root) {
+  root.querySelectorAll('.why-opt').forEach(b => (b.onclick = () => whyPick(b.closest('.why'), +b.dataset.k)));
+}
+function whyPick(div, k) {
+  const wk = div.dataset.wk,
+    [g, i, j] = wk.split(':'),
+    it = lessonItem(g + ':' + i),
+    w = it && it.L.tries[+j][2] && it.L.tries[+j][2].why;
+  if (!w) return;
+  LEARN.why[wk] = k;
+  learnSave();
+  div.querySelectorAll('.why-opt').forEach(b => {
+    const kk = +b.dataset.k;
+    b.setAttribute('aria-pressed', String(kk === k));
+    b.classList.toggle('ok', kk === w.a);
+    b.classList.toggle('no', kk === k && k !== w.a);
+  });
+  div.querySelector('.why-res').innerHTML = whyResText(w, k); // the lesson's own HTML (MathML from its TeX)
 }
 // A lesson body: the text, its experiments, questions, then its terms. A try is [label, cfg] or, explained,
 // [label, cfg, {setup, see, shows}]; explained tries render as numbered cards. L.q = [[question, answer], …].
 function lessonBodyHTML(L, id) {
   const explained = L.tries.some(t => t[2]),
-    btn = j => `<button class="btn${(LEARN.tried[id] || []).includes(j) ? ' tried' : ''}" data-try="${id}:${j}">\u0002${j}\u0002</button>`; // labels are restored after marking
+    // Labels are restored after marking: \u0002 the label as HTML, \u0004 the label as an attribute (data-label), \u0005
+    // "Predict first", \u0006 the label as plain text (aria-label). A Try with a Predict reads "Predict first", dimmed,
+    // until its pick is made (predPick restores the label); it still runs.
+    btn = j => {
+      const x = L.tries[j][2],
+        nudge = x && x.predict && LEARN.pred[`${id}:${j}`] == null;
+      return `<button class="btn${nudge ? ' nudge' : ''}${(LEARN.tried[id] || []).includes(j) ? ' tried' : ''}" data-try="${id}:${j}"${nudge ? ` data-label="\u0004${j}\u0004" aria-label="\u0006${j}\u0006" title="${NUDGE_TITLE}"` : ''}>${nudge ? '\u0005' : `\u0002${j}\u0002`}</button>`;
+    };
   // Predict first: an experiment with a `predict` question hides "What you will see" until the learner has picked an
   // answer (or opens it); the pick is remembered in this browser. Without a question the text shows as before.
   const tries = explained
@@ -233,6 +287,7 @@ function lessonBodyHTML(L, id) {
               ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div><p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
                 `<details class="see"${ch != null ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
+            (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
             `</li>`
           );
         })
@@ -253,6 +308,9 @@ function lessonBodyHTML(L, id) {
   return (
     glossMarkFor(L, L.b + triesAndCode + check + q)
       .replace(/\u0002(\d+)\u0002/g, (_, j) => L.tries[+j][0])
+      .replace(/\u0004(\d+)\u0004/g, (_, j) => escAttr(L.tries[+j][0]))
+      .replace(/\u0006(\d+)\u0006/g, (_, j) => escAttr(labelText(L.tries[+j][0])) + ', predict first')
+      .replace(/\u0005/g, 'Predict first')
       .replace('\u0003', () => code) + glossTermsHTML(L)
   );
 }
@@ -327,6 +385,14 @@ function predPick(div, k) {
   div.querySelector('.pred-res').innerHTML = predResText(pr, k); // the options are the lesson's own HTML (MathML from its TeX)
   const d = div.nextElementSibling;
   if (d && d.classList.contains('see')) d.open = true;
+  const nb = div.closest('li') && div.closest('li').querySelector('button.nudge[data-try]');
+  if (nb) {
+    nb.classList.remove('nudge');
+    nb.removeAttribute('aria-label');
+    nb.removeAttribute('title');
+    nb.innerHTML = nb.dataset.label; // the label as the lesson wrote it, with its tags
+    nb.removeAttribute('data-label');
+  }
 }
 // The numeric self-check: right within the tolerance, or the working after a second miss. A worked answer need not be
 // exact: anything within SC_NEAR of it counts, with the exact value shown, unless the question asks for an exact
@@ -425,6 +491,7 @@ function renderLearn() {
     };
   wireLessonProg(v);
   v.querySelectorAll('.pred-opt').forEach(b => (b.onclick = () => predPick(b.closest('.predict'), +b.dataset.k)));
+  wireWhy(v);
   v.querySelectorAll('.selfcheck').forEach(d => {
     d.querySelector('.sc-go').onclick = () => selfCheck(d);
     d.querySelector('input').onkeydown = e => {

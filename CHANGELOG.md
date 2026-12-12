@@ -25,9 +25,9 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 - In the lessons, an experiment that asks for a prediction has its button, **Run experiment 1**, right
   under the answers, dimmed until you pick one; you can still press it to just run. Your pick is remembered, and the
   lesson's Reset brings the nudge back.
-- After you run an experiment, some lessons ask **why** it came out that way: choose the cause from three. The
-  answer says whether you were right and why, and your pick is remembered until you reset the lesson. The first two
-  experiments of "The loop a robot runs" have one; the rest of the first group follows.
+- After you run an experiment in the Foundations lessons, the lesson asks **why** it came out that way: choose the
+  cause from three, each one you can check on the plots or the map. The answer says whether you were right and why,
+  and your pick is remembered until you reset the lesson.
 
 ## v86 · 2026-12-09
 

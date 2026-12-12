@@ -1,0 +1,137 @@
+# Think first: a simpler Basic, and a nudge to predict before pressing
+Status: build
+Org: nav-learning
+
+## Purpose
+Make the page lighter on first contact and make predicting before pressing, and saying why afterwards, the easy path in the lessons, without slowing the open lab.
+
+## Customer value
+For a first-time visitor (an engineering undergraduate or a curious engineer, on desktop or phone) who found the page "very dense": the first screen shows the map, Run and one line of help, and the lessons ask them to commit to a prediction before each experiment and to name the cause after it, so they leave able to say why, not only that a run worked. Experts keep everything through Advanced, unchanged.
+
+## Spec
+- s1 [learning] In every lesson, a Try that has a Predict must show its button as "Predict first", dimmed, until a pick is made; pressed before a pick, it still runs the experiment. — verified by: test
+- s2 [learning] After a pick the button must show its own label at full strength, also after a reload (the pick is remembered); the lesson's Reset must bring the nudge back. — verified by: test
+- s3 [learning, autonomy] Every one of the 23 Tries in the Foundations lessons (docs/lessons/intro/, 11 lessons) must have a "why" question after its run: three causes, exactly one right. — verified by: test
+- s4 [autonomy] Each why question's right cause must be visible without a script in that Try's plots, status strip, map or log, and must hold at seeds 7, 2, 3, 4 and 5. — verified by: test
+- s5 [learning] The why question must appear only after its Try button has been pressed (this visit, or recorded as tried); a pick must mark right or wrong with a one-sentence reason, be remembered, and be cleared by the lesson's Reset. — verified by: test
+- s6 [ux] The first-run hint must be one line of at most 15 words, naming Run, goals on the map and Learn. — verified by: test
+- s7 [ux] Start here must show at most three sentences and one button, "Start with lesson 1" (lesson 1 of the first pass) before any progress, else the next lesson as today; the rest stays, folded. — verified by: test
+- s8 [ux] In Basic below 760 px wide, the four health lights must be hidden unless a lesson is open; in Advanced and above 760 px they show as today. — verified by: test
+- s9 [ux] In Basic, Kidnap, Beacon, Paint, Erase and Clear must sit in one "Edit map" menu, Goal and Select stay as buttons; in Advanced the toolbar is as today. — verified by: test
+- s10 [ux] In Basic, Localize must offer only Ground truth, Dead reckoning, EKF and Particle filter, plus whichever other estimator is selected, shown pressed; Advanced shows all seven as today. — verified by: test
+- s11 [ux, learning] Every lesson Try must still run with its cfg applied from Basic, with no error; a link that sets an item Basic now hides must open Advanced with its toast, as links do today. — verified by: test
+- s12 [ux] Every new or changed control must work by keyboard with a visible focus, have a label, and fit at 375, 760 and 1440 px in light and dark. — verified by: test
+
+## Requirements by area
+### Learning
+**s1**
+- r1 Every Try button whose Try has a Predict must read "Predict first", with class `nudge` (opacity 0.55), while its pick (`LEARN.pred["<lesson>:<j>"]`) is unset. — verified by: test (tles.py: all 239, text and computed opacity)
+- r2 A Try without a Predict (8 of 247) must show its own label at full strength, without `nudge`. — verified by: test (tles.py)
+- r3 Pressing a nudged button before any pick must apply the cfg, run, and mark the Try as tried. — verified by: test (p5test.py)
+- r4 A nudged button must not be `disabled` or aria-disabled; its accessible name must be its own label plus ", predict first"; it keeps its focus ring. — verified by: test (tles.py)
+- r5 Its title must read "Pick an answer above first, or press to just run it". — verified by: test
+**s2**
+- r1 After a pick the button must show its own label at opacity 1 at once, without re-rendering the lesson. — verified by: test (p5test.py)
+- r2 After a reload, a Try with a stored pick must show its own label at full strength. — verified by: test (p5test.py)
+- r3 The lesson's Reset (`.lp-reset`) and "Reset all progress" must clear the picks and why picks they cover, bringing "Predict first" back. — verified by: test (p5test.py)
+**s3**
+- r1 Each of the 23 Foundations Tries must carry a `Why:` block with exactly three causes and one `Answer:`; the build must fail on any other count. — verified by: test (build, tles.py)
+- r2 Each cause must carry a reason of at most 25 words; each cause at most 12 words; no "all of the above" or "none". — verified by: test (build)
+- r3 The right cause must be a mechanism named in that Try's Shows: text; it asks for the cause of the outcome, never restates the Predict's answer. — verified by: review
+- r4 Each wrong cause must be one a learner could plausibly hold and that the measured run contradicts. — verified by: review against the measurement
+- r5 Lessons outside Foundations must parse unchanged without a Why. — verified by: test (tles.py ERR [])
+**s5**
+- r1 A why question must be absent from the page until its Try is pressed this visit or recorded as tried. — verified by: test (p5test.py)
+- r2 A pick must mark the picked and the right cause (`ok` / `no`) and show: right, "Right: <reason>"; wrong, "Not quite. <reason of the pick> The cause is: <right cause>." — verified by: test (p5test.py)
+- r3 The pick must be stored in `LEARN.why["<lesson>:<j>"]`, survive a reload, and be cleared by the lesson's Reset and Reset all progress. — verified by: test (p5test.py)
+- r4 After a wrong pick the other causes must stay pressable. — verified by: test (p5test.py)
+Details for the builder:
+- Syntax, after Predict in a Try (tools/lessons.mjs; update its header): `Why: <question, "Why did …?">`, three lines `- <cause> :: <reason>`, `Answer: <0-based index>`. Predict also uses `- ` and `Answer:`, so the parser needs a why state; `Answer:` belongs to the current block.
+- LESSON_DATA: the Try's third element gains `why: {q, opts: [{t, r}], a}`.
+- src/ui/learn.js lessonBodyHTML (~213): the button gets `nudge` and "Predict first" when `pr && ch == null`; keep the real label in `data-label` and make the `\u0002` label restore handle it. Add `<div class="why" data-wk="<lesson>:<j>">` after the Try only when tried; render it also on the first press (lessonProgRefresh).
+- predPick (~312): remove `nudge`, restore the label.
+- src/ui/path.js: `LEARN.why = {}` in the LEARN literal (line 9); learnReset (line 43) clears `LEARN.why` like `LEARN.pred` (line 49).
+- The lesson circle's rule does not change (src/ui/path.js:72).
+- Tests: tests/tles.py (nudge, why count and parse), tests/p5test.py (press before pick, pick, reload, Reset, why flow).
+
+### Autonomy
+**s3, s4**
+- r1 Each why question's reason must name the surface where its cause is seen (a plot, the status strip, the map or the event log). — verified by: review
+- r2 No right cause may need a number only a script computes (RMS, NEES, band coverage, clearance) unless a plot or the Metrics list in Basic shows it. — verified by: review
+- r3 Each why question must be measured headless at seeds 7, 2, 3, 4 and 5, pressing the Try's own cfg with a "seed" override; the output is kept in the PR. — verified by: test (measure scripts)
+- r4 At every one of those seeds the observation in the right cause's reason must hold, and every wrong cause must be contradicted. — verified by: measurement
+- r5 A why question failing at any seed must be reworded to the part that holds; it must not ship failing. — verified by: measurement
+Details for the builder:
+- Seed overrides: tests/measure_per.py:129-130 (`{**cfg, 'seed': seed}`, default seeds 7,2,3,4,5); tests/measure_plan.py:31-33 (`seeds` and `cfg`, pressed via tryGo); tests/measure_saf.mjs:17 (`seeds`); tests/measure_dyn.py:14 (cfg, no seed loop: put "seed" in the cfg); tests/measure_loc.py:54 (cases with `seed`, `goals`, `set`: copy the Try's cfg).
+- The cause per Try, from its Shows: (wording is the builder's; the measurement decides):
+  01 Run L1: planned once per goal, controlled every tick; the corners test the turn rate (measure_plan). 01 L2 shelves: a straight line would hit a shelf, so the planner searches (measure_plan).
+  02 Dead reckoning: the controller steers by the estimate, so nothing on board sees the gap (measure_loc). 02 Calibrated: calibration removes bias, not noise; ask the cause only, never "smaller error": the peak is 1.7 to 4.1 m across seeds (measure_loc).
+  03 EKF: a beacon reading every 0.2 s bounds the error (measure_loc). 03 Reach 3 m: between readings the filter is dead reckoning (measure_loc).
+  04 Band: the band comes from the modelled noise and the error stays inside it; 04 Bias ×3: an unmodelled bias, the band stays narrow and the error leaves it. Ask only what the plot shows (the error line against the band), not coverage or NEES (measure_loc).
+  05 Map: the lidar maps only what it sees (measure_per). 05 Hide true map: unknown cells count as free, so it replans when a wall appears; the cause, not the count, which is 2 to 4 (measure_per).
+  06 No band: the shortest path hugs obstacles (measure_plan). 06 Default band: the band is a preference, not a rule; ask what the map shows, not the clearance number (measure_plan).
+  07 ε=1: A* must check the side aisles before it can be sure (measure_plan). 07 ε=3: heading toward the goal is almost always right here (measure_plan).
+  08 Short lookahead: stiff and accurate with a perfect pose and no delay (measure_dyn). 08 Long: cannot follow a sharp corner (measure_dyn).
+  09 Short with 0.2 s delay: the delay is about twice the loop's margin (0.105 s), so it oscillates (measure_dyn). 09 Long, same delay: a 0.63 s margin absorbs it (measure_dyn).
+  10 Speed planning: the tracker needs most of a second to notice a turn, and slowing cannot dodge; check seeds 2 to 4, which the Shows: text sets apart (measure_saf). 10 Ignore people: no one steps aside and no yielding means strikes (measure_saf).
+  11 Open: nothing blocks the beams, so the track is confirmed early. 11 Pillar: the tracker coasts at walking speed through a 0.5 s gap. 11 Shelf: never seen, so no track; the ring is 2.1 m away, too late to stop (all measure_per, occl).
+
+### UX
+**s6**
+- r1 The hint must read exactly "Press Run, tap the map to set goals, and open Learn to start." (14 words), with no other sentence and no #firstrun-n / #firstrun-min spans. — verified by: test (uitest.py)
+- r2 "Got it" must stay, reachable by keyboard, and hide the hint for good (firstRunDone). — verified by: test
+- r3 The hint must fit on at most two lines at 375 px and one line at 1440 px. — verified by: test (smoke.py)
+**s7**
+- r1 Start here's open body must show these three sentences, then the button, then one `<details>` "More about Start here": "Lessons are short reads with experiments you run on the robot." "Each takes a few minutes; together they visit every part of the stack once." "Press the button to begin." — verified by: test
+- r2 Before any lesson progress the button (id path-start) must read "Start with lesson 1" and open LEARN_PATH[0]; with progress it reads and opens as pathNextLabel does today. — verified by: test
+- r3 The fold must hold today's other Start here text: who it is for, how the pieces fit, the step list with its minutes, after the first pass. — verified by: review
+**s8**
+- r1 In Basic, at 760 px wide or less, with no lesson open, #health must be display:none; with a lesson open, in Advanced, or wider, it shows. — verified by: test (smoke.py, three widths, both levels)
+**s9**
+- r1 In Basic, #maptools must show Select, Goal, Goal with heading and one "Edit map" button (id mt-edit, aria-haspopup="menu", aria-expanded); Advanced keeps today's buttons. — verified by: test
+- r2 The menu must list Kidnap (K), Beacon on/off (B), Paint obstacles (W), Erase obstacles (E), Clear goals and trails, as the existing buttons with their data-tool and #clearwp ids. — verified by: test (uitest.py)
+- r3 Esc, a tap outside or choosing an item must close the menu and return focus to Edit map; the arrow keys move between items. — verified by: test
+- r4 While Kidnap, Beacon, Paint or Erase is active, Edit map must show aria-pressed="true" and that tool's icon and name. — verified by: test
+- r5 The keys K, B, W, E and the palette's commands must still select their tools in Basic. — verified by: test
+- r6 On phones, where the tools fold into one button today (styles.css ~5338), Basic must show Edit map as the only extra tool control, not two. — verified by: test (smoke.py at 375)
+**s10**
+- r1 In Basic the estimator seg must show Ground truth, Dead reckoning, EKF and Particle filter; EKF-SLAM, Pose-graph SLAM and Your code only in Advanced. — verified by: test
+- r2 If P.loc is one of the three hidden in Basic (set by a Try, a link or Advanced), its button must still show in Basic, pressed. — verified by: test
+**s11**
+- r1 Every Try of every lesson, pressed from Basic, must apply its cfg with ERRORS []; loc/05 and loc/08 show their SLAM estimator pressed (s10 r2). — verified by: test (p5test.py)
+- r2 A link setting an estimator or tool Basic hides must open Advanced with its toast, through levelForLink (workspace.js:242) and palette.js:55, which must check the option, not only the field. — verified by: test (uitest.py)
+**s12**
+- r1 Edit map and its items must have accessible names and a visible :focus-visible ring; tab order Select, Goal, Goal with heading, Edit map. — verified by: test (uitest.py)
+- r2 At 375, 760 and 1440 px, light and dark, the menu must not overflow the viewport or cover Run. — verified by: test (smoke.py)
+Details for the builder:
+- src/index.html:65: replace the hint; drop the spans; remove src/ui/transport.js:267-268, which fill them.
+- src/ui/path.js startHereHTML (~135-158): three `<p>`, the button, then the fold with the existing paragraphs, the ol and the minutes.
+- src/styles.css ~3612 (the Basic block): add `.layout[data-level='basic']` rules; the health lights use `:not(.lesson-open)`. Inside a lesson the Edit map items stay folded too; no lesson needs them.
+- src/ui/maptools.js (~73 builds the tool buttons): add Edit map and its menu around the existing buttons, do not recreate them, so ids, data-tool and keys stay. setTool marks #mt-edit pressed for kidnap, beacon, paint, erase.
+- Estimator options: all sit in one seg (src/ui/schema.js:293, options at ~301-302), so CSS cannot decide: add an option flag for Advanced-only (a fourth tuple slot; the third is `off`, read in fieldHTML, src/ui/panes.js:634), filtered in fieldHTML when levelBasic() and P[f.k] !== v.
+- Tests: smoke.py (Basic: health at three widths, Edit map, four estimators); uitest.py (the hint test ~860-865, which asserts the old count and minutes; ~308-317 clicks a tool button that Basic now folds: open the menu first); p5test.py (Tries from Basic).
+
+## Interfaces between areas
+- Autonomy → Learning: for each of the 23 Tries, the why block in the syntax above (question, three causes with reasons, the answer index), and the measured seed table with the script output; written into the lesson files by the builder of the learning area.
+- Learning → UX: the why block renders inside the lesson card, below the Try; nothing under #maptools.
+- UX → Learning: Start here's button and fold are UX's; the lessons' Try buttons and why blocks are Learning's.
+
+## Build order
+- UX and Learning build at once, in separate worktrees (UX: index.html, styles.css, maptools.js, schema.js, panes.js fieldHTML, path.js startHereHTML; Learning: learn.js, tools/lessons.mjs, path.js LEARN and learnReset). Both touch path.js in separate functions; merge Learning after UX.
+- The autonomy area (the 23 why blocks, measured) builds after Learning's parser exists, on Learning's branch.
+
+## Assumptions
+- A Try's Predict is the existing `Predict:` block (tools/lessons.mjs header); 239 of 247 Try sections have one today. Tries without a Predict get no nudge.
+- A lesson's circle stays as today: done when every experiment is pressed and Check yourself passed; predictions and why picks are not required.
+- Basic is the default level (docs/roadmap.md:508); an open lesson already shows the full dock in Basic (src/styles.css:3615, `.lesson-open`). A link that sets a hidden setting switches to Advanced with a toast (src/ui/workspace.js:245, levelForLink); a Try never changes the level (tryGo, src/ui/panes.js:167, has no setLevel).
+- Only loc/05 and loc/08 set an estimator Basic will hide (EKF-SLAM, Pose-graph SLAM); no Foundations Try uses a hidden item.
+
+## Out of scope
+- The live-tweak lesson (C5, C7, C8, C10–C13): a second run with its own spec.
+- Numeric, model-checked predictions (a later round).
+- Anything new before Run in free play in Simulate (C3).
+- Any change to Advanced.
+- A PID or drone lesson; any reply to the commenter.
+
+## For the owner only: cost and time
+Expectation: about 3 to 5 million tokens for build, QA and at most one fix round, and two to four hours elapsed. It rests on: the leads' nine turns so far, about 0.3 million tokens as they reported; three build areas, of which UX and Learning are moderate (copy, styles, one menu, one parser block, two test files each) and Autonomy is the heavy one (23 why blocks, each measured at five seeds through the existing scripts); one QA pass over smoke, uitest, p5test and tles.

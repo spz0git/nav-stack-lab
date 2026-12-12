@@ -51,7 +51,7 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 Details for the builder:
 - Syntax, after Predict in a Try (tools/lessons.mjs; update its header): `Why: <question, "Why did …?">`, three lines `- <cause> :: <reason>`, `Answer: <0-based index>`. Predict also uses `- ` and `Answer:`, so the parser needs a why state; `Answer:` belongs to the current block.
 - LESSON_DATA: the Try's third element gains `why: {q, opts: [{t, r}], a}`.
-- src/ui/learn.js lessonBodyHTML (~213): the button gets `nudge` and "Predict first" when `pr && ch == null`; keep the real label in `data-label` and make the `\u0002` label restore handle it. Add `<div class="why" data-wk="<lesson>:<j>">` after the Try only when tried; render it also on the first press (lessonProgRefresh).
+- src/ui/learn.js lessonBodyHTML (~213): built (head 1e4d31c) with "Predict first" in the card head; C20 moves the button below `.pred-opts` with "Run experiment <n>"; `nudge` while `pr && ch == null`. Add `<div class="why" data-wk="<lesson>:<j>">` after the Try only when tried; render it also on the first press (lessonProgRefresh).
 - predPick (~312): remove `nudge`, restore the label.
 - src/ui/path.js: `LEARN.why = {}` in the LEARN literal (line 9); learnReset (line 43) clears `LEARN.why` like `LEARN.pred` (line 49).
 - The lesson circle's rule does not change (src/ui/path.js:72).

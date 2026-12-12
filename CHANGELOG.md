@@ -6,6 +6,8 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- On a phone or tablet, pressing a lesson's or chapter's experiment button now scrolls up to the map so you see it run,
+  and a **Back to experiment** button at the bottom takes you back to the experiment and its question.
 - The first-run hint under the map is now a **Start lesson 1** button and one line saying the full simulator stays open
   to play with, with **Open full simulator** and Got it beside it. Once you dismiss it, or press Run or start a lesson,
   it stays away on later visits.

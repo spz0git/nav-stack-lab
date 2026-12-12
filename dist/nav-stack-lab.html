@@ -4591,6 +4591,31 @@ details.see > p {
 .toast[hidden] {
   display: none;
 }
+/* "Back to experiment n": fixed under the page's pinned bars, over the lesson, while the Try's button is out of view */
+.tryback {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+.tryback[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .tryback {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+}
 @keyframes flash {
   0%,
   40% {
@@ -29967,6 +29992,7 @@ function syncModeUI() {
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (uiMode === 'an' ? 'sim' : uiMode))));
   $('.layout').dataset.mode = uiMode;
   $('#learnview').hidden = uiMode !== 'learn';
+  if (uiMode !== 'learn') tryBackHide();
   $('#modesel').title = MODE_HINT[uiMode];
   const lb = $('#bb-learn');
   if (lb) lb.textContent = uiMode === 'learn' ? 'Simulate' : 'Learn';
@@ -30142,12 +30168,79 @@ function lessonProgRefresh(id) {
     if (whyTried(id, j)) whyShow(id, j);
   });
 }
+// After a Try: on the stacked layout (phones and tablets, where the map sits above the lesson) the page scrolls to the
+// map, and a fixed "Back to experiment <n>" button returns to the Try, where its why question waits. Where the map is
+// beside the lesson (the desktop grid) nothing scrolls. The jump leaves keyboard focus where it was.
+const gridMQ = matchMedia('(min-width: 961px) and (min-height: 600px)');
+const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let tryBack = null; // {find, io} while the back button is armed: find() gives the Try's button
+// Where the Try's result shows: the stage's rendered top (.stage has a box on tablets; on phones it is display: contents
+// and the map is its first box), or in Analyze the response and pole plots
+function stageTopEl() {
+  const an = $('#anview:not([hidden])'),
+    st = $('.stage');
+  if (an) return $('.an-main', an) || an;
+  return st.getBoundingClientRect().height > 0 ? st : $('#simview:not([hidden]) > .mapwrap');
+}
+function tryBackHide() {
+  if (tryBack) tryBack.io.disconnect();
+  tryBack = null;
+  const b = $('#try-back');
+  if (b) b.hidden = true;
+}
+gridMQ.addEventListener('change', e => e.matches && tryBackHide());
+const tryScroll = y => scrollTo({top: Math.max(0, y), behavior: reducedMQ.matches ? 'instant' : 'smooth'});
+// The height of what stays pinned over the page's top (the sticky transport) and bottom (the phone's bottom bar)
+function tryPinned() {
+  const tr = $('#transport'),
+    bb = $('.bottombar'),
+    r = tr && tr.getBoundingClientRect();
+  return {
+    top: tr && getComputedStyle(tr).position === 'sticky' ? Math.ceil(r.height) : 0, // it sticks once the lesson is in view
+    bottom: bb && getComputedStyle(bb).display !== 'none' ? bb.offsetHeight : 0
+  };
+}
+// find() returns the Try's button (a lesson's is looked up again, since opening its lesson rebuilds the card)
+function tryJump(find, label) {
+  tryBackHide();
+  if (gridMQ.matches) return;
+  const t = stageTopEl();
+  if (t) tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+  const b = find();
+  if (!b) return;
+  let bk = $('#try-back');
+  if (!bk) {
+    bk = document.createElement('button');
+    bk.type = 'button';
+    bk.id = 'try-back';
+    bk.className = 'btn tryback';
+    bk.title = 'Scroll back to the experiment button and its question';
+    bk.onclick = tryBackGo;
+    document.body.appendChild(bk);
+  }
+  bk.textContent = label;
+  // shown while the button is out of view: above the pinned bars, not behind them
+  const pin = tryPinned() || {},
+    io = new IntersectionObserver(es => (bk.hidden = es[es.length - 1].isIntersecting), {
+      rootMargin: `-${pin.top || 0}px 0px -${pin.bottom || 0}px 0px`
+    });
+  io.observe(b);
+  tryBack = {find, io};
+  bk.hidden = true;
+}
+function tryBackGo() {
+  const b = tryBack && tryBack.find();
+  if (!b) return tryBackHide();
+  tryScroll(scrollY + b.getBoundingClientRect().top - tryPinned().top - 12);
+  const li = b.closest('li'),
+    f = (li && li.querySelector('.why-opt')) || b;
+  f.focus({preventScroll: true});
+}
 const NUDGE_TITLE = 'Pick an answer above first, or press to just run it';
 // The why question after a run: three causes, one right; a pick marks the pick and the right cause and says why
 const whyTried = (id, j) => (LEARN.tried[id] || []).includes(j);
 const whyCause = t => t.replace(/\.\s*$/, '');
-const whyResText = (w, k) =>
-  k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`;
+const whyResText = (w, k) => (k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`);
 function whyHTML(w, id, j) {
   const wk = `${id}:${j}`,
     ch = LEARN.why[wk];
@@ -30361,6 +30454,7 @@ function learnPrevId(id) {
 }
 // Renders the Learn column: the list (Start here, progress, the groups, the chapters) or the open lesson, and wires every control.
 function renderLearn() {
+  tryBackHide();
   const v = $('#learnview');
   v.classList.remove('chapter');
   if (chapterOpen) return renderChapter();
@@ -30463,8 +30557,13 @@ function renderLearn() {
         const cfg = lessonItem(id).L.tries[+j][1];
         learnTried(id, +j);
         lessonProgRefresh(id);
-        if (cfg.sim) return tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}});
-        lessonGo(cfg);
+        const ex = lessonItem(id).L.tries[+j][2];
+        Promise.resolve(cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : lessonGo(cfg)).then(() =>
+          tryJump(
+            () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
+            ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson'
+          )
+        );
       })
   ); // loading the level must not undo the lesson's layers
   safEmbedFill(); // a safety Try's search or argument, back under its button
@@ -31096,8 +31195,7 @@ function renderChapter() {
         } catch (_) {
           return;
         }
-        if (cfg.sim) tryGo(cfg);
-        else lessonGo(cfg);
+        Promise.resolve(cfg.sim ? tryGo(cfg) : lessonGo(cfg)).then(() => tryJump(() => b, 'Back to the lesson'));
         chapterLiveSoon();
       })
   );

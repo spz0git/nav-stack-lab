@@ -110,6 +110,134 @@ async def settle(pg): await pg.wait_for_timeout(380); await frames(pg,2)
 async def drag(pg,x0,y0,dx,dy,button='left',steps=8):
     await pg.mouse.move(x0,y0); await pg.mouse.down(button=button)
     await pg.mouse.move(x0+dx,y0+dy,steps=steps); await pg.mouse.up(button=button); await frames(pg,2)
+# think-first s6, s9, s10, s11, s12, s13, s14: the Basic level's first screen, the Edit map menu, the estimator seg, the
+# links that open Advanced. Each context is fresh, so the page opens in Basic with the hint not yet dismissed.
+VIS="""(q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0 }"""
+async def basicux(b,watch):
+    area('Basic UX')
+    async def new(w=1440,h=900,scheme='light',hash=''):
+        ctx=await b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,has_touch=w<700,is_mobile=w<700); pg=await ctx.new_page(); watch(pg)
+        await pg.goto(page_url(hash)); await pg.wait_for_timeout(700); return ctx,pg
+    # s6 r1-r3: the hint's controls; Start lesson 1 opens the same lesson as Start here's button and hides the hint for good
+    ctx,pg=await new()
+    r=await pg.evaluate("(()=>{const h=document.querySelector('#firstrun'),b=[...h.querySelectorAll('button')];return {first:b[0].id,vis:getComputedStyle(h).display!=='none',adv:!!document.querySelector('#firstrun-adv[data-adv]')}})()")
+    check(r['first']=='firstrun-start' and r['vis'] and r['adv'],f's6 r1: the hint shows in Basic with the button first in tab order ({r})')
+    await pg.click('#firstrun-start'); await pg.wait_for_timeout(400)
+    a=await pg.evaluate("[window.__an.lessonOpen, getComputedStyle(document.querySelector('#firstrun')).display, localStorage.getItem('nav-stack-lab.firstrun')]")
+    await ctx.close(); ctx,pg=await new(); await pg.click('#tab-learn'); await pg.wait_for_timeout(300); await pg.click('#path-start'); await pg.wait_for_timeout(300)
+    b0=await pg.evaluate('window.__an.lessonOpen')
+    check(a[0] and a[0]==b0 and a[1]=='none' and a[2]=='1',f's6 r2: Start lesson 1 opens the lesson Start here\'s button opens ({a[0]} vs {b0}), hides the hint and stores it ({a})')
+    await ctx.close()
+    ctx,pg=await new(); await pg.click('#firstrun-x'); await pg.wait_for_timeout(100)
+    g1=await pg.evaluate("document.querySelector('#firstrun').hidden"); await pg.reload(); await pg.wait_for_timeout(700)
+    g2=await pg.evaluate("document.querySelector('#firstrun').hidden")
+    check(g1 and g2,f's6 r3: Got it hides the hint, and it stays hidden after a reload ({g1}, {g2})')
+    await ctx.close()
+    ctx,pg=await new(); await pg.click('#run'); await pg.wait_for_timeout(200); await pg.reload(); await pg.wait_for_timeout(700)
+    check(await pg.evaluate("document.querySelector('#firstrun').hidden"),'s6 r3: Run hides the hint for later visits too')
+    await ctx.close()
+    # s6 r5, s14 r2: Advanced hides the hint; Open full simulator switches to Advanced
+    ctx,pg=await new(); await pg.click('#firstrun-adv'); await pg.wait_for_timeout(200)
+    r=await pg.evaluate("[window.__nav.level(), getComputedStyle(document.querySelector('#firstrun')).display]")
+    check(r==['advanced','none'],f's14 r2: Open full simulator switches to Advanced and the hint goes ({r})')
+    # s14 r4: the switch stays: aria-pressed in Advanced, again returns to Basic
+    r=[await pg.evaluate(VIS,'#tg-adv'), await pg.get_attribute('#tg-adv','aria-pressed'), await pg.inner_text('#tg-adv')]
+    await pg.click('#tg-adv'); await pg.wait_for_timeout(150); r.append(await pg.evaluate('window.__nav.level()'))
+    check(r==[True,'true','Full simulator','basic'],f's14 r1, r4: Full simulator is visible, pressed in Advanced, and pressing it again returns to Basic ({r})')
+    r=await pg.evaluate("[document.querySelector('#tg-adv').title, document.querySelector('#vm-adv').textContent]")
+    check(r==['Advanced: every tab, setting, plot and the event log','Full simulator (Advanced): every tab, setting and plot'],f's14 r3: the switch and View\'s row use the same words ({r})')
+    r=await pg.evaluate("document.querySelector('#pane .adv-more').textContent")
+    check(r=='More tabs (Sensors, Mission, Vehicle) and plots in the full simulator','s14 r3: the pane note says "'+r+'"')
+    # s14 r4 and s6 r5: with a lesson open the switch is still there, the hint is not
+    await pg.evaluate("window.__an.setUIMode('learn'); window.__an.openLesson('intro:0')"); await pg.wait_for_timeout(300)
+    r=[await pg.evaluate(VIS,'#tg-adv'), await pg.evaluate("getComputedStyle(document.querySelector('#firstrun')).display")]
+    check(r==[True,'none'],f's6 r5, s14 r4: with a lesson open Full simulator shows and the hint does not ({r})')
+    r=[await pg.evaluate(VIS,q) for q in ('#speed','#scrub','#pausec','.tele-log')]
+    check(all(r),f's13 r2: with a lesson open the speed menu, recording row, Pause on contact and event log show ({r})')
+    await ctx.close()
+    # s13 r1 at the three widths; s14 r1 at 375 and 1440; light and dark
+    for w,h in ((375,812),(760,900),(1440,900)):
+        for scheme in ('light','dark'):
+            ctx,pg=await new(w,h,scheme)
+            r=[await pg.evaluate(VIS,q) for q in ('#speed','#scrub','#pausec','.tele-log')]
+            check(not any(r),f's13 r1: Basic with no lesson hides the speed menu, scrubber, Pause on contact and event log at {w} px, {scheme} ({r})')
+            if w!=760:
+                r=await pg.evaluate("(()=>{const e=document.querySelector('#tg-adv'),r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [getComputedStyle(e).display!=='none',r.width>0&&r.right<=innerWidth&&r.left>=0,e===h||e.contains(h),!!e.closest('#appbar')]})()")
+                check(all(r),f's14 r1: Full simulator is in the app bar, on screen and not covered at {w} px, {scheme} ({r})')
+                await pg.focus('#modesel button')
+                order=[]
+                for _ in range(6):
+                    await pg.keyboard.press('Tab'); order.append(await pg.evaluate("document.activeElement.id"))
+                check('tg-adv' in order,f's14 r1: Tab reaches Full simulator at {w} px, {scheme} ({order})')
+            await ctx.close()
+    # s9, s12 r1: the Edit map menu at 1440 px
+    ctx,pg=await new()
+    r=await pg.evaluate("""(()=>{const bar=document.querySelector('#maptools'),vis=e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length>0,
+      shown=[...bar.querySelectorAll('button')].filter(vis).map(b=>b.getAttribute('aria-label')),e=document.querySelector('#mt-edit');
+      return {shown,hp:e.getAttribute('aria-haspopup'),ex:e.getAttribute('aria-expanded'),menuVis:document.querySelector('#mt-menu').classList.contains('open')}})()""")
+    check(r['shown']==['Select','Goal','Goal with heading','Edit map'] and r['hp']=='menu' and r['ex']=='false' and not r['menuVis'],f's9 r1: Basic shows Select, Goal, Goal with heading and Edit map ({r})')
+    order=[]; await pg.focus('#maptools [data-tool="select"]')
+    order.append(await pg.evaluate("document.activeElement.getAttribute('aria-label')"))
+    for _ in range(3):
+        await pg.keyboard.press('Tab'); order.append(await pg.evaluate("document.activeElement.getAttribute('aria-label')"))
+    ring=await pg.evaluate("(()=>{const e=document.activeElement,c=getComputedStyle(e);return [c.outlineStyle,parseFloat(c.outlineWidth)]})()")
+    check(order==['Select','Goal','Goal with heading','Edit map'] and ring[0]!='none' and ring[1]>=2,f's12 r1: tab order Select, Goal, Goal with heading, Edit map, with a focus ring ({order}, {ring})')
+    await pg.keyboard.press('Enter'); await pg.wait_for_timeout(100)
+    r=await pg.evaluate("""(()=>{const m=document.querySelector('#mt-menu');return {open:m.classList.contains('open'),role:m.getAttribute('role'),ex:document.querySelector('#mt-edit').getAttribute('aria-expanded'),
+      items:[...m.querySelectorAll('button')].map(b=>[b.getAttribute('aria-label'),b.dataset.tool||b.id,b.getAttribute('role')])}})()""")
+    want=[['Kidnap','kidnap','menuitem'],['Beacon on/off','beacon','menuitem'],['Paint obstacles','paint','menuitem'],['Erase obstacles','erase','menuitem'],['Clear goals and trails','clearwp','menuitem']]
+    check(r['open'] and r['role']=='menu' and r['ex']=='true' and r['items']==want,f's9 r2: Enter opens the menu with the five existing buttons, each named ({r})')
+    seq=[]
+    for k in ('ArrowDown','ArrowDown','ArrowUp','End','Home'):
+        await pg.keyboard.press(k); seq.append(await pg.evaluate("document.activeElement.getAttribute('aria-label')"))
+    check(seq==['Beacon on/off','Paint obstacles','Beacon on/off','Clear goals and trails','Kidnap'],f's9 r3: the arrow keys, Home and End move between items ({seq})')
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(80)
+    r=await pg.evaluate("[document.querySelector('#mt-menu').classList.contains('open'),document.activeElement.id,document.querySelector('#map').dataset.tool]")
+    check(r==[False,'mt-edit','wp'],f's9 r3: Esc closes the menu, focus returns to Edit map, the tool stays Goal ({r})')
+    await pg.click('#mt-edit'); await pg.mouse.click(700,500); await pg.wait_for_timeout(80)
+    check(not await pg.evaluate("document.querySelector('#mt-menu').classList.contains('open')"),'s9 r3: a tap outside closes the menu')
+    await pg.click('#mt-edit'); await pg.click('#mt-menu [data-tool="paint"]'); await pg.wait_for_timeout(100)
+    r=await pg.evaluate("[document.querySelector('#mt-menu').classList.contains('open'),document.activeElement.id,document.querySelector('#mt-edit').getAttribute('aria-pressed'),document.querySelector('#mt-edit').getAttribute('aria-label'),document.querySelector('#map').dataset.tool]")
+    check(r==[False,'mt-edit','true','Edit map: Paint obstacles is on','paint'],f's9 r3, r4: choosing Paint closes the menu, focus returns, Edit map is pressed with its name ({r})')
+    await pg.keyboard.press('Escape')
+    got=[]
+    for key,tool in (('k','kidnap'),('b','beacon'),('w','paint'),('e','erase')):
+        await blur(pg); await pg.keyboard.press(key); await pg.wait_for_timeout(60)
+        got.append((tool,await pg.evaluate("[document.querySelector('#map').dataset.tool,document.querySelector('#mt-edit').getAttribute('aria-pressed'),document.querySelector('#mt-edit').getAttribute('aria-label')]")))
+        await pg.keyboard.press('Escape')
+    check(all(t[1][0]==t[0] and t[1][1]=='true' and t[1][2].startswith('Edit map: ') for t in got),f's9 r5: K, B, W and E pick their tools in Basic and Edit map shows them ({got})')
+    await blur(pg); await pg.keyboard.press('Control+k'); await pg.wait_for_timeout(200); await pg.keyboard.type('Tool: Kidnap'); await pg.wait_for_timeout(200); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(150)
+    check(await pg.evaluate("document.querySelector('#map').dataset.tool")=='kidnap','s9 r5: the palette\'s Kidnap command selects the tool in Basic')
+    await pg.keyboard.press('Escape')
+    await pg.evaluate("window.__nav.setLevel('advanced')"); await pg.wait_for_timeout(150)
+    r=await pg.evaluate("""(()=>{const vis=e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length>0,bar=document.querySelector('#maptools');
+      return [[...bar.querySelectorAll('button')].filter(vis).map(b=>b.getAttribute('aria-label')),vis(document.querySelector('#mt-edit')),document.querySelector('#clearwp').getAttribute('role')]})()""")
+    check(r[0]==['Select','Goal','Goal with heading','Kidnap','Beacon on/off','Paint obstacles','Erase obstacles','Clear goals and trails'] and not r[1] and r[2] is None,f's9 r1: Advanced keeps today\'s toolbar and has no Edit map ({r})')
+    await ctx.close()
+    # s10: the estimator seg in Basic and Advanced, and a hidden estimator that a Try selects
+    ctx,pg=await new()
+    seg="[...document.querySelectorAll('#pane .seg[data-k=\"loc\"] button')].map(b=>b.textContent+(b.getAttribute('aria-pressed')==='true'?'*':''))"
+    r=await pg.evaluate(seg)
+    check(r==['Ground truth*','Dead reckoning','EKF','Particle filter'],f's10 r1: Basic offers four estimators ({r})')
+    await pg.evaluate("window.__nav.tryGo({set:{loc:'slam'}})"); await pg.wait_for_timeout(300)
+    r=await pg.evaluate(seg)
+    check(r==['Ground truth','Dead reckoning','EKF','Particle filter','EKF-SLAM*'] and await pg.evaluate('window.__nav.level()')=='basic',f's10 r2: a Try that selects EKF-SLAM shows it pressed in Basic, and the level stays Basic ({r})')
+    await pg.evaluate("window.__nav.tryGo({set:{loc:'ekf'}})"); await pg.wait_for_timeout(200)
+    check(len(await pg.evaluate(seg))==4,'s10 r2: choosing a Basic estimator again drops the hidden button')
+    await pg.evaluate("window.__nav.setLevel('advanced')"); await pg.wait_for_timeout(200)
+    r=await pg.evaluate(seg)
+    check(len(r)==7 and r[-1]=='Your code',f's10 r1: Advanced shows all seven estimators ({r})')
+    await ctx.close()
+    # s11 r2: a link that sets EKF-SLAM opens Advanced with the new toast
+    h='#l=L1&seed=7&loc=slam'
+    ctx,pg=await new(hash=h)
+    r=[await pg.evaluate('window.__nav.level()'),await pg.evaluate(TOAST)]
+    check(r==['advanced','Switched to the full simulator (Advanced) to show “Estimator: EKF-SLAM” from the link'],f's11 r2: a link that sets EKF-SLAM opens Advanced with its toast ({r}; link {h})')
+    await ctx.close()
+    ctx,pg=await new(hash='#l=L5')
+    check(await pg.evaluate('window.__nav.level()')=='basic','s11 r2: a link that sets nothing hidden stays in Basic')
+    await ctx.close()
+
 async def controls3d(b,watch):
     area('3D controls')
     ctx=await b.new_context(viewport={'width':1440,'height':900},color_scheme='light'); pg=await ctx.new_page(); watch(pg)
@@ -309,7 +437,7 @@ async def controls3d(b,watch):
         await pg.evaluate("window.__v3.set('3d')"); await blur(pg); await pg.keyboard.press(key); await pg.wait_for_timeout(100)
         res.append([await pg.evaluate("[window.__v3.state().mode, document.querySelector('#map').dataset.tool]"), await pg.evaluate(TOAST), tool, name])
         await pg.keyboard.press('Escape')
-    await pg.evaluate("window.__v3.set('3d')"); await pg.click('#maptools [data-tool="erase"]'); await pg.wait_for_timeout(100)
+    await pg.evaluate("window.__v3.set('3d')"); await pg.click('#mt-edit'); await pg.click('#mt-menu [data-tool="erase"]'); await pg.wait_for_timeout(100)  # Basic folds Erase into Edit map
     res.append([await pg.evaluate("[window.__v3.state().mode, document.querySelector('#map').dataset.tool]"), await pg.evaluate(TOAST), 'erase', 'Erase obstacles'])
     await pg.keyboard.press('Escape')
     for (st,tool),t,want_tool,name in res:
@@ -858,8 +986,8 @@ async def main():
             area('Layout')
             await fresh(pg,'#l=L5')
             # think-first s6, s7: the hint is one line of at most 15 words, "Got it" stays; Start here shows three sentences, one button, one fold
-            fr=await pg.evaluate("(()=>{const h=document.querySelector('#firstrun'),sp=h.querySelector('span');return [sp.textContent.trim(),!!document.querySelector('#firstrun-n, #firstrun-min'),h.querySelectorAll('button').length,document.querySelector('#firstrun-x').textContent]})()")
-            check(fr[0]=='Press Run, tap the map to set goals, and open Learn to start.' and len(fr[0].split())<=15 and not fr[1] and fr[2]==1 and fr[3]=='Got it',f'the first-run hint is the one line with Got it: {fr}')
+            fr=await pg.evaluate("(()=>{const h=document.querySelector('#firstrun');return [h.querySelector('.fr-line').textContent.trim(),[...h.querySelectorAll('button')].map(b=>b.id+':'+b.textContent)]})()")
+            check(fr[0]=='The full simulator stays open: press Run and tap the map to play.' and len(fr[0].split())<=15 and fr[1]==['firstrun-start:Start lesson 1','firstrun-adv:Open full simulator','firstrun-x:Got it'],f's6 r1: the first-run hint is a Start lesson 1 button, one line, Open full simulator and Got it: {fr}')
             await pg.click('#tab-learn'); await pg.wait_for_timeout(300)
             await pg.evaluate("document.querySelector('#starthere').open=true")
             sh=await pg.evaluate("""(()=>{const d=document.querySelector('#starthere'),b=d.querySelector('.sh-body'),k=[...b.children].map(e=>e.tagName+(e.id?'#'+e.id:'')+(e.className?'.'+e.className:''));
@@ -1061,6 +1189,7 @@ async def main():
                 built=f', the map built {on3["builds"]} times' if per else ''
                 check(off['state']==on3['state'] and on3['draws']>=secs*5-1 and on3['gl'] and (not per or on3['builds']>=2),
                       f'{"s16 r7" if per else "s4 r1"}: {name}, {secs} s at seed 7: byte-identical with 3D drawn {on3["draws"]} times{built} ({len(off["state"]):,} bytes compared)')
+            await basicux(b,watch)
             await controls3d(b,watch)
             await lessons3d(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run

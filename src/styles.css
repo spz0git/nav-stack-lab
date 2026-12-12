@@ -3661,6 +3661,150 @@ details.see > p {
     display: none;
   }
 }
+/* think-first s13: Basic with no lesson open also drops the speed menu and the recording row (scrubber, Pause on contact);
+   the event log goes with .tele-log above */
+.layout[data-level='basic']:not(.lesson-open) :is(#speed, #scrub) {
+  display: none;
+}
+/* think-first s9: Basic folds Kidnap, Beacon, Paint, Erase and Clear into one "Edit map" menu. The buttons are the same
+   ones: in Advanced their wrapper is display: contents (the toolbar as before) and Edit map is not shown. */
+.mt-menu {
+  display: contents;
+}
+#mt-edit,
+.maptools .mt-lbl,
+.maptools #mt-edit .mt-car {
+  display: none;
+}
+.layout[data-level='basic'] .maptools #mt-edit {
+  display: grid;
+  place-items: center;
+}
+.layout[data-level='basic'] .maptools .mt-menu {
+  display: none;
+  position: fixed;
+  z-index: 40;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 210px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.layout[data-level='basic'] .maptools .mt-menu.open {
+  display: flex;
+}
+.layout[data-level='basic'] .maptools .mt-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.layout[data-level='basic'] .maptools .mt-menu button[aria-pressed='true'] {
+  color: var(--panel);
+}
+.layout[data-level='basic'] .maptools .mt-menu button svg {
+  margin: 0;
+  flex: 0 0 auto;
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-lbl {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  font-size: var(--fs-ui);
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-lbl kbd {
+  margin-left: auto;
+  font-family: var(--f-mono);
+  font-size: var(--fs-label);
+  opacity: 0.7;
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-sep {
+  display: block;
+  width: auto;
+  height: 1px;
+  margin: 3px 4px;
+}
+/* the menu is position: fixed, but the map's stacking context sits under the phone's sticky status strip: lift it */
+.mapwrap.mt-open {
+  z-index: 7;
+}
+@media (max-width: 760px) {
+  /* a phone's Basic toolbar is Select, Goal, Goal with heading and Edit map: no fold button, one extra control */
+  .layout[data-level='basic'] .maptools .mt-fold {
+    display: none;
+  }
+  .layout[data-level='basic'] .maptools:not(.open) :is([data-tool='select'], [data-tool='wp'], [data-tool='pose']) {
+    display: revert;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 8px;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-lbl {
+    display: inline;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-car {
+    display: block;
+    margin: 0;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-lbl {
+    font-size: var(--fs-ui);
+    white-space: nowrap;
+  }
+  .layout[data-level='basic'] .maptools .mt-menu.open button,
+  .layout[data-level='basic'] .maptools .mt-menu.open #clearwp {
+    display: flex;
+  }
+}
+/* think-first s6: the first-run hint is a button, one line and two links; it is for Basic with no lesson open */
+.firstrun {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 12px;
+}
+.firstrun .fr-line {
+  flex: 1 1 18em;
+  min-width: 0;
+}
+.firstrun .fr-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+.layout.lesson-open #firstrun,
+.layout[data-level='advanced'] #firstrun {
+  display: none;
+}
+@media (max-width: 760px) {
+  .appbar .modebar #tg-adv {
+    margin-left: 10px;
+    border: 1px solid var(--line);
+  }
+  .firstrun .btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+  .firstrun .fr-links {
+    margin-left: 0;
+    gap: 20px;
+  }
+  .firstrun .linkbtn {
+    min-height: 32px;
+  }
+}
 /* four tabs need no pipeline numbers (2, 3, 5, 6 would read as gaps) */
 .layout[data-level='basic'] .tabs .tab small {
   display: none;

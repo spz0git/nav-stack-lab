@@ -21,9 +21,9 @@ Predict: You press the button. Which comes first?
 - Nothing is drawn until the robot reaches goal 1
 Answer: 1
 Why: Why does the Cross-track plot jump at each corner and sit near zero between them?
-- The path turns sharply, and the robot needs time to swing round. :: On the plot the error is near zero along each straight line and rises only where the path turns, up to 0.41 m.
-- The planner redraws a worse path every tick. :: Last plan changes only at a goal, four times in all, and every path is a straight line.
-- The robot loses track of where it is at corners. :: The strip shows the pose as known on L1, and Localize stays grey, so there is no estimate to be wrong.
+- The path turns sharply; the robot needs a moment to swing round. :: On the Cross-track plot the error sits near zero along each line and rises only after a goal, up to 0.41 m.
+- The planner draws a worse path every tick. :: Last plan changes only at a goal, four times in all, and every path is a straight line.
+- The robot loses track of where it is at corners. :: The strip shows the pose as known and the Localize light stays grey, so there is no estimate to go wrong.
 Answer: 0
 
 ## Try: The same loop among shelves (L2)
@@ -37,10 +37,10 @@ Predict: On the warehouse floor, what does the first path look like?
 - There is no path until the robot has explored the floor
 Answer: 1
 Why: Why does the planner on L2 have to search, when on L1 it only drew a line?
-- A straight line to the goal would run into a shelf. :: The map shows shelves between the robot and goal 1, so only a searched path through the aisles stays clear.
-- The robot cannot sense where the shelves are. :: The true map is given on L2, so every shelf is on the map before the robot moves.
-- Goal 1 is farther away than on L1. :: Last plan reads 8.6 m for goal 1, shorter than 12.8 m on L1, yet it still needs a search.
-Answer: 0
+- The robot cannot sense where the shelves are. :: L2 hands the planner the true map, so every shelf is on the map before the robot moves.
+- A straight line to each goal would run into a shelf. :: The map shows shelves between the robot and every goal, so only a path round them, through the aisles, stays clear.
+- Goal 1 is farther away than on L1. :: Last plan reads 8.6 m for goal 1, shorter than L1's 12.8 m, yet it still needs a search.
+Answer: 1
 
 ## Think about
 Q: The planner runs once per goal, but the controller runs every tick. Why not plan every tick too?

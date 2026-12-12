@@ -14,6 +14,11 @@ cfg: {"sim":true,"level":{"format":"nav-stack-lab-level","version":1,"name":"Ope
 Setup: The empty room in 3D, seen from behind the robot (Chase). The faint amber sheet around the robot is the lidar's slice; the amber dots on the walls are its hits.
 See: The person stands at the far wall. At 5.55 s they come within the lidar's 8 m reach: a grey dotted ring appears around them, and at 5.75 s it turns solid orange. They start walking when the robot is about 3 m short of their path. At 10.65 s the robot slows for them, 4.8 m away (the event log: “Speed planner: yielding”), and it passes 1.0 m from them. No contact.
 Shows: Nothing blocks the beams, so the robot finds the person as far away as its lidar reaches. It has a confirmed track four seconds before they start walking, and the crossing costs it only a slow-down. On seeds 2 to 5 the run is the same.
+Why: Why did the robot have a confirmed track on the person four seconds before they moved?
+- The planner knew the person's route from the level. :: No ring exists until the beams reach them at 5.55 s; before that the robot has no track.
+- The robot saw them only once they began to walk. :: The ring was already solid at 5.75 s; they began to walk at 10.15 s, four seconds later.
+- Nothing blocks the beams, so the lidar sees them at full reach. :: In the 3D view a dotted ring appears 8 m away at 5.55 s and turns solid at 5.75 s, long before they walk.
+Answer: 2
 
 ## Try: Behind a pillar
 cfg: {"sim":true,"level":{"format":"nav-stack-lab-level","version":1,"name":"Room with a pillar","about":"One person waits at the far wall until the robot comes near, then walks across its path. A pillar hides them for a moment.","size":[16,8],"walls":true,"shapes":[{"circle":[11.65,3.85,0.2]}],"beacons":[[1,7],[15,7],[8,0.6]],"start":[1.5,2.5,0],"goals":[[14.5,2.5]],"people":[{"from":[12.6,7.2],"to":[12.6,0.8],"speed":1.2,"mode":"pause","wait":60,"trigger":{"near":[10.5,2.5],"r":1}}],"settings":{"agents":"lidar","spd":"st"}},"view":"3d","cam":"orbit"}
@@ -25,6 +30,11 @@ Predict: The person passes behind the pillar. Their track…
 - Carries on: its ring stays solid and moves with them, and it picks them up again
 - Stops where they were last seen, and its rings stand still
 Answer: 1
+Why: Why does the person's track survive the half second behind the pillar?
+- The tracker keeps guessing their walking speed while no hits come back. :: No hits return from 11.75 to 12.25 s, yet the solid ring keeps moving through the pillar, and no new ring starts.
+- The lidar sees past the pillar, so they were never hidden. :: The slice has a gap behind the pillar, and no hits come back from the person for half a second.
+- The tracker lost them and restarted a new track on top. :: No dotted ring appears when they come out: the same solid ring is around them, so the track never ended.
+Answer: 0
 
 ## Try: Out from behind a shelf
 cfg: {"sim":true,"level":{"format":"nav-stack-lab-level","version":1,"name":"Room with a shelf","about":"One person waits at the far wall until the robot comes near, then walks across its path. A shelf hides them until they step out.","size":[16,8],"walls":true,"shapes":[{"rect":[9,3.2,3,3.8]}],"beacons":[[1,7],[15,7],[8,0.6]],"start":[1.5,2.5,0],"goals":[[14.5,2.5]],"people":[{"from":[12.6,7.2],"to":[12.6,0.8],"speed":1.2,"mode":"pause","wait":60,"trigger":{"near":[10.5,2.5],"r":1}}],"settings":{"agents":"lidar","spd":"st"}},"view":"3d","cam":"orbit"}
@@ -35,6 +45,11 @@ Predict: When does a ring first appear around the person?
 - While they are still in the shelf's shadow, out of the beams' reach
 - As soon as the beams reach any part of them past the corner, dotted first
 - Only when they reach the robot's path, right in front of it
+Answer: 1
+Why: Why did the robot make contact here, when it slowed in time in the open room?
+- The tracker needs longer to confirm a person here. :: The ring turns from dotted to solid in 0.2 s, 12.55 to 12.75 s, exactly as in the open room.
+- It first saw them 2.1 m away, too late to stop. :: The first grey ring appears at 12.55 s, 2.1 m away; the Collisions count goes up and the log says Contact with a person.
+- This person walks faster than the one in the open room. :: It is the same person, route and moment as in the open room, so the walk is the same 1.2 m/s.
 Answer: 1
 
 ## Think about

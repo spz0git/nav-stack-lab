@@ -19,6 +19,11 @@ Predict: The robot drives past a closed room without looking in. What does the m
 - Grey (unknown), until a beam gets in through a doorway
 - Dark (occupied), because the room is walled in
 Answer: 1
+Why: Why does the map fill in gradually as the robot drives, instead of appearing whole?
+- The robot holds the true map and reveals it slowly. :: The true-map outline shows walls where the robot's own map is still grey, so the robot does not hold the true map.
+- Position error smears the map until the filter settles. :: The EKF keeps the pose within about 12 cm, and the dark cells sit on the ghost's walls from the first seconds.
+- The lidar only maps cells its beams reach from the robot's position. :: Floor seen is 33 % after 10 s and climbs as the robot drives; the grey is where no beam has reached.
+Answer: 2
 
 ## Try: Hide the true map
 cfg: {"sim":true,"level":3,"layers":{"ghost":false},"tab":"view"}
@@ -29,6 +34,11 @@ Predict: What does the planner do with the grey, unknown cells?
 - It treats them as free, plans through them, and replans when a wall appears
 - It treats them as walls and only plans through cells it has seen
 - It waits until the whole building is mapped before planning
+Answer: 0
+Why: Why does the event log read "Replan (path blocked)" when a wall turns up?
+- The planner treats grey, unknown cells as free. :: The first path is drawn through grey cells; each wall that turns up across it brings a Replan (path blocked) in the event log.
+- The position estimate jumped, so the path no longer fitted. :: The Position error stays under about 12 cm through the run, so the robot always knew where it was.
+- A person or moving obstacle stepped onto the path. :: L4 has no people or moving obstacles; the blocking walls were there all along, only not yet mapped.
 Answer: 0
 
 ## Think about

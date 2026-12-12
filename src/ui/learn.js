@@ -211,12 +211,6 @@ function lessonProgRefresh(id) {
   });
 }
 const NUDGE_TITLE = 'Pick an answer above first, or press to just run it';
-const escAttr = h => h.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const labelText = h => {
-  const d = document.createElement('div');
-  d.innerHTML = h;
-  return d.textContent.replace(/\s+/g, ' ').trim();
-};
 // The why question after a run: three causes, one right; a pick marks the pick and the right cause and says why
 const whyTried = (id, j) => (LEARN.tried[id] || []).includes(j);
 const whyCause = t => t.replace(/\.\s*$/, '');
@@ -259,13 +253,13 @@ function whyPick(div, k) {
 // [label, cfg, {setup, see, shows}]; explained tries render as numbered cards. L.q = [[question, answer], …].
 function lessonBodyHTML(L, id) {
   const explained = L.tries.some(t => t[2]),
-    // Labels are restored after marking: \u0002 the label as HTML, \u0004 the label as an attribute (data-label), \u0005
-    // "Predict first", \u0006 the label as plain text (aria-label). A Try with a Predict reads "Predict first", dimmed,
-    // until its pick is made (predPick restores the label); it still runs.
-    btn = j => {
-      const x = L.tries[j][2],
-        nudge = x && x.predict && LEARN.pred[`${id}:${j}`] == null;
-      return `<button class="btn${nudge ? ' nudge' : ''}${(LEARN.tried[id] || []).includes(j) ? ' tried' : ''}" data-try="${id}:${j}"${nudge ? ` data-label="\u0004${j}\u0004" aria-label="\u0006${j}\u0006" title="${NUDGE_TITLE}"` : ''}>${nudge ? '\u0005' : `\u0002${j}\u0002`}</button>`;
+    // A Try with a Predict has its button below the answers, "Run experiment <n>", dimmed (nudge) until the pick is made
+    // (predPick undims it); it still runs. The label is fixed text, so it needs no marking. Others: the lesson's label.
+    btn = (j, below) => {
+      const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '';
+      if (!below) return `<button class="btn${tried}" data-try="${id}:${j}">\u0002${j}\u0002</button>`;
+      const nudge = LEARN.pred[`${id}:${j}`] == null;
+      return `<button class="btn${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
     };
   // Predict first: an experiment with a `predict` question hides "What you will see" until the learner has picked an
   // answer (or opens it); the pick is remembered in this browser. Without a question the text shows as before.
@@ -280,11 +274,11 @@ function lessonBodyHTML(L, id) {
           const shows = x.shows ? `<p><b>What it shows.</b> ${x.shows}</p>` : '',
             see = (x.see ? `<p><b>What you will see.</b> ${x.see}</p>` : '') + shows;
           return (
-            `<li><div class="exp-head">${btn(j)}</div>` +
+            `<li><div class="exp-head">${pr ? '' : btn(j)}</div>` +
             (t[1].saf ? `<div class="saf-embed" data-safk="${id}:${j}"></div>` : '') + // its search or argument (ui/safety.js)
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
-              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div><p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
+              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
                 `<details class="see"${ch != null ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
             (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
@@ -308,9 +302,6 @@ function lessonBodyHTML(L, id) {
   return (
     glossMarkFor(L, L.b + triesAndCode + check + q)
       .replace(/\u0002(\d+)\u0002/g, (_, j) => L.tries[+j][0])
-      .replace(/\u0004(\d+)\u0004/g, (_, j) => escAttr(L.tries[+j][0]))
-      .replace(/\u0006(\d+)\u0006/g, (_, j) => escAttr(labelText(L.tries[+j][0])) + ', predict first')
-      .replace(/\u0005/g, 'Predict first')
       .replace('\u0003', () => code) + glossTermsHTML(L)
   );
 }
@@ -385,13 +376,11 @@ function predPick(div, k) {
   div.querySelector('.pred-res').innerHTML = predResText(pr, k); // the options are the lesson's own HTML (MathML from its TeX)
   const d = div.nextElementSibling;
   if (d && d.classList.contains('see')) d.open = true;
-  const nb = div.closest('li') && div.closest('li').querySelector('button.nudge[data-try]');
+  const nb = div.querySelector('button.nudge[data-try]');
   if (nb) {
     nb.classList.remove('nudge');
     nb.removeAttribute('aria-label');
     nb.removeAttribute('title');
-    nb.innerHTML = nb.dataset.label; // the label as the lesson wrote it, with its tags
-    nb.removeAttribute('data-label');
   }
 }
 // The numeric self-check: right within the tolerance, or the working after a second miss. A worked answer need not be

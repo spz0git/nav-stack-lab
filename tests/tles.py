@@ -44,8 +44,9 @@ async def main():
         print('SELFCHECK',sc)
         want={'27.6':('ok','Right.'),'28':('ok','Close enough'),'26.5':('ok','Close enough'),'30':('no',''),'count 595':('no','')}
         errs+=[f'SELFCHECK {v}: {sc[v]}' for v,(k,t) in want.items() if sc[v][0]!=k or not sc[v][1].startswith(t)]
-        # "Predict first" (think-first s1 r1-r5): a Try with a Predict reads "Predict first", dimmed, until its pick; one
-        # without shows its own label at full strength. Not disabled, named by its label plus ", predict first".
+        # "Run experiment <n>" (think-first s1 r1-r6): a Try with a Predict has its button directly below the answers,
+        # dimmed, until its pick; the card head has no button. One without a Predict keeps its button in the head (or the
+        # tries row) with its own label at full strength. Not disabled, named "Run experiment <n>, pick an answer first".
         await pg.reload(); await pg.wait_for_timeout(600)
         nd=await pg.evaluate("""()=>{const A=window.__an,tx=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\\s+/g,' ').trim();},bad=[];let withP=0,without=0,nudged=0,whys=0;
           for(const G of A.LESSON_GROUPS())G.items.forEach((L,i)=>L.tries.forEach((t,j)=>{
@@ -54,15 +55,18 @@ async def main():
             const cs=getComputedStyle(b),lbl=tx(t[0]);
             if(x.why){whys++;if(x.why.opts.length!==3||!(x.why.a>=0&&x.why.a<3))bad.push('why shape '+G.id+':'+i+':'+j);}
             if(x.predict){withP++;
-              if(b.textContent!=='Predict first')bad.push('text '+b.dataset.try+': '+b.textContent);
+              if(b.textContent!=='Run experiment '+(j+1))bad.push('text '+b.dataset.try+': '+b.textContent);
               if(!b.classList.contains('nudge'))bad.push('no nudge '+b.dataset.try);else nudged++;
               if(cs.opacity!=='0.55')bad.push('opacity '+b.dataset.try+' '+cs.opacity);
               if(b.disabled||b.hasAttribute('aria-disabled'))bad.push('disabled '+b.dataset.try);
-              if(b.getAttribute('aria-label')!==lbl+', predict first')bad.push('name '+b.dataset.try+': '+b.getAttribute('aria-label'));
+              if(b.getAttribute('aria-label')!=='Run experiment '+(j+1)+', pick an answer first')bad.push('name '+b.dataset.try+': '+b.getAttribute('aria-label'));
               if(b.title!=='Pick an answer above first, or press to just run it')bad.push('title '+b.dataset.try);
-              if(tx(b.dataset.label)!==lbl)bad.push('data-label '+b.dataset.try);
+              const po=b.closest('li').querySelector('.predict .pred-opts');
+              if(!po||po.nextElementSibling!==b)bad.push('position '+b.dataset.try);
+              if(b.closest('.exp-head')||b.closest('li').querySelector('.exp-head button'))bad.push('head button '+b.dataset.try);
             }else{without++;
-              if(b.classList.contains('nudge')||cs.opacity!=='1'||b.textContent.trim()!==lbl||b.hasAttribute('aria-label'))bad.push('plain '+b.dataset.try);}
+              if(b.classList.contains('nudge')||cs.opacity!=='1'||b.textContent.trim()!==lbl||b.hasAttribute('aria-label'))bad.push('plain '+b.dataset.try);
+              if(b.closest('li')&&!b.closest('.exp-head'))bad.push('plain not in head '+b.dataset.try);}
           }));
           return {withP,without,nudged,whys,bad};}""")
         print('NUDGE',nd); errs+=['NUDGE '+x for x in nd['bad']]

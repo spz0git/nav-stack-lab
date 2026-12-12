@@ -62,7 +62,7 @@ async def main():
                     if errs: bad.append((lvl,i,j,errs[:])); errs.clear()
                     await pg.keyboard.press('Space')
             print('L%d tries'%(lvl+1),nb)
-        # Predict first and the why question (think-first s1 r3, s2, s5): a fresh browser, lesson intro:0
+        # The nudged run button and the why question (think-first s1 r3, s2, s5): a fresh browser, lesson intro:0
         flow=[]
         ctx=await b.new_context(viewport={'width':1440,'height':900}); fp=await ctx.new_page()
         fp.on('pageerror', lambda e: flow.append('PAGEERROR '+str(e)))
@@ -74,7 +74,7 @@ async def main():
         async def facts(sel):
             return await fp.evaluate("""s=>{const b=document.querySelector(s);return {t:b.textContent.trim(),nudge:b.classList.contains('nudge'),op:getComputedStyle(b).opacity,dis:b.disabled,tried:b.classList.contains('tried')}}""",sel)
         await opn()
-        f=await facts(T0); chk('nudge at start',f['nudge'] and f['t']=='Predict first' and f['op']=='0.55' and not f['dis'],f)
+        f=await facts(T0); chk('nudge at start',f['nudge'] and f['t']=='Run experiment 1' and f['op']=='0.55' and not f['dis'],f)
         chk('why absent before the press',await fp.locator('#learnview .why').count()==0)
         await fp.evaluate("window.__li=document.querySelector('#learnview button[data-try=\"intro:0:0\"]').closest('li')")
         await fp.click(T0); await fp.wait_for_timeout(500)            # pressed before any pick: it still runs (s1 r3)
@@ -85,7 +85,7 @@ async def main():
         chk('why result empty',(await fp.locator('.why[data-wk="intro:0:0"] .why-res').inner_text()).strip()=='')
         # the pick (right answer is option 1): label back at once, same card (s2 r1)
         await fp.locator('.predict[data-pk="intro:0:0"] .pred-opt').nth(1).click()
-        f=await facts(T0); chk('label after pick',not f['nudge'] and f['t'].startswith('Run L1') and f['op']=='1',f)
+        f=await facts(T0); chk('label after pick',not f['nudge'] and f['t']=='Run experiment 1' and f['op']=='1',f)
         chk('no re-render',await fp.evaluate("window.__li.isConnected"))
         chk('other Try still nudged',(await facts(T1))['nudge'])
         # a wrong why pick: marks, gives its reason and the cause; the others stay pressable (s5 r2, r4)
@@ -104,9 +104,9 @@ async def main():
         chk('reload: other Try nudged',(await facts(T1))['nudge'])
         chk('reload: why kept',await fp.locator(W+' .why-opt[aria-pressed="true"]').count()==1 and (await fp.locator(W+' .why-res').inner_text()).startswith('Right: '))
         sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('stored',sv['why'].get('intro:0:0')==0 and sv['pred'].get('intro:0:0')==1,sv)
-        # the lesson's Reset brings "Predict first" back and clears the why (s2 r3, s5 r3)
+        # the lesson's Reset brings the nudge back and clears the why (s2 r3, s5 r3)
         await fp.click('.lp-reset'); await fp.wait_for_timeout(300); await opn()
-        f=await facts(T0); chk('reset: nudge back',f['nudge'] and f['t']=='Predict first' and not f['tried'],f)
+        f=await facts(T0); chk('reset: nudge back',f['nudge'] and f['t']=='Run experiment 1' and not f['tried'],f)
         chk('reset: why gone',await fp.locator('#learnview .why').count()==0)
         sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('reset: stored',not sv['why'] and not sv['pred'],sv)
         # Reset all progress: pick again, then clear everything from the list

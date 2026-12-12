@@ -4,6 +4,11 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- On a phone, the 3D view's note under the map ("The simulation is flat (2D)…") stays within two lines in every
+  browser; in some it wrapped to a third.
+
 ## v86 · 2026-12-09
 
 - The map has a **3D view**: press 3D above the map (or D) to see the same robot, room and moment in perspective, live

@@ -4,6 +4,14 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- The first-run hint under the map is one line: press Run, tap the map to set goals, and open Learn.
+- **Start here** is shorter: three sentences and one button, "Start with lesson 1" (or the next lesson once you have
+  begun). Who it is for, how the pieces fit and the list of lessons are under "More about Start here".
+- On a phone, Basic no longer shows the four health lights above the map until a lesson is open; Advanced shows them
+  as before.
+
 ## v86 · 2026-12-09
 
 - The map has a **3D view**: press 3D above the map (or D) to see the same robot, room and moment in perspective, live

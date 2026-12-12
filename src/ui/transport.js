@@ -264,8 +264,6 @@ function firstRunDone() {
   if (h) h.hidden = true;
 }
 $('#firstrun-x').onclick = firstRunDone;
-if ($('#firstrun-min')) $('#firstrun-min').textContent = firstPassMinutes();
-if ($('#firstrun-n')) $('#firstrun-n').textContent = (NUM_WORDS[LEARN_PATH.length] || String(LEARN_PATH.length)).toLowerCase();
 $('#run').onclick = () => {
   exitReplay();
   running = !running;

@@ -3355,6 +3355,19 @@ details.see > p {
 .sh-body p {
   max-width: none;
 }
+.sh-body > .btn {
+  align-self: flex-start;
+}
+.sh-more > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.sh-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
 .starthere ol.path {
   margin: 0;
   padding-left: 1.4em;
@@ -3618,6 +3631,12 @@ details.see > p {
 @container (min-width:620px) {
   .layout[data-level='basic']:not(.lesson-open) .tele-grid {
     grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  }
+}
+/* think-first s8: on a phone Basic shows the map and Run first; the four lights return in Advanced or with a lesson open */
+@media (max-width: 760px) {
+  .layout[data-level='basic']:not(.lesson-open) #health {
+    display: none;
   }
 }
 /* four tabs need no pipeline numbers (2, 3, 5, 6 would read as gaps) */

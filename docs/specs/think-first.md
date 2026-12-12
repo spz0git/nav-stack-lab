@@ -23,6 +23,7 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 - s12 [ux] Every new or changed control must work by keyboard with a visible focus, have a label, and fit at 375, 760 and 1440 px in light and dark. — verified by: test
 - s13 [ux] In Basic with no lesson open, the speed menu, "Pause on contact", the recording scrubber and the event log must be hidden; Advanced and an open lesson show them (C22). — verified by: test
 - s14 [ux] Basic must show, on the first screen at 375 and 1440 px, a visible way into the full simulator (Advanced) whose words say it is the full simulator (C23). — verified by: test
+- s15 [ux] Pressing a lesson's or chapter's Try button where the map is not beside the lesson (the stacked layout, phones and tablets) must bring the simulator into view, and the learner must be able to get back to that experiment in one press (C27, C28). — verified by: test
 
 ## Requirements by area
 ### Learning
@@ -116,6 +117,11 @@ Details for the builder:
 - r2 After the hint's line, a link button "Open full simulator" (data-adv) must switch to Advanced; it hides with the hint. — verified by: test
 - r3 The terms must match: View's row "Full simulator (Advanced): every tab, setting and plot"; the pane note "More tabs (Sensors, Mission, Vehicle) and plots in the full simulator"; the toast "Switched to the full simulator (Advanced) to show <what>". — verified by: test, review
 - r4 `#tg-adv` must stay visible after Got it, after lesson 1, with a lesson open and in Advanced, aria-pressed="true" in Advanced; pressing it again returns to Basic. — verified by: test
+**s15** (C27, C28)
+- r1 The stacked layout is every viewport where the desktop grid does not apply, i.e. not `(min-width: 961px) and (min-height: 600px)` (src/styles.css ~5142). There, pressing any Try button (lesson: src/ui/learn.js ~525; chapter: src/ui/chapters.js ~336), with or without a pick, must scroll the page so the top of `.stage` (the map and the transport bar) is at the top of the viewport, after the Try's cfg is applied; smooth, or instant under prefers-reduced-motion. A Try that opens Analyze (lessonGo) scrolls to where its result shows. — verified by: test (at 375 and 760 px: `.stage` top within 0–8 px of the viewport top after the press)
+- r2 Where the map is beside the lesson (the desktop grid), the press must not scroll the page or the lesson column. — verified by: test (at 1440 px: scroll positions unchanged)
+- r3 After the jump, a button "Back to experiment <n>" (the Try's number in its lesson; "Back to the lesson" for a Try without a number) must show fixed near the bottom of the viewport, not covering Run or the status strip, while that Try's button is out of view. Pressing it must scroll back so the Try's button is in view with its why question below it, and move focus to the why question's first cause if there is one, else to the Try's button. It hides when the Try's button scrolls back into view, on another Try, on closing the lesson, and on leaving Learn. — verified by: test
+- r4 The jump must not move keyboard focus; the back button must have an accessible name, a visible :focus-visible ring and fit at 375 and 760 px in light and dark. — verified by: test
 Details for the builder (s6, s13, s14):
 - src/index.html:65 (hint markup); src/ui/transport.js:258-266 (`firstRun` is an in-memory `let` today: store the dismissal; wire #firstrun-start to the #path-start action); src/ui/polish.js:378-386 (placeTools moves #tg-adv into the phone's tools sheet below 760 px: keep it in the bar; if it cannot fit at 375 px, stop and say so); polish.js ~118, ~128 (labels); src/ui/panes.js ~418 (the pane note); src/ui/workspace.js ~203 (the toast); src/styles.css ~2236 and ~5208 (hint layout); the Basic rules in styles.css ~3612 for s13.
 - The level is still "advanced" in code, hashes and lessons; only the visible words change. learn.js:466's "advanced" lesson tag is a different meaning: leave it.

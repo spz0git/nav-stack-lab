@@ -674,6 +674,88 @@ ON_RAISE=r'''([boxes, txts]) => { const rgba=s=>{const m=s.match(/[\d.]+/g)||[0,
     const bg=under(el), fg=rgba(getComputedStyle(el).color), a=lum(fg), b=lum(bg);
     out.push([q, same(bg,raise), +((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2)]); }
   return out; }'''
+# think-first s15 (C27, C28): a Try brings the simulator into view where the map sits above the lesson (every viewport
+# but the desktop grid), and "Back to experiment <n>" returns to it. The stage's rendered top is .stage itself on tablets;
+# on phones .stage is display: contents, so it is the map's top (the same rule as stageTopEl in src/ui/learn.js).
+STAGE_TOP="""() => { const st=document.querySelector('.stage');
+  const e=st.getBoundingClientRect().height>0?st:document.querySelector('#simview:not([hidden]) > .mapwrap'); return e.getBoundingClientRect().top; }"""
+TRYB="""() => { const k=document.querySelector('#try-back'), cs=k&&getComputedStyle(k);
+  return {shown:!!k && !k.hidden && k.getClientRects().length>0, txt:k&&k.textContent, pos:cs&&cs.position}; }"""
+VISBTN="""(sel) => { const b=[...document.querySelectorAll(sel)].find(e=>e.offsetParent), r=b.getBoundingClientRect(), tr=document.querySelector('#transport'),
+  top=tr&&getComputedStyle(tr).position==='sticky'?tr.getBoundingClientRect().height:0, bb=document.querySelector('.bottombar'), bot=bb&&getComputedStyle(bb).display!=='none'?bb.offsetHeight:0;
+  return r.top>=top-1 && r.bottom<=innerHeight-bot+1; }"""
+async def tryjump(b,watch):
+    area('Try jump')
+    async def new(w,h,scheme='light',hash='#lesson=intro:2',rm=False):
+        ctx=await b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,has_touch=w<700,is_mobile=w<700,reduced_motion='reduce' if rm else 'no-preference'); pg=await ctx.new_page(); watch(pg)
+        await pg.goto(page_url(hash)); await pg.wait_for_timeout(800); return ctx,pg
+    TRY='[data-try]:visible'
+    for w,h in [(375,812),(760,900),(900,700)]:
+        for scheme in ('light','dark'):
+            ctx,pg=await new(w,h,scheme)
+            btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed()
+            # r4: the press (by keyboard) does not move focus; r1: no pick made (the button is dimmed), the stage top at the viewport top
+            await btn.focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1300)
+            top=await pg.evaluate(STAGE_TOP); foc=await pg.evaluate("document.activeElement.dataset.try||document.activeElement.tagName")
+            check(0<=top<=8 and foc=='intro:1:0',f's15 r1, r4: at {w}x{h} {scheme}, a Try pressed with no pick puts the stage top at {top:.1f} px and leaves focus on the button ({foc})')
+            bk=await pg.evaluate(TRYB)
+            check(bk['shown'] and bk['txt']=='Back to experiment 1' and bk['pos']=='fixed',f's15 r3: the back button shows, fixed, reading {bk["txt"]!r}')
+            # r3: not over Run or the status strip, inside the viewport, above the phone's bottom bar; r4: fits, has a name, shows its ring
+            g=await pg.evaluate("""() => { const k=document.querySelector('#try-back').getBoundingClientRect(), o=s=>{const e=document.querySelector(s); if(!e) return false; const r=e.getBoundingClientRect(); return !(k.right<=r.left||k.left>=r.right||k.bottom<=r.top||k.top>=r.bottom);}, bb=document.querySelector('.bottombar');
+                const bbr=bb&&getComputedStyle(bb).display!=='none'&&bb.getBoundingClientRect();
+                document.querySelector('#try-back').focus(); const f=document.querySelector('#try-back'), cs=getComputedStyle(f);
+                return {run:o('#run'), status:o('#status'), bar:bbr?k.bottom<=bbr.top:true, fit:k.left>=0&&k.right<=innerWidth&&k.top>=0&&k.bottom<=innerHeight,
+                  ring:f.matches(':focus-visible')&&cs.outlineStyle!=='none'&&parseFloat(cs.outlineWidth)>=2, name:f.textContent.trim().length>0, w:Math.round(k.width)}; }""")
+            check(not g['run'] and not g['status'] and g['bar'] and g['fit'] and g['ring'] and g['name'],f's15 r3, r4: at {w}x{h} {scheme} the button covers neither Run nor the status strip, sits above the bottom bar, fits ({g["w"]} px wide), has a name and a focus ring ({g})')
+            cc=await pg.evaluate(CONTRAST,['#try-back'])
+            check(cc[0][1] and cc[0][1]>=4.5,f's15 r4: the button text has contrast {cc[0][1]} in {scheme} at {w} px')
+            if scheme=='light' and w==375:
+                # r3: pressing it scrolls the Try's button into view with the why question below it and focuses the first cause
+                await pg.click('#try-back'); await pg.wait_for_timeout(1300)
+                r=await pg.evaluate("""(sel) => { const f=document.activeElement, b=document.querySelector('[data-try="intro:1:0"]'), w=b.closest('li').querySelector('.why');
+                    return {focus:f.className, inLi:f.closest('li')===b.closest('li'), below:!!w && w.getBoundingClientRect().top>=b.getBoundingClientRect().bottom-1}; }""")
+                inview=await pg.evaluate(VISBTN,'[data-try="intro:1:0"]')
+                bk=await pg.evaluate(TRYB)
+                check(inview and r['below'] and r['inLi'] and 'why-opt' in r['focus'] and not bk['shown'],f's15 r3: Back brings the button into view with the why question under it, focuses its first cause and hides ({r}, in view {inview})')
+                # hides when the Try's button scrolls into view; another Try re-labels it; closing the lesson and leaving Learn hide it
+                await pg.evaluate("document.querySelector('[data-try=\"intro:1:1\"]').click()"); await pg.wait_for_timeout(1300)
+                bk=await pg.evaluate(TRYB)
+                check(bk['shown'] and bk['txt']=='Back to experiment 2',f's15 r3: another Try moves the button to that Try ({bk})')
+                await pg.evaluate("document.querySelector('[data-try=\"intro:1:1\"]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(400)
+                check(not (await pg.evaluate(TRYB))['shown'],'s15 r3: the button hides once the Try\'s button is in view')
+                await pg.evaluate("document.querySelector('[data-try=\"intro:1:1\"]').click()"); await pg.wait_for_timeout(1300)
+                await pg.evaluate("window.scrollTo(0,document.body.scrollHeight)"); await pg.wait_for_timeout(300)
+                await pg.evaluate("document.querySelector('#learn-back').click()"); await pg.wait_for_timeout(300)
+                check(not (await pg.evaluate(TRYB))['shown'],'s15 r3: closing the lesson hides the button')
+                await ctx.close()
+                # leaving Learn hides it (a fresh page)
+                ctx,pg=await new(w,h)
+                await pg.locator(TRY).first.click(); await pg.wait_for_timeout(1300)
+                shown=(await pg.evaluate(TRYB))['shown']
+                await pg.evaluate("document.querySelector('#bb-learn').click()"); await pg.wait_for_timeout(300)
+                check(shown and not (await pg.evaluate(TRYB))['shown'],'s15 r3: leaving Learn hides the button')
+            await ctx.close()
+    # r1: with a pick (the same Try after answering its Predict), a chapter's Try, and a Try that opens Analyze
+    ctx,pg=await new(375,812)
+    await pg.locator('.pred-opt:visible').first.click(timeout=5000); await pg.wait_for_timeout(100)
+    await pg.locator(TRY).first.click(); await pg.wait_for_timeout(1300)
+    top=await pg.evaluate(STAGE_TOP); check(0<=top<=8,f's15 r1: a Try pressed after a pick puts the stage top at {top:.1f} px at 375'); await ctx.close()
+    for w,h in [(375,812),(760,900)]:
+        ctx,pg=await new(w,h,hash='#notes=ch1'); btn=pg.locator('button.try:visible').first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(1300)
+        top=await pg.evaluate(STAGE_TOP); bk=await pg.evaluate(TRYB)
+        check(0<=top<=8 and bk['shown'] and bk['txt']=='Back to the lesson',f's15 r1, r3: a chapter Try at {w} px puts the stage top at {top:.1f} px and offers {bk["txt"]!r}'); await ctx.close()
+        ctx,pg=await new(w,h,hash='#lesson=ctl:2'); btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(1300)
+        r=await pg.evaluate("() => { const a=document.querySelector('#anview'), m=a.querySelector('.an-main').getBoundingClientRect(); return {an:!a.hidden, top:m.top}; }")
+        check(r['an'] and 0<=r['top']<=8,f's15 r1: a Try that opens Analyze scrolls to its response plots at {w} px ({r})'); await ctx.close()
+    # r1: instant under prefers-reduced-motion (the jump has landed 150 ms after the press)
+    ctx,pg=await new(375,812,rm=True); btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(150)
+    top=await pg.evaluate(STAGE_TOP); check(0<=top<=8,f's15 r1: with reduced motion the jump is instant (stage top {top:.1f} px after 150 ms)'); await ctx.close()
+    # r2: on the desktop grid nothing scrolls and there is no button
+    ctx,pg=await new(1440,900); btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed()
+    before=await pg.evaluate("[scrollY, document.querySelector('#learnview').scrollTop, document.querySelector('.right')&&document.querySelector('.right').scrollTop]")
+    await btn.click(); await pg.wait_for_timeout(1300)
+    after=await pg.evaluate("[scrollY, document.querySelector('#learnview').scrollTop, document.querySelector('.right')&&document.querySelector('.right').scrollTop]")
+    check(before==after and not (await pg.evaluate(TRYB))['shown'],f's15 r2: at 1440 the press scrolls nothing and shows no back button ({before} -> {after})'); await ctx.close()
 async def raise3d(b,watch):
     for w,h in ((375,812),(760,900),(1440,900)):
         for scheme in ('light','dark'):
@@ -1192,6 +1274,7 @@ async def main():
             await basicux(b,watch)
             await controls3d(b,watch)
             await lessons3d(b,watch)
+            await tryjump(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])
         area('')

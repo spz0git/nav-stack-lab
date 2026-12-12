@@ -4556,6 +4556,31 @@ details.see > p {
 .toast[hidden] {
   display: none;
 }
+/* "Back to experiment n": fixed under the page's pinned bars, over the lesson, while the Try's button is out of view */
+.tryback {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+.tryback[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .tryback {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+}
 @keyframes flash {
   0%,
   40% {

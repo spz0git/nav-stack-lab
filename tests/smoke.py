@@ -114,8 +114,7 @@ async def health_ok(b, bad):
         bad += [f'{w}px: {e}' for e in errs]
         await pg.close()
     print('health lights checked at 375, 760 and 1440 px')
-# think-first s9 r6, s10, s12 r2, s13 r1, s14 r1: Basic at 375, 760 and 1440 px, light and dark. No lesson open, the speed menu,
-# the recording row, Pause on contact and the event log are hidden; Full simulator sits in the app bar, on screen and
+# think-first s9 r6, s10, s12 r2, s13 r1, s14 r1: Basic at 375, 760 and 1440 px, light and dark. No lesson open, the speed menu shows; the recording row, Pause on contact and the event log are hidden; Full simulator sits in the app bar, on screen and
 # uncovered; the map tools are Select, Goal, Goal with heading and Edit map (on a phone nothing else, no fold button);
 # the Edit map menu opens inside the viewport and does not cover Run; Localize offers four estimators.
 async def basicui_ok(b, bad):
@@ -127,8 +126,13 @@ async def basicui_ok(b, bad):
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(page_url()); await pg.wait_for_timeout(600)
             vis = "(q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0 }"
-            hidden = [q for q in ('#speed', '#scrub', '#pausec', '.tele-log') if await pg.evaluate(vis, q)]
+            hidden = [q for q in ('#scrub', '#pausec', '.tele-log') if await pg.evaluate(vis, q)]
             if hidden: bad.append(f'{where}: Basic with no lesson still shows {hidden}')
+            # s13 r1 (C29): the speed menu shows, keeps its options, and Run stays on the bar, on one line, inside the viewport
+            r = await pg.evaluate("""() => { const s = document.querySelector('#speed'), run = document.querySelector('#run'), sr = s.getBoundingClientRect(), rr = run.getBoundingClientRect(), tb = run.closest('.transport').getBoundingClientRect();
+                return {shown: getComputedStyle(s).display !== 'none' && s.getClientRects().length > 0, opts: s.options.length, inView: sr.left >= 0 && sr.right <= innerWidth && rr.left >= 0 && rr.right <= innerWidth,
+                  sameRow: Math.abs((sr.top + sr.bottom) / 2 - (rr.top + rr.bottom) / 2) < rr.height, runIn: tb.width === 0 || (rr.top >= tb.top - 1 && rr.bottom <= tb.bottom + 1)} }""")
+            if not (r['shown'] and r['opts'] >= 3 and r['inView'] and r['sameRow'] and r['runIn']): bad.append(f'{where}: Basic speed menu / Run on the transport bar: {r}')
             r = await pg.evaluate("""() => { const e = document.querySelector('#tg-adv'), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
                 return [e.textContent, r.width > 0 && r.left >= 0 && r.right <= innerWidth, e === t || e.contains(t), !!e.closest('#appbar')] }""")
             if r != ['Full simulator', True, True, True]: bad.append(f'{where}: Full simulator in the app bar: {r}')

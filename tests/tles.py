@@ -27,6 +27,15 @@ async def main():
             const h=A.glossMark(L.b,A.lessonTerms(L));if(tx(h)!==tx(L.b))bad.push('text changed: '+L.t);n+=raw.length;m+=(h.match(/class="term"/g)||[]).length;}
           return {lessons:A.LESSON_GROUPS().reduce((a,G)=>a+G.items.length,0),listed:n,marked:m,bad};}""")
         print('GLOSSARY',g); errs+=['GLOSSARY '+x for x in g['bad']]
+        # why blocks (think-first s3 r1): each of the 23 Foundations Tries carries exactly one why block, three causes and
+        # one answer; the other groups' Tries are left as they are (s3 r5)
+        wy=await pg.evaluate("""()=>{const A=window.__an,bad=[];let tries=0,whys=0,other=0;
+          for(const G of A.LESSON_GROUPS())G.items.forEach((L,i)=>L.tries.forEach((t,j)=>{const w=(t[2]||{}).why;
+            if(G.id==='intro'){tries++;if(!w)bad.push('no why '+i+':'+j);else{whys++;if(w.opts.length!==3||!(w.a>=0&&w.a<3)||new Set(w.opts.map(o=>o.t)).size!==3)bad.push('why shape '+i+':'+j);}}
+            else if(w)other++;}));
+          return {tries,whys,other,bad};}""")
+        print('WHYS',wy); errs+=['WHYS '+x for x in wy['bad']]
+        if wy['tries']!=23 or wy['whys']!=23: errs.append(f"WHYS count {wy['whys']} of {wy['tries']}, want 23 of 23")
         # the self-check: exact is right, within 5 % is close enough with the exact value shown, beyond is not; a count
         # (Tolerance 0) stays exact
         async def check(h,v):

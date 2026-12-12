@@ -11,6 +11,11 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
   begun). Who it is for, how the pieces fit and the list of lessons are under "More about Start here".
 - On a phone, Basic no longer shows the four health lights above the map until a lesson is open; Advanced shows them
   as before.
+- In the lessons, an experiment that asks for a prediction now reads **Predict first** and is dimmed until you pick an
+  answer; you can still press it to just run. Your pick is remembered, and the lesson's Reset brings the nudge back.
+- After you run an experiment, some lessons ask **why** it came out that way: choose the cause from three. The
+  answer says whether you were right and why, and your pick is remembered until you reset the lesson. The first two
+  experiments of "The loop a robot runs" have one; the rest of the first group follows.
 
 ## v86 · 2026-12-09
 

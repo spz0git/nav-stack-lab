@@ -160,7 +160,7 @@ async def basicux(b,watch):
         for scheme in ('light','dark'):
             ctx,pg=await new(w,h,scheme)
             r=[await pg.evaluate(VIS,q) for q in ('#speed','#scrub','#pausec','.tele-log')]
-            check(not any(r),f's13 r1: Basic with no lesson hides the speed menu, scrubber, Pause on contact and event log at {w} px, {scheme} ({r})')
+            check(r==[True,False,False,False],f's13 r1: Basic with no lesson shows the speed menu and hides the scrubber, Pause on contact and event log at {w} px, {scheme} ({r})')
             if w!=760:
                 r=await pg.evaluate("(()=>{const e=document.querySelector('#tg-adv'),r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return [getComputedStyle(e).display!=='none',r.width>0&&r.right<=innerWidth&&r.left>=0,e===h||e.contains(h),!!e.closest('#appbar')]})()")
                 check(all(r),f's14 r1: Full simulator is in the app bar, on screen and not covered at {w} px, {scheme} ({r})')

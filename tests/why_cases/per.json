@@ -1,0 +1,125 @@
+[
+{
+"name":"05 map",
+"lvl":3,
+"seed":7,
+"secs":80,
+"every":10
+},
+{
+"name":"05 map",
+"lvl":3,
+"seed":2,
+"secs":80,
+"every":10
+},
+{
+"name":"05 map",
+"lvl":3,
+"seed":3,
+"secs":80,
+"every":10
+},
+{
+"name":"05 map",
+"lvl":3,
+"seed":4,
+"secs":80,
+"every":10
+},
+{
+"name":"05 map",
+"lvl":3,
+"seed":5,
+"secs":80,
+"every":10
+},
+{
+"name":"10 speed",
+"lvl":4,
+"seed":7,
+"secs":125,
+"every":125
+},
+{
+"name":"10 ignore",
+"lvl":4,
+"seed":7,
+"set":{
+"spd":"none"
+},
+"secs":110,
+"every":110
+},
+{
+"name":"10 speed",
+"lvl":4,
+"seed":2,
+"secs":125,
+"every":125
+},
+{
+"name":"10 ignore",
+"lvl":4,
+"seed":2,
+"set":{
+"spd":"none"
+},
+"secs":110,
+"every":110
+},
+{
+"name":"10 speed",
+"lvl":4,
+"seed":3,
+"secs":125,
+"every":125
+},
+{
+"name":"10 ignore",
+"lvl":4,
+"seed":3,
+"set":{
+"spd":"none"
+},
+"secs":110,
+"every":110
+},
+{
+"name":"10 speed",
+"lvl":4,
+"seed":4,
+"secs":125,
+"every":125
+},
+{
+"name":"10 ignore",
+"lvl":4,
+"seed":4,
+"set":{
+"spd":"none"
+},
+"secs":110,
+"every":110
+},
+{
+"name":"10 speed",
+"lvl":4,
+"seed":5,
+"secs":125,
+"every":125
+},
+{
+"name":"10 ignore",
+"lvl":4,
+"seed":5,
+"set":{
+"spd":"none"
+},
+"secs":110,
+"every":110
+},
+{
+"lesson":"intro:10"
+}
+]

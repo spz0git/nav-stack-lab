@@ -19,6 +19,11 @@ Predict: A person is about to cross the robot's path ahead. What does the robot 
 - Slows or stops on its path until the person has passed
 - Keeps its speed; people are expected to step aside
 Answer: 1
+Why: Why was there still a contact, although the robot yielded to people?
+- The tracker is slow to see a turn, and slowing cannot dodge. :: The event log shows several yields, then one Contact with a person at about 51 s, when someone turned into the slowed robot.
+- The robot never saw that person. :: The tracking rings follow the people throughout, and the speed planner had already yielded to several of them.
+- The speed planner did not slow down for this person. :: The robot had slowed: Contacts by speed lists the one contact at under 1.2 m/s.
+Answer: 0
 
 ## Try: Ignore the people
 cfg: {"sim":true,"level":4,"set":{"spd":"none"},"tab":"ctl","plot":"st"}
@@ -29,6 +34,11 @@ Predict: With the people ignored, what happens to the collisions count in the st
 - It stays at 0: the people step out of the way
 - It rises: the robot drives into people at full speed
 - The robot refuses to drive while people are tracked
+Answer: 1
+Why: Why does the Collisions count climb when the people are ignored?
+- The robot cannot see the people when told to ignore them. :: The rings still follow the people on the map: the robot tracks them but does not act on them.
+- No one steps aside, and the robot never yields. :: No yields appear in the event log, and Contacts by speed lists strikes at about 1.4 m/s as the robot drives its path.
+- The people walk faster in this run. :: The first contact comes at about 51 s, the same time as in the last run, so they walk the same routes.
 Answer: 1
 
 ## Think about

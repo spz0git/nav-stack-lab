@@ -20,6 +20,11 @@ Predict: With 0.2 s of delay and the short lookahead, what does the Steering plo
 - It swings back and forth between the limits, again and again
 - It drops to zero and the robot stops
 Answer: 1
+Why: Why does the robot weave now, when the same 0.2 m lookahead was smooth before?
+- A 0.2 m lookahead is simply too short to be stable. :: The same lookahead with no delay was smooth in the last lesson: one turn per corner, no weave.
+- The delay is about twice what this stiff loop can absorb. :: The Steering plot weaves, and Analyze this loop shows 0.105 s of delay margin for a 0.2 m lookahead against 0.2 s of latency.
+- The planner keeps redrawing the path, so the target jumps. :: Last plan changes only at the four goals and the event log shows no replans; the path is the same straight lines.
+Answer: 1
 
 ## Try: Long lookahead, same delay
 cfg: {"sim":true,"level":0,"set":{"ppL0":1,"ppK":0,"latency":0.2},"tab":"veh","plot":"turn"}
@@ -31,6 +36,11 @@ Predict: The delay stays at 0.2 s and the lookahead goes up to 1 m. What happens
 - The steering is smooth again; the corners are rounder
 - The robot cannot reach the goals any more
 Answer: 1
+Why: Why is the steering smooth again with the same 0.2 s of delay?
+- The longer lookahead removes the delay. :: The Vehicle tab still reads 0.2 s of latency; the delay is unchanged and only the controller is gentler.
+- The robot drives slower, so the delay matters less. :: The mission completes at 58.6 s, about as fast as the 57.9 s without delay, so the speed is unchanged.
+- It can absorb 0.63 s of delay, far more than 0.2 s. :: The Steering plot shows one turn per corner and stays near zero between them, never above 1.3 rad/s.
+Answer: 2
 
 ## Think about
 Q: A camera upgrade adds 0.1 s of processing delay to a robot that was tuned with a very short lookahead. What would you check first?

@@ -19,6 +19,11 @@ Predict: With a 0.2 m lookahead, what does the Cross-track plot show at the corn
 - Large swings of a metre or more
 - Nothing: the error is exactly zero everywhere
 Answer: 0
+Why: Why does the 0.2 m lookahead keep the robot on the line even at the corners?
+- The planner draws it a smoother path than for the long lookahead. :: Both runs start with the same four straight plans in Last plan; only the lookahead setting differs.
+- It drives slower at the corners than the long lookahead does. :: The mission time is 58.2 s against 58.1 s with the long lookahead, so the speeds are the same.
+- A short lookahead steers stiffly at the line, and nothing delays it. :: The Cross-track plot stays under about 0.11 m even at the corners; the robot corrects hard and at once.
+Answer: 2
 
 ## Try: Long lookahead, 2 m
 cfg: {"sim":true,"level":0,"set":{"ppL0":2,"ppK":0},"tab":"ctl","plot":"cte"}
@@ -30,6 +35,11 @@ Predict: With a 2 m lookahead, what happens at the corners?
 - The robot swings out wide and comes back slowly, up to about a metre off the path
 - The robot stops and turns on the spot
 Answer: 1
+Why: Why does the robot swing wide at each corner with a 2 m lookahead?
+- It aims 2 m ahead, so it turns late and swings wide. :: The Cross-track plot spikes to about 1 m just after each goal, where the path turns.
+- The robot is limited by its maximum turn rate. :: The Steering plot peaks near 1.3 rad/s, below the 1.8 rad/s limit, so the robot could have turned harder.
+- The pose estimate is off, so it steers from the wrong place. :: The status strip shows the pose as known on L1, so the estimate equals the truth.
+Answer: 0
 
 ## Think about
 Q: Why does the robot with the long lookahead follow the straight legs just as well as the short one?

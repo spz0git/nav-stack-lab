@@ -3696,9 +3696,9 @@ details.see > p {
     display: none;
   }
 }
-/* think-first s13: Basic with no lesson open also drops the speed menu and the recording row (scrubber, Pause on contact);
-   the event log goes with .tele-log above */
-.layout[data-level='basic']:not(.lesson-open) :is(#speed, #scrub) {
+/* think-first s13 (C29): Basic with no lesson open drops the recording row (scrubber, Pause on contact) but keeps the speed
+   menu; the event log goes with .tele-log above */
+.layout[data-level='basic']:not(.lesson-open) #scrub {
   display: none;
 }
 /* think-first s9: Basic folds Kidnap, Beacon, Paint, Erase and Clear into one "Edit map" menu. The buttons are the same
@@ -21224,11 +21224,13 @@ function carPath(x, y, th, g = 1) {
 }
 function carShape(x, y, th, truth, px) {
   // glyph at least 14 px long at any zoom (scaled about the pose when the true body would be smaller)
-  const g = Math.max(1, px(14) / (CAR.rear + P.wheelbase + CAR.front)),
+  const lc = CAR.rear + P.wheelbase + CAR.front,
+    g = Math.max(1, px(14) / lc),
     c = Math.cos(th),
     s = Math.sin(th),
     P2 = (u, v) => [x + (u * c - v * s) * g, y + (u * s + v * c) * g],
-    h = CAR.width / 2;
+    h = CAR.width / 2,
+    full = truth && lc >= px(18); // from 18 px long: windows, wheels, lights; smaller: the body and a heading tick
   carPath(x, y, th, g);
   if (!truth) {
     ctx.strokeStyle = TOK.accent;
@@ -21245,31 +21247,48 @@ function carShape(x, y, th, truth, px) {
   }
   ctx.fillStyle = rgba(TOK.ink, 0.88);
   ctx.fill();
-  // wheels: rear fixed, front turned by the actual steering angle
-  ctx.strokeStyle = TOK['map-bg'];
-  ctx.lineWidth = px(3);
-  const wl = 0.09,
-    wy = h - 0.07;
-  for (const sg of [-1, 1]) {
-    const r = P2(0, sg * wy);
-    ctx.beginPath();
-    ctx.moveTo(r[0] - wl * c, r[1] - wl * s);
-    ctx.lineTo(r[0] + wl * c, r[1] + wl * s);
-    ctx.stroke();
-    const f = P2(P.wheelbase, sg * wy),
-      cd = Math.cos(th + S.robot.d),
-      sd = Math.sin(th + S.robot.d);
-    ctx.beginPath();
-    ctx.moveTo(f[0] - wl * cd, f[1] - wl * sd);
-    ctx.lineTo(f[0] + wl * cd, f[1] + wl * sd);
-    ctx.stroke();
-  }
-  ctx.fillStyle = TOK['map-bg'];
-  ctx.beginPath();
-  ctx.arc(x, y, px(2.5), 0, TAU);
-  ctx.fill();
-  headTick(P2(P.wheelbase + CAR.front, 0), th, px);
+  if (!full) return headTick(P2(P.wheelbase + CAR.front, 0), th, px);
+  // in the car's frame (u ahead of the rear axle, v to the left): wheels (the front pair turned by the actual steering
+  // angle, drawn within 0.03 m of the body), rear window, roof and windshield, a lit strip of headlights
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(th);
+  const a = -CAR.rear,
+    b = P.wheelbase + CAR.front,
+    w = h - 0.07,
+    quad = (u0, u1, v0, v1, f) => {
+      ctx.beginPath();
+      ctx.moveTo(u0, -v0);
+      ctx.lineTo(u1, -v1);
+      ctx.lineTo(u1, v1);
+      ctx.lineTo(u0, v0);
+      ctx.closePath();
+      ctx.fillStyle = rgba(TOK['map-bg'], f);
+      ctx.fill();
+    };
+  quad(b - 0.38 * lc, b - 0.22 * lc, w, w - 0.05, 0.7); // windshield
+  quad(a + 0.12 * lc, a + 0.22 * lc, w - 0.04, w - 0.01, 0.45); // rear window
+  ctx.strokeStyle = rgba(TOK['map-bg'], 0.4);
+  ctx.lineWidth = px(1);
+  ctx.strokeRect(a + 0.22 * lc, -w, 0.4 * lc, 2 * w); // roof
+  quad(b - 0.03, b, h - 0.04, h - 0.04, 1); // headlights
+  [ctx.fillStyle, ctx.strokeStyle] = tyreColours();
+  ctx.lineWidth = px(1);
+  for (const sg of [-1, 1])
+    for (const fr of [0, 1]) {
+      ctx.save();
+      ctx.translate(fr ? P.wheelbase : 0, sg * (h - 0.045));
+      ctx.rotate(fr ? clamp(S.robot.d, -0.6, 0.6) : 0);
+      ctx.beginPath();
+      ctx.rect(-0.08, -0.03, 0.16, 0.06);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  ctx.restore();
 }
+// the tyres' fill and edge: the darker of the two tokens as the tyre, so that it is darker than the body in both themes
+const tyreColours = () => (rgb(TOK['map-bg'])[0] < 128 ? [TOK['map-bg'], TOK.ink] : [TOK.ink, TOK['map-bg']]);
 // heading tick: a short ink line out of the front of the true body
 function headTick(f, th, px) {
   ctx.strokeStyle = TOK.ink;
@@ -21281,20 +21300,11 @@ function headTick(f, th, px) {
 }
 function robotShape(x, y, th, truth, px) {
   if (isCar()) return carShape(x, y, th, truth, px);
-  const R = Math.max(RR, px(7)); // at least 14 px across at any zoom
+  const R = Math.max(RR, px(7)), // at least 14 px across at any zoom
+    full = R >= px(9); // from 18 px across a mobile base (wheels, bumper, lidar puck); smaller: a disc and a tick
   ctx.beginPath();
   ctx.arc(x, y, R, 0, TAU);
-  if (truth) {
-    ctx.fillStyle = rgba(TOK.ink, 0.88);
-    ctx.fill();
-    ctx.strokeStyle = TOK['map-bg'];
-    ctx.lineWidth = px(2);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + R * 0.95 * Math.cos(th), y + R * 0.95 * Math.sin(th));
-    ctx.stroke();
-    headTick([x + R * Math.cos(th), y + R * Math.sin(th)], th, px);
-  } else {
+  if (!truth) {
     ctx.strokeStyle = TOK.accent;
     ctx.lineWidth = px(2);
     ctx.setLineDash([px(4), px(2.5)]);
@@ -21304,7 +21314,59 @@ function robotShape(x, y, th, truth, px) {
     ctx.moveTo(x, y);
     ctx.lineTo(x + R * 1.5 * Math.cos(th), y + R * 1.5 * Math.sin(th));
     ctx.stroke();
+    return;
   }
+  ctx.fillStyle = rgba(TOK.ink, 0.88);
+  ctx.fill();
+  ctx.strokeStyle = TOK['map-bg'];
+  if (!full) {
+    ctx.lineWidth = px(2);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + R * 0.95 * Math.cos(th), y + R * 0.95 * Math.sin(th));
+    ctx.stroke();
+    return headTick([x + R * Math.cos(th), y + R * Math.sin(th)], th, px);
+  }
+  // in the robot's frame (heading along +x), all inside the circle: a rim, two drive wheels, a lit bumper over the
+  // front, a caster behind, the heading line and, with the lidar on, its puck
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(th);
+  ctx.lineWidth = px(1);
+  ctx.strokeStyle = rgba(TOK['map-bg'], 0.5);
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.88 * R, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = TOK['map-bg'];
+  [ctx.fillStyle, ctx.strokeStyle] = tyreColours();
+  for (const sg of [-1, 1]) {
+    ctx.beginPath();
+    ctx.rect(-0.3 * R, sg * 0.62 * R - 0.11 * R, 0.56 * R, 0.22 * R);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.strokeStyle = TOK['map-bg'];
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0.9 * R, 0);
+  ctx.stroke();
+  ctx.lineWidth = 0.13 * R;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.9 * R, -0.6, 0.6);
+  ctx.stroke();
+  ctx.fillStyle = TOK['map-bg'];
+  ctx.beginPath();
+  ctx.arc(-0.78 * R, 0, 0.08 * R, 0, TAU);
+  ctx.fill();
+  if (P.lidar) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.3 * R, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = TOK.amber;
+    ctx.lineWidth = px(1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 function ellipse(x, y, Pc) {
   const a = Pc[0],
@@ -24366,7 +24428,7 @@ const NOMEN = [
     rows: [
       [
         '<i class="swatch" style="background:var(--ink)"></i>',
-        'True pose (ground truth); the car is drawn with its wheels at the actual steering angle',
+        'True pose (ground truth): a round base with wheels and a lit front; the car has its front wheels at the actual steering angle',
         ''
       ],
       ['<i class="swatch ring" style="border-color:var(--accent)"></i>', 'Estimated pose, dashed outline with a heading line', ''],
@@ -37563,6 +37625,12 @@ function inst(kind, x, y, z0, th, sx, sy, sz, ez, col) {
   A[o + 11] = 1;
   DRAW.nI[kind] = n + 1;
 }
+// a part of the robot, u ahead and v left of its pose, turned dth from its heading
+function rpart(r, kind, u, v, dth, sx, sy, sz, z, col) {
+  const c = Math.cos(r.th),
+    s = Math.sin(r.th);
+  inst(kind, r.x + u * c - v * s, r.y + u * s + v * c, z, r.th + dth, sx, sy, sz, 0, col);
+}
 // a track's predicted disc tt s ahead into PR, as the 2D map draws it (constant velocity unless a model predicts)
 const PR = new Float64Array(3);
 function v3Pred(t, tt) {
@@ -37783,7 +37851,7 @@ function v3Fill() {
   if (Ly.tracks) v3Tracks(2.6, tkc('map-bg', 0.9));
   DRAW.fA = fN;
   // the robot's top (at HEIGHTS.robot): a stripe from its pose to its front, like the 2D heading line
-  const L = car ? P.wheelbase + CAR.front - 0.05 : 0.95 * RR;
+  const L = car ? 0.6 * carLen() - CAR.rear - 0.02 : 0.75 * RR;
   fseg(r.x, r.y, r.x + L * Math.cos(r.th), r.y + L * Math.sin(r.th), 0.07, tkc('map-bg', 1));
   DRAW.fB = fN;
   // the lidar: its one slice (at HEIGHTS.lidar) from the estimate to each hit, or to its reach where nothing came
@@ -37816,8 +37884,22 @@ function v3Fill() {
     Ly.hits = DRAW.hN > 0;
   }
   // solids: the robot (cylinder, or the car's body) with its lidar on top, people (capsules), cars, beacons (posts)
-  if (car) inst('box', rcx, rcy, 0, r.th, carLen(), CAR.width, HEIGHTS.robot, 0, TK.f.ink);
-  else inst('cyl', r.x, r.y, 0, 0, RR, RR, HEIGHTS.robot, 0, TK.f.ink);
+  if (car) {
+    // body, cabin set back (its top at HEIGHTS.robot), four wheels (the front pair turned), a lit strip at the front
+    const lc = carLen(),
+      w = CAR.width / 2;
+    inst('box', rcx, rcy, 0.02, r.th, lc, CAR.width, 0.13, 0, TK.f.ink);
+    rpart(r, 'box', 0.375 * lc - CAR.rear, 0, 0, 0.45 * lc, 0.8 * CAR.width, HEIGHTS.robot - 0.15, 0.15, TK.f.muted);
+    rpart(r, 'box', lc - CAR.rear - 0.02, 0, 0, 0.04, 0.8 * CAR.width, 0.09, 0.08, TK.f['map-bg']);
+    for (let i = 0; i < 4; i++) rpart(r, 'box', i & 1 ? P.wheelbase : 0, i & 2 ? w : -w, i & 1 ? r.d : 0, 0.2, 0.05, 0.14, 0, TK.f.muted);
+  } else {
+    // base, a narrower deck (its top at HEIGHTS.robot), two wheels at the sides, a lit bumper at the front
+    inst('cyl', r.x, r.y, 0, 0, RR, RR, 0.12, 0, TK.f.ink);
+    inst('cyl', r.x, r.y, 0.12, 0, 0.78 * RR, 0.78 * RR, HEIGHTS.robot - 0.12, 0, TK.f.ink);
+    rpart(r, 'box', RR - 0.02, 0, 0, 0.05, 0.2, 0.06, 0.04, TK.f['map-bg']);
+    rpart(r, 'box', 0, RR - 0.01, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+    rpart(r, 'box', 0, 0.01 - RR, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+  }
   if (P.lidar) inst('cyl', r.x, r.y, HEIGHTS.robot, 0, 0.08, 0.08, 1.5 * (HEIGHTS.lidar - HEIGHTS.robot), 0, TK.f.amber);
   Ly.robot = true;
   for (let i = 0; i < peds.length; i++) {
@@ -38476,7 +38558,8 @@ window.__v3 = {
       peds: p,
       nShapes: SNAP.nShapes,
       floor: [SNAP.fw, SNAP.fh],
-      nHits: SNAP.nHits
+      nHits: SNAP.nHits,
+      inst: {...DRAW.nI}
     };
   },
   project: (x, y, z) => V3.project(x, y, z),
@@ -41915,6 +41998,10 @@ window.__nav = {
   safOpenRun, // a run of a search or of the argument's evidence, opened up to its contact
   get running() {
     return running;
+  },
+  robotShape, // the robot's drawing onto the map's context (tests/uitest.py: its footprint and its sizes)
+  get mapCtx() {
+    return ctx;
   },
   safSearch,
   expCSV,

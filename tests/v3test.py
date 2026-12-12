@@ -232,6 +232,33 @@ ROBOT3D=r"""async ([lv, lidar, d]) => { const V=window.__v3, A=V.V3, N=window.__
     out.wheelT=at(wb+0.09,w+0.012,0.14); }
   else { out.bumper=at(RR-0.02,0,0.10); out.base=at(-0.27,0,0.12); out.wheel=at(0,RR-0.0,0.14); out.floor=at(0,RR+0.12,0); }
   return out; }"""
+# s17 r5 (C32): the robot renders steadily. (a) Paused, in the default orbit and the chase camera, two draws at one camera
+# give the same pixels (the whole view, the robot in it). (b) The camera turned 0.05 degrees a frame about the robot (the walls' fade off, which eases with time), counting only where the robot is (what moving it away changes), from five distances and tilts: the
+# pixels of a 200 px window that differ from both the frame before and the frame after, which agree with each other, are the
+# flicker of faces lying in one plane (z-fighting); a moving edge never counts. (c) The steering angle the car's front wheels
+# take changes by at most steerRate x DT a tick, so it needs no smoothing; (d) the 3D draw's JavaScript p95 with the robot on
+# L1 and L7 in the chase camera.
+ROBOT_STEADY=r"""async ([lv]) => { const V=window.__v3, A=V.V3, N=window.__nav; N.loadLevel(lv); N.P.lidar=true; V.set('3d','orbit'); V.fix(1,60); V.fade(false);
+  await new Promise(r=>setTimeout(r,400)); const gl=A.gl, cv=A.cv, r=N.S.robot, m=new Float32Array(16), SZ=200, out={};
+  const region=()=>{ const b=new Uint8Array(SZ*SZ*4); gl.readPixels(Math.round(cv.width/2-SZ/2), Math.round(cv.height/2-SZ/2), SZ, SZ, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; }; // the window about the view's centre, where the sweep looks
+  const same=(a,b)=>{ for (let i=0;i<a.length;i++) if (a[i]!==b[i]) return false; return true; };
+  const look=(ex,ey,ez,tx,ty,tz)=>{ let fx=tx-ex,fy=ty-ey,fz=tz-ez; const fl=Math.hypot(fx,fy,fz); fx/=fl;fy/=fl;fz/=fl;
+    let sx=fy, sy=-fx, sz=0; const L=Math.hypot(sx,sy); sx/=L; sy/=L; const ux=sy*fz-sz*fy, uy=sz*fx-sx*fz, uz=sx*fy-sy*fx;
+    m.set([sx,ux,-fx,0, sy,uy,-fy,0, sz,uz,-fz,0, -(sx*ex+sy*ey+sz*ez), -(ux*ex+uy*ey+uz*ez), fx*ex+fy*ey+fz*ez, 1]); return m; };
+  out.flick=[]; for (const [dist,pd] of [[1.3,25],[2,12],[2,35],[4,20],[4,60]]) { const fr=[], mk=[];
+    for (let k=0;k<12;k++) { const y=0.4+k*0.05*Math.PI/180, p=pd*Math.PI/180;
+      A.setView(look(r.x+dist*Math.cos(p)*Math.cos(y), r.y+dist*Math.cos(p)*Math.sin(y), 0.15+dist*Math.sin(p), r.x,r.y,0.15), Math.PI/4, Math.max(0.05,0.02*dist), 2*dist+60); V.draw(); const a=region(); fr.push(a);
+      const x0=r.x; r.x+=500; A.dirty=true; V.draw(); const b=region(); r.x=x0; A.dirty=true; mk.push(a.map((v,i)=>Math.abs(v-b[i])>30)); } // where the robot is: what its absence changes
+    let n=0; for (let k=1;k<11;k++) { const a=fr[k-1], b=fr[k], c=fr[k+1];
+      for (let i=0;i<a.length;i+=4) { if (!(mk[k][i]||mk[k][i+1]||mk[k][i+2])) continue; const d=(u,v)=>Math.abs(u[i]-v[i])+Math.abs(u[i+1]-v[i+1])+Math.abs(u[i+2]-v[i+2]); if (d(a,c)<30 && d(a,b)>90 && d(b,c)>90) n++; } }
+    out.flick.push([dist,pd,n]); }
+  V.fade(true); out.same={}; for (const cam of ['orbit','chase']) { V.set('3d',cam); await new Promise(r=>setTimeout(r,900)); const whole=()=>{ const b=new Uint8Array(cv.width*cv.height*4); gl.readPixels(0,0,cv.width,cv.height,gl.RGBA,gl.UNSIGNED_BYTE,b); return b; }; V.draw(); const a=whole(); V.draw(); out.same[cam]=same(a,whole()); }
+  // the steering angle a tick at a time over a run, and the draw's own time with the robot in the chase camera
+  N.loadLevel(lv); V.set('3d','chase'); await new Promise(r=>setTimeout(r,300)); let dmax=0, d0=N.S.robot.d||0;
+  for (let i=0;i<200;i++) { await N.advance(1); const d=N.S.robot.d||0; dmax=Math.max(dmax,Math.abs(d-d0)); d0=d; }
+  out.dmax=dmax; out.dlim=N.P.steerRate*0.05; V.fix(1,60); document.querySelector('#run').click(); V.statsReset();
+  await new Promise(res=>{ let n=0; const f=()=>{ if(++n<150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); document.querySelector('#run').click();
+  out.p95=V.stats().p95; return out; }"""
 async def robot3d(b):
     print('--- s17: the robot in 3D (a mobile base with wheels, a car with a cabin)',flush=True)
     dist=lambda p,q: sum(abs(x-y) for x,y in zip(p,q))
@@ -250,6 +277,11 @@ async def robot3d(b):
             else:
                 check(dist(r['bumper'],r['base'])>60,f's17 r1 ({scheme}, differential drive): the lit bumper {r["bumper"]} differs from the base {r["base"]}')
                 check(dist(r['wheel'],r['floor'])>30,f's17 r1 ({scheme}, differential drive): a wheel {r["wheel"]} shows against the floor {r["floor"]}')
+            st=await pg.evaluate(ROBOT_STEADY,[lv]); fl=st['flick']; NUM[f'robot flicker {"car" if car else "diff"} {scheme}']=fl
+            check(all(st['same'].values()),f's17 r5 ({scheme}, {"car" if car else "differential drive"}): paused, two draws at one camera give the same pixels on the robot {st["same"]}')
+            check(all(n<=150 for _,_,n in fl),f's17 r5 ({scheme}, {"car" if car else "differential drive"}): no flicker from faces in one plane, pixels that blink between frames of a camera turning 0.05 deg a frame [distance, tilt, count] {fl} (each at most 150)')
+            if car: check(st['dmax']<=st['dlim']+1e-9,f's17 r5 ({scheme}, car): the steering angle the front wheels take changes by {st["dmax"]:.4f} rad a tick at most (rate limit {st["dlim"]:.4f}), so it needs no smoothing')
+            check(st['p95']<=2.0,f's17 r5 ({scheme}, {"car" if car else "differential drive"}): the 3D draw with the robot, p95 {st["p95"]} ms in the chase camera (at most 2.0)')
         await ctx.close()
 # the drawn pixel at the robot's top centre, and the background colour
 ROBOT_PX=r'''() => { const V=window.__v3, S=window.__nav.S, q=V.project(S.robot.x, S.robot.y, 0.3);

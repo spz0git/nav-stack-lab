@@ -493,13 +493,13 @@ function v3Fill() {
       w = CAR.width / 2;
     inst('box', rcx, rcy, 0.02, r.th, lc, CAR.width, 0.13, 0, TK.f.ink);
     rpart(r, 'box', 0.375 * lc - CAR.rear, 0, 0, 0.45 * lc, 0.8 * CAR.width, HEIGHTS.robot - 0.15, 0.15, TK.f.muted);
-    rpart(r, 'box', lc - CAR.rear - 0.02, 0, 0, 0.04, 0.8 * CAR.width, 0.09, 0.08, TK.f['map-bg']);
+    rpart(r, 'box', lc - CAR.rear - 0.01, 0, 0, 0.04, 0.8 * CAR.width, 0.09, 0.08, TK.f['map-bg']);
     for (let i = 0; i < 4; i++) rpart(r, 'box', i & 1 ? P.wheelbase : 0, i & 2 ? w : -w, i & 1 ? r.d : 0, 0.2, 0.05, 0.14, 0, TK.f.muted);
   } else {
     // base, a narrower deck (its top at HEIGHTS.robot), two wheels at the sides, a lit bumper at the front
     inst('cyl', r.x, r.y, 0, 0, RR, RR, 0.12, 0, TK.f.ink);
     inst('cyl', r.x, r.y, 0.12, 0, 0.78 * RR, 0.78 * RR, HEIGHTS.robot - 0.12, 0, TK.f.ink);
-    rpart(r, 'box', RR - 0.02, 0, 0, 0.05, 0.2, 0.06, 0.04, TK.f['map-bg']);
+    rpart(r, 'box', RR - 0.015, 0, 0, 0.05, 0.2, 0.06, 0.04, TK.f['map-bg']);
     rpart(r, 'box', 0, RR - 0.01, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
     rpart(r, 'box', 0, 0.01 - RR, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
   }

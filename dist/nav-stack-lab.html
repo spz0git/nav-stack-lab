@@ -5474,6 +5474,11 @@ body:has(.layout[data-mode='learn']) .sheetbtn {
     max-width: none;
     margin-top: 6px;
   }
+  /* the caption must stay within two lines at 360 px (s5 r4): at 7 px a side its second line fills the strip to
+     within 3 px, and a browser whose glyphs come out 1.5 % wider wraps it to three; at 4 px a side, 3 % */
+  .v3cap {
+    padding: 3px 4px;
+  }
   .v3chip {
     align-self: flex-end;
   }

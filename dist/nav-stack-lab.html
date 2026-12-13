@@ -30305,7 +30305,7 @@ const whyCause = t => t.replace(/\.\s*$/, '');
 const whyResText = (w, k) => (k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`);
 function whyHTML(w, id, j) {
   const wk = `${id}:${j}`,
-    ch = LEARN.why[wk];
+    ch = LEARN.why[wk] >= 0 && LEARN.why[wk] < w.opts.length ? LEARN.why[wk] : null; // a stored pick outside this why's causes is ignored
   return `<div class="why" data-wk="${wk}" role="group" aria-label="Why question"><p><b>After the run.</b> ${w.q}</p><div class="pred-opts">${w.opts.map((o, k) => `<button type="button" class="why-opt${ch == null ? '' : k === w.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o.t}</button>`).join('')}</div><p class="why-res" aria-live="polite">${ch == null ? '' : whyResText(w, ch)}</p></div>`;
 }
 // The Try's why block in the page, after its first press (the card is not rebuilt)
@@ -30750,7 +30750,10 @@ try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
 } catch (_) {}
-for (const k of ['pred', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+for (const k of ['pred', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+// why: only picks 0-2 survive (a why block has three causes); tried: only arrays
+for (const k of Object.keys(LEARN.why)) if (!(LEARN.why[k] === 0 || LEARN.why[k] === 1 || LEARN.why[k] === 2)) delete LEARN.why[k];
+for (const k of Object.keys(LEARN.tried)) if (!Array.isArray(LEARN.tried[k])) delete LEARN.tried[k];
 // Progress: a lesson is started once opened, done once every experiment has been pressed and its self-check passed
 function lessonState(id) {
   const it = lessonItem(id);

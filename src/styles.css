@@ -1618,7 +1618,11 @@ dialog:focus-visible {
   --sys: var(--saf);
 }
 [data-sys='intro'] {
-  --sys: var(--beacon); /* Foundations, the first group: teal, a hue no other group uses */
+  --sys: color-mix(
+    in srgb,
+    var(--beacon) 78%,
+    var(--ink)
+  ); /* Foundations, the first group: teal, a hue no other group uses; pulled toward the ink so its heading has 4.5:1 text contrast */
 }
 .tab[data-sys] small {
   color: var(--sys);
@@ -4314,6 +4318,36 @@ details.see > p {
 .lgroup h3 {
   margin: 0;
 }
+/* A group's heading is a section heading (think-first s19): well above a lesson title in size and weight, in the
+   group's colour with a bar, the progress count on its line. Hidden while reading a lesson, as before. */
+.lgroup > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-top: 6px;
+  padding: 2px 0 2px 10px;
+  border-left: 4px solid var(--sys, var(--ink));
+  font-size: calc(var(--fs-read) * 1.5);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sys, var(--ink));
+}
+.lgroup > h3 .lg-prog {
+  font-family: var(--f-mono);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lgroup > h3 + .note {
+  padding-left: 14px;
+  border-left: 4px solid var(--sys, var(--ink));
+  margin-top: -8px;
+}
 .an-ctl {
   display: flex;
   flex-wrap: wrap;
@@ -6176,4 +6210,45 @@ article.chapter .notes-table td button.try {
   width: 100%;
   font-family: var(--f-mono);
   font-size: 12px;
+}
+/* "Show me" (ui/showme.js): the page dims except the outlined area; a label beside it. Above the Back button (60). */
+.showme-ov {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 70;
+  cursor: pointer;
+}
+.showme-ov .sm-dim {
+  fill: rgba(0, 0, 0, 0.58);
+}
+.showme-ov .sm-out1 {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.showme-ov .sm-out2 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.showme-label {
+  position: fixed;
+  z-index: 71;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-read);
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.showme-label .sm-close {
+  margin-top: 6px;
+  font-size: var(--fs-small);
+  color: var(--muted);
 }

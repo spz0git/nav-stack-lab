@@ -35,7 +35,10 @@ function syncModeUI() {
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (uiMode === 'an' ? 'sim' : uiMode))));
   $('.layout').dataset.mode = uiMode;
   $('#learnview').hidden = uiMode !== 'learn';
-  if (uiMode !== 'learn') tryBackHide();
+  if (uiMode !== 'learn') {
+    tryBackHide();
+    showMeClose();
+  }
   $('#modesel').title = MODE_HINT[uiMode];
   const lb = $('#bb-learn');
   if (lb) lb.textContent = uiMode === 'learn' ? 'Simulate' : 'Learn';
@@ -103,6 +106,13 @@ function lessonLayers(id) {
   const L = (LESSON_LAYERS[g] || [])[+i] || ['trail', 'dwa', 'look'];
   return Object.fromEntries(Object.keys(LAYERS).map(k => [k, k === 'ghostrun' ? (userLayers || LAYERS).ghostrun : L.includes(k)]));
 }
+// The positions of a group's lessons in list order: those marked `first` (the tour) lead, the rest keep file order
+const lessonOrder = G => {
+  const ix = G.items.map((_, i) => i);
+  return [...ix.filter(i => G.items[i].first), ...ix.filter(i => !G.items[i].first)];
+};
+// The number the list shows: the lesson's place in list order (its id and #lesson= number are its file position)
+const lessonNum = (G, i) => lessonOrder(G).indexOf(i) + 1;
 const lessonItem = id => {
   const [g, i] = id.split(':'),
     G = LESSON_GROUPS().find(x => x.id === g);
@@ -138,6 +148,8 @@ function lessonStage(id) {
     t = it && it.L.tries[0],
     cfg = t && t[1];
   if (!cfg) return draw();
+  // the tour's first step only highlights: the stage is L1, paused
+  if (cfg.show && !cfg.sim) return void tryGo({sim: true, level: 0, hold: true, layers: lessonLayers(id)});
   // The stage sets the first Try up without running it: a search Try's run flag and an argument Try's check flag are
   // dropped here, so a search or a check starts only when the button is pressed.
   if (cfg.sim)
@@ -150,6 +162,7 @@ function lessonStage(id) {
   else lessonGo({...cfg, test: undefined});
 }
 function lessonBack() {
+  showMeClose();
   searchPlayStop();
   lessonOpen = null;
   if (userLayers) {
@@ -232,7 +245,7 @@ function tryBackHide() {
   if (b) b.hidden = true;
 }
 gridMQ.addEventListener('change', e => e.matches && tryBackHide());
-const tryScroll = y => scrollTo({top: Math.max(0, y), behavior: reducedMQ.matches ? 'instant' : 'smooth'});
+const tryScroll = (y, now) => scrollTo({top: Math.max(0, y), behavior: now || reducedMQ.matches ? 'instant' : 'smooth'});
 // The height of what stays pinned over the page's top (the sticky transport) and bottom (the phone's bottom bar)
 function tryPinned() {
   const tr = $('#transport'),
@@ -244,11 +257,22 @@ function tryPinned() {
   };
 }
 // find() returns the Try's button (a lesson's is looked up again, since opening its lesson rebuilds the card)
-function tryJump(find, label) {
+// at: {el, clip} scrolls to that element instead of the stage (Show me, instantly so its outline can be placed): only if it
+// is not in view (clip: if no part of it is)
+function tryJump(find, label, at) {
   tryBackHide();
   if (gridMQ.matches) return;
-  const t = stageTopEl();
-  if (t) tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+  if (at) {
+    const r = at.el.getBoundingClientRect(),
+      pin = tryPinned(),
+      inTransport = !!at.el.closest('#transport'),
+      top = inTransport ? 0 : pin.top,
+      ok = at.clip ? r.bottom > top && r.top < innerHeight - pin.bottom : r.top >= top && r.bottom <= innerHeight - pin.bottom;
+    if (!ok) tryScroll(scrollY + r.top - top - 8, true);
+  } else {
+    const t = stageTopEl();
+    if (t) tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+  }
   const b = find();
   if (!b) return;
   let bk = $('#try-back');
@@ -325,7 +349,8 @@ function lessonBodyHTML(L, id) {
     // (predPick undims it); it still runs. The label is fixed text, so it needs no marking. Others: the lesson's label.
     btn = (j, below) => {
       const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '';
-      if (!below) return `<button class="btn${tried}" data-try="${id}:${j}">\u0002${j}\u0002</button>`;
+      if (!below)
+        return `<button class="btn${tried}" data-try="${id}:${j}"${L.tries[j][1].show ? ` data-show="${L.tries[j][1].show}"` : ''}>\u0002${j}\u0002</button>`;
       const nudge = LEARN.pred[`${id}:${j}`] == null;
       return `<button class="btn${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
     };
@@ -344,6 +369,7 @@ function lessonBodyHTML(L, id) {
           return (
             `<li><div class="exp-head">${pr ? '' : btn(j)}</div>` +
             (t[1].saf ? `<div class="saf-embed" data-safk="${id}:${j}"></div>` : '') + // its search or argument (ui/safety.js)
+            (x.about ? `<p>${x.about}</p>` : '') +
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
               ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
@@ -498,6 +524,7 @@ function learnPrevId(id) {
 // Renders the Learn column: the list (Start here, progress, the groups, the chapters) or the open lesson, and wires every control.
 function renderLearn() {
   tryBackHide();
+  showMeClose();
   const v = $('#learnview');
   v.classList.remove('chapter');
   if (chapterOpen) return renderChapter();
@@ -511,17 +538,18 @@ function renderLearn() {
   v.innerHTML =
     (cur
       ? // two rows when narrow (back, label, Copy link; then Previous and Next), one when wide: see .lhead in styles.css
-        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers and view come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${cur.i + 1} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
+        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers and view come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${lessonNum(cur.G, cur.i)} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
       : `<div class="learn-head"><h2>Lessons</h2></div>`) +
     (cur ? '' : startHereHTML() + progressHTML()) +
     LESSON_GROUPS()
       .map(
         G =>
-          `<section class="lgroup${cur && cur.G.id === G.id ? ' cur' : ''}" data-sys="${G.id}"><h3>${G.title}</h3>${G.note ? `<p class="note">${G.note}</p>` : ''}` +
-          G.items
-            .map((L, i) => {
-              const id = `${G.id}:${i}`;
-              return `<details class="lesson" data-l="${id}" ${lessonOpen === id ? 'open' : ''}><summary title="${lessonStateText(id)}"><span class="lnum">${i + 1}</span><i class="ldot" data-st="${lessonState(id).st}" aria-hidden="true"></i><span class="ltitle">${L.t}<span class="sr-only">, ${lessonState(id).st === 'none' ? 'not started' : lessonState(id).st === 'done' ? 'done' : 'started'}</span>${L.level === 3 ? '<span class="llevel" title="Advanced: assumes the lessons before it in this group">advanced</span>' : ''}</span><span class="lmin">${lessonMinutes(L)} min</span></summary><div class="how-body">${lessonOpen === id ? `<div class="lprog" role="status">${lessonProgHTML(id)}</div>` : ''}${lessonBodyHTML(L, id)}</div></details>`;
+          `<section class="lgroup${cur && cur.G.id === G.id ? ' cur' : ''}" data-sys="${G.id}"><h3>${G.title}${lgProg(G)}</h3>${G.note ? `<p class="note">${G.note}</p>` : ''}` +
+          lessonOrder(G)
+            .map(i => {
+              const L = G.items[i],
+                id = `${G.id}:${i}`;
+              return `<details class="lesson" data-l="${id}" ${lessonOpen === id ? 'open' : ''}><summary title="${lessonStateText(id)}"><span class="lnum">${lessonNum(G, i)}</span><i class="ldot" data-st="${lessonState(id).st}" aria-hidden="true"></i><span class="ltitle">${L.t}<span class="sr-only">, ${lessonState(id).st === 'none' ? 'not started' : lessonState(id).st === 'done' ? 'done' : 'started'}</span>${L.level === 3 ? '<span class="llevel" title="Advanced: assumes the lessons before it in this group">advanced</span>' : ''}</span><span class="lmin">${lessonMinutes(L)} min</span></summary><div class="how-body">${lessonOpen === id ? `<div class="lprog" role="status">${lessonProgHTML(id)}</div>` : ''}${lessonBodyHTML(L, id)}</div></details>`;
             })
             .join('') +
           `</section>`
@@ -600,12 +628,17 @@ function renderLearn() {
         const cfg = lessonItem(id).L.tries[+j][1];
         learnTried(id, +j);
         lessonProgRefresh(id);
-        const ex = lessonItem(id).L.tries[+j][2];
+        const ex = lessonItem(id).L.tries[+j][2],
+          find = () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
+          back = ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson';
+        if (cfg.show) {
+          // "Show me": highlights an area in place (ui/showme.js); with "sim" it first runs the Try as well
+          const first = cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : Promise.resolve();
+          first.then(() => showMeStart(cfg.show, find(), find, back));
+          return;
+        }
         Promise.resolve(cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : lessonGo(cfg)).then(() =>
-          tryJump(
-            () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
-            ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson'
-          )
+          tryJump(find, back)
         );
       })
   ); // loading the level must not undo the lesson's layers
@@ -636,7 +669,8 @@ function renderLearn() {
       else msg.textContent = u;
     };
 }
-// #lesson=loc:3 opens Learn on that lesson (numbers as shown in the list)
+// #lesson=loc:3 opens Learn on that lesson: the number is the lesson's id plus one, its file position (in Foundations the
+// tour is listed first but is #lesson=intro:12, so every older link still opens the lesson it did)
 function lessonFromHash() {
   const m = /^lesson=(\w+):(\d+)$/.exec(location.hash.slice(1));
   if (!m) return false;

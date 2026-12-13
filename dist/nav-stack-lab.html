@@ -36622,9 +36622,10 @@ const BOX1 = unitMesh(q => boxFaces(0, 0, 1, 1, 1, q));
 // Builds the map's texture and blocks when dirty.occ was set at least 0.5 s after the last build (s16 r4), or the
 // world's size or the theme changed; its time in ms, or -1. On a frame that refills the marks (busy) a due build
 // waits up to 100 ms more for one that does not, so the two do not add up. Only the rows of cells that changed are
-// painted again, and the blocks only when a cell changed sides of S.lo = 0; while the map grows, the blocks follow on
-// the next quiet frame (M.pend), so no one frame carries the whole build (s11 r1). M.ms is the build's whole time. dirty.occ is the 2D map's flag: the 3D view takes it
-// while it is shown and sets it again when it hides (V3.show).
+// painted again, and the blocks only when a cell changed sides of S.lo = 0, from the rows' runs of occupied cells
+// (found again in the rows where one did, M.rd); while the map grows, the blocks follow on the next quiet frame
+// (M.pend), so no one frame carries the whole build (s11 r1). Both from M.prev, the map the floor shows. M.ms is the
+// build's whole time. dirty.occ is the 2D map's flag: the 3D view takes it while shown, sets it again when it hides.
 function meshMap(gl, busy) {
   const M = MAPV,
     now = performance.now(),
@@ -36637,18 +36638,18 @@ function meshMap(gl, busy) {
     return (M.ms += performance.now() - now);
   }
   if (M.key === key && !(M.due && now - M.t >= (busy ? 600 : 500))) return -1;
-  const gw = GW + 2,
-    fresh = !M.px || M.px.length !== 4 * NC || M.gw !== GW,
+  const fresh = !M.px || M.px.length !== 4 * NC || M.gw !== GW,
     full = fresh || !M.tex || M.key !== key,
     lo = S.lo;
   Object.assign(M, {key, t: now, due: false});
   if (fresh) {
-    const q = new Uint8Array(gw * (GH + 2));
     Object.assign(M, {
       px: new Uint8ClampedArray(4 * NC),
-      q,
+      rd: new Uint8Array(GH),
+      runs: [],
       open: new Int32Array(GW),
       up: new Int32Array(GW + 1),
+      ur: new Int32Array(GW + 1),
       gw: GW,
       prev: new Float32Array(NC)
     });
@@ -36665,19 +36666,20 @@ function meshMap(gl, busy) {
     const j = (k / GW) | 0;
     if (j < j0) j0 = j;
     if (j > j1) j1 = j;
-    if (l > 0 !== p > 0) side = true;
+    if (l > 0 !== p > 0) side = M.rd[j] = 1;
     P0[k] = l;
   }
-  if (full) P0.set(lo);
+  if (full) (P0.set(lo), M.rd.fill(1));
   if (j1 >= j0) mapFloor(gl, M, lo, j0, j1, full);
   M.pend = side && !full;
   if (side && full) mapSolid(gl, M);
   return (M.ms = performance.now() - now);
 }
-// the blocks and their edges from S.lo as it is now
+// the blocks and their edges from the rows' runs
 function mapSolid(gl, M) {
-  mapBlocks(gl, M, mapMerge(M, S.lo, M.gw + 2));
-  mapEdges(gl, M, M.gw + 2);
+  mapRuns(M, M.prev);
+  mapBlocks(gl, M, mapMerge(M));
+  mapEdges(gl, M);
 }
 // (in parts, each a small function: the page's JIT optimises each one soon, not the whole as one large function)
 // the floor's rows j0 to j1: unknown, blended toward free or occupied by the log-odds, as paintOcc (ui/map.js); the
@@ -36706,24 +36708,32 @@ function mapFloor(gl, M, lo, j0, j1, full) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, j0, GW, j1 - j0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, u8.subarray(4 * j0 * GW, 4 * (j1 + 1) * GW));
   }
 }
-// the occupied cells (S.lo > 0) as rectangles: runs along each row, a run under one of the same span in the row before
-// joining it; the cells marked in the padded grid M.q for the edges
-function mapMerge(M, lo, gw) {
-  const Q = M.q.fill(0),
-    open = M.open.fill(-1),
+// each changed row's runs of occupied cells (lo > 0), [start, end, …] in cell columns
+function mapRuns(M, lo) {
+  for (let j = 0; j < GH; j++) {
+    if (!M.rd[j]) continue;
+    const R = M.runs[j] || (M.runs[j] = []),
+      o = j * GW;
+    R.length = M.rd[j] = 0;
+    for (let i = 0; i < GW; i++)
+      if (lo[o + i] > 0) {
+        R.push(i);
+        while (++i < GW && lo[o + i] > 0);
+        R.push(i);
+      }
+  }
+}
+// the runs as rectangles: a run under one of the same span in the row before joins it
+function mapMerge(M) {
+  const open = M.open.fill(-1),
     list = [];
   for (let j = 0; j < GH; j++)
-    for (let i = 0; i < GW;) {
-      if (!(lo[j * GW + i] > 0)) {
-        i++;
-        continue;
-      }
-      let e = i;
-      while (e < GW && lo[j * GW + e] > 0) Q[(j + 1) * gw + ++e] = 1;
-      const b = list[open[i]];
+    for (let R = M.runs[j], k = 0; k < R.length; k += 2) {
+      const i = R[k],
+        e = R[k + 1],
+        b = list[open[i]];
       if (b && b.e === e && b.j1 === j) ((b.j1 = j + 1), (b.h += RES));
       else ((open[i] = list.length), list.push({t: 'r', x: i * RES, y: j * RES, w: (e - i) * RES, h: RES, e, j1: j + 1}));
-      i = e;
     }
   return list;
 }
@@ -36766,13 +36776,14 @@ function mapBlocks(gl, M, list) {
   }
 }
 // the edges: the map's outline along the top, where an occupied cell meets a free one (not each block's seams, nor an
-// upright at every step of a jagged wall). One pass along the rows: the lines across x at each row's lower side, and
-// across y within the row, each joined to the one from the row before (up[i]: where that one is in E). Into a scratch
-// that only grows and one buffer per context, so that a rebuild leaves little garbage.
-function mapEdges(gl, M, gw) {
-  const Q = M.q,
-    h = HEIGHTS.obstacle,
-    up = M.up.fill(-1),
+// upright at every step of a jagged wall). One pass along the rows' runs: the lines across x at each row's lower
+// side where it and the row before differ, and across y at its runs' ends, each joined to the one from the row before
+// (up[i], when ur[i] says there is one). Into a scratch that only grows and one buffer per context.
+function mapEdges(gl, M) {
+  const h = HEIGHTS.obstacle,
+    Z = [],
+    up = M.up,
+    ur = M.ur.fill(-2),
     put = (x0, y0, x1, y1) => {
       if (ne + 6 > E.length) ((E = new Float32Array(2 * E.length)).set(M.e), (M.e = E));
       E[ne] = x0;
@@ -36785,21 +36796,25 @@ function mapEdges(gl, M, gw) {
   let E = M.e || (M.e = new Float32Array(6144)),
     ne = 0;
   for (let j = 0; j <= GH; j++) {
-    const r0 = j * gw,
-      r1 = r0 + gw;
-    for (let i = 0; i < GW;) {
-      if (Q[r0 + i + 1] === Q[r1 + i + 1]) {
-        i++;
+    const A = M.runs[j - 1] || Z,
+      B = (j < GH && M.runs[j]) || Z;
+    // both rows' run ends in order, but not one in both: they open and close the lines
+    for (let a = 0, b = 0, i0 = -1, x; a < A.length || b < B.length;) {
+      if (b >= B.length || A[a] < B[b]) x = A[a++];
+      else if (a >= A.length || B[b] < A[a]) x = B[b++];
+      else {
+        (a++, b++);
         continue;
       }
-      const i0 = i;
-      while (i < GW && Q[r0 + i + 1] !== Q[r1 + i + 1]) i++;
-      put(i0 * RES, j * RES, i * RES, j * RES);
+      if (i0 < 0) i0 = x;
+      else (put(i0 * RES, j * RES, x * RES, j * RES), (i0 = -1));
     }
-    for (let i = 0; j < GH && i <= GW; i++)
-      if (Q[r1 + i] === Q[r1 + i + 1]) up[i] = -1;
-      else if (up[i] >= 0) E[up[i] + 4] = (j + 1) * RES;
+    for (let k = 0; k < B.length; k++) {
+      const i = B[k];
+      if (ur[i] === j - 1) E[up[i] + 4] = (j + 1) * RES;
       else ((up[i] = ne), put(i * RES, j * RES, i * RES, (j + 1) * RES));
+      ur[i] = j;
+    }
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, (M.edges = M.edges || gl.createBuffer()));
   gl.bufferData(gl.ARRAY_BUFFER, E.subarray(0, Math.max(3, ne)), gl.DYNAMIC_DRAW);
@@ -37006,16 +37021,34 @@ function fpoly(pts, w, c, on, step) {
     else if (i === n - 1 || Math.abs(q[0] - px) + Math.abs(q[1] - py) >= step) fdash(px, py, (px = q[0]), (py = q[1]), w, c, on, on * 0.75);
   }
 }
-const ringN = r => clamp(Math.round(r * 30), 12, 48);
+// a ring of n chords (the unit circle's corners U kept per n); dashed, a dash is one straight piece from end to end
+// (over a corner it cuts it, by at most half a line's width), not one per chord
+const ringN = r => clamp(Math.round(r * 30), 12, 48),
+  RINGS = [];
 function fring(x, y, r, w, c, on, fill) {
-  const n = ringN(r);
+  const n = ringN(r),
+    U = RINGS[n] || (RINGS[n] = Float64Array.from({length: 2 * n + 2}, (_, i) => Math[i & 1 ? 'sin' : 'cos'](((i >> 1) * TAU) / n))),
+    L = 2 * r * Math.sin(Math.PI / n),
+    at = (d, j) => {
+      const k = Math.min(n - 1, Math.floor(d / L)),
+        f = d / L - k;
+      return r * (U[2 * k + j] + (U[2 * k + 2 + j] - U[2 * k + j]) * f);
+    };
   dPh = 0;
-  for (let k = 0; k < n; k++) {
-    const a = (k * TAU) / n,
-      b = ((k + 1) * TAU) / n;
-    if (fill) ftri(x, y, x + r * Math.cos(a), y + r * Math.sin(a), x + r * Math.cos(b), y + r * Math.sin(b), fill);
-    if (w) fdash(x + r * Math.cos(a), y + r * Math.sin(a), x + r * Math.cos(b), y + r * Math.sin(b), w, c, on, on);
-  }
+  if (w && on)
+    for (let s = 0; s < n * L; s += 2 * on) {
+      const e = Math.min(n * L, s + on);
+      fseg(x + at(s, 0), y + at(s, 1), x + at(e, 0), y + at(e, 1), w, c);
+    }
+  else
+    for (let k = 0; k < 2 * n; k += 2) {
+      const ax = x + r * U[k],
+        ay = y + r * U[k + 1],
+        bx = x + r * U[k + 2],
+        by = y + r * U[k + 3];
+      if (fill) ftri(x, y, ax, ay, bx, by, fill);
+      if (w) fseg(ax, ay, bx, by, w, c);
+    }
 }
 // how far a ray from (x, y) in the world goes before it leaves it, at most R (fans are clipped to the floor)
 function inWorld(x, y, ca, sa, R) {

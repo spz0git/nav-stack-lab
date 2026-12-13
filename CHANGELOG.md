@@ -8,6 +8,9 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 - On a phone, the 3D view's note under the map ("The simulation is flat (2D)…") stays within two lines in every
   browser; in some it wrapped to a third.
+- The 3D view keeps up better in mapping mode on a large map with many people: it rebuilds the robot's map in a
+  fraction of the time it took, and draws the people's dashed prediction rings with half as many pieces. The picture
+  is the same.
 
 ## v86 · 2026-12-09
 

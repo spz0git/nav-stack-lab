@@ -1502,6 +1502,7 @@ Object.assign(GLOSS, {
   ]
 });
 const LESSON_TERMS = {
+  'Find your way around': 'healthlight crosstrack',
   'The loop a robot runs': 'navstack tick estimate odometry lidar beacon groundtruth healthlight crosstrack astar expansions costmap',
   'Where am I? Odometry drifts': 'odometry deadreck bias drift estimate poserr band2s heading seed',
   'A fix from outside: beacons and the Kalman filter': 'beacon ekf kgain odometry deadreck drift poserr rb seed',

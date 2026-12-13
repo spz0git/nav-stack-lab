@@ -12,6 +12,7 @@
 //                              causes, one answer, a cause of at most 12 words, a reason of at most 25, no "all of the
 //                              above" or "none"; the build fails otherwise. "Answer:" belongs to the block above it
 //                              (Predict or Why). The page asks it only once the Try has been pressed (ui/learn.js).
+//     About: …                 a plain paragraph in the card (no "Setup." lead); the tour lesson's Show me cards use it
 //     | a | b |                a pipe table right after Setup, See or Shows (header row, a |---| row, then one row
 //                              per line) joins that field; plain lines after the table continue the same field.
 //                              The field is printed inside a <p>, so the table closes it and opens a new one.
@@ -26,6 +27,10 @@
 //                            anything within 5 % of a non-exact answer, ui/learn.js SC_NEAR) / Unit: … / How: …
 // Math is TeX, as in the companion notes: $ … $ inline, $$ … $$ display (in the body it may span lines; in a one-line
 // field it stays on that line). The build turns it into MathML (tools/tex.mjs); the page never sees the TeX.
+// "show": in a Try's cfg names an area of the page that its button highlights ("Show me", ui/showme.js); the names are
+// SHOW_AREAS below, and an unknown one fails the build. With "sim": true the Try runs as well, then highlights.
+// first: true in the front matter lists the lesson first in its group while its id (the position among the files, which
+// stored progress and #lesson= links use) stays where its file sorts: the files are never renumbered.
 // Optional front matter: level: 1 | 2 | 3 (1 the Foundations lessons, 2 the default, 3 shows "advanced" in the list);
 // math: keep (the body's math is not folded, below).
 // Show the math: the build folds a body's derivations into <details class="math"><summary>Show the math</summary>,
@@ -41,6 +46,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {texText} from './tex.mjs';
 const GROUPS = ['intro', 'loc', 'per', 'plan', 'ctl', 'saf']; // intro: Foundations, the first group in the list
+export const SHOW_AREAS = ['map', 'transport', 'status', 'plots', 'tabs', 'modes', 'learn', 'layers']; // ui/showme.js
 export const MATH_LEADS = ['The math', 'Where it comes from'];
 // A Try's view keys (tryGo in ui/panes.js): what is wrong with them, or null
 export function tryViewError(cfg) {
@@ -51,7 +57,11 @@ export function tryViewError(cfg) {
   return null;
 }
 // A Why block: three causes with a reason each, one answer (the spec's s3 r1, r2)
-const words = h => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const words = h =>
+  h
+    .replace(/<[^>]+>/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
 export function checkWhy(why, file, label) {
   const at = `${file}: Try "${label}": Why`;
   if (!why.q.trim()) throw new Error(`${at} has no question`);
@@ -115,7 +125,7 @@ export function parseLesson(md, file) {
         if (rows) {
           flush();
           const p = kv(l);
-          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|Predict|Why|Answer)$/.test(p[0]))) {
+          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|About|Predict|Why|Answer)$/.test(p[0]))) {
             x[field] += l;
             continue;
           }
@@ -136,7 +146,8 @@ export function parseLesson(md, file) {
         else if (k === 'Setup') x[(field = 'setup')] = v;
         else if (k === 'See') x[(field = 'see')] = v;
         else if (k === 'Shows') x[(field = 'shows')] = v;
-        else if (k === 'Predict') predict = {q: v, opts: [], a: 0}, (cur = 'predict');
+        else if (k === 'About') x[(field = 'about')] = v;
+        else if (k === 'Predict') ((predict = {q: v, opts: [], a: 0}), (cur = 'predict'));
         else if (k === 'Why') {
           if (why) throw new Error(`${file}: Try "${label}": two Why blocks`);
           why = {q: v, opts: [], a: null};
@@ -151,6 +162,8 @@ export function parseLesson(md, file) {
       }
       flush();
       if (!cfg) throw new Error(`${file}: Try "${label}" has no cfg`);
+      if (cfg.show != null && !SHOW_AREAS.includes(cfg.show))
+        throw new Error(`${file}: Try "${label}": show is one of ${SHOW_AREAS.join(', ')}, not ${JSON.stringify(cfg.show)}`);
       const vw = tryViewError(cfg);
       if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;
@@ -207,6 +220,7 @@ export function parseLesson(md, file) {
   L.b = f.html;
   L.level = meta.level ? +meta.level : 2;
   if (![1, 2, 3].includes(L.level)) throw new Error(`${file}: level must be 1, 2 or 3`);
+  if (meta.first === 'true') L.first = true;
   return {group: meta.group, extra: meta.extra === 'true', L, folds: f.report};
 }
 // The body's top-level blocks: each element with its matching end tag (nested elements of the same name are
@@ -365,7 +379,7 @@ function texLesson(L, file) {
   for (const tr of L.tries) {
     const x = tr[2];
     if (!x) continue;
-    for (const k of ['setup', 'see', 'shows']) if (x[k]) x[k] = t(x[k]);
+    for (const k of ['setup', 'see', 'shows', 'about']) if (x[k]) x[k] = t(x[k]);
     if (x.why) {
       x.why.q = t(x.why.q);
       x.why.opts = x.why.opts.map(o => ({t: t(o.t), r: t(o.r)}));

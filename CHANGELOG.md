@@ -6,6 +6,12 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- A new first lesson, **Find your way around**, takes about three minutes: eight short looks at the map, Run and Step, the
+  status strip, the plots, the tabs, Simulate and Learn, the Learn column, and Layers. Each has a **Show me** button that
+  dims the page, outlines that area and says in one line what it is for (click or press Esc to close). **Start lesson 1**
+  and Start here open it. Your progress and links in the other lessons are unchanged; they now count from lesson 2.
+- In the lesson list each group (Foundations, Localization, and so on) now has a large heading in its colour, with how
+  many of its lessons you have finished.
 - In the 3D view the robot now glides smoothly while a run plays, instead of stepping a few times a second; paused, stepped
   or replayed it shows exactly where it is.
 - The simulation speed menu now shows next to Run in the basic view, so you can slow a run down or speed it up without

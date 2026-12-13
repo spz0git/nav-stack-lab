@@ -31,7 +31,7 @@ async def main():
         # one answer; the other groups' Tries are left as they are (s3 r5)
         wy=await pg.evaluate("""()=>{const A=window.__an,bad=[];let tries=0,whys=0,other=0;
           for(const G of A.LESSON_GROUPS())G.items.forEach((L,i)=>L.tries.forEach((t,j)=>{const w=(t[2]||{}).why;
-            if(G.id==='intro'){tries++;if(!w)bad.push('no why '+i+':'+j);else{whys++;if(w.opts.length!==3||!(w.a>=0&&w.a<3)||new Set(w.opts.map(o=>o.t)).size!==3)bad.push('why shape '+i+':'+j);}}
+            if(G.id==='intro'&&!L.first){tries++;if(!w)bad.push('no why '+i+':'+j);else{whys++;if(w.opts.length!==3||!(w.a>=0&&w.a<3)||new Set(w.opts.map(o=>o.t)).size!==3)bad.push('why shape '+i+':'+j);}}
             else if(w)other++;}));
           return {tries,whys,other,bad};}""")
         print('WHYS',wy); errs+=['WHYS '+x for x in wy['bad']]
@@ -98,6 +98,66 @@ async def main():
                     await pc.evaluate("()=>{const A=window.__an;A.lessonGo(A.LESSONS[0].tries[0][1])}")
                 except Exception as e: errs.append(f'CORRUPT why {v}: lessonGo {e}')
             await pc.close()
+
+        # think-first s18 r2: the new first lesson shifts nothing. Ids are file positions: the 11 older Foundations lessons keep
+        # intro:0-10 and #lesson=intro:1-11, the tour is intro:11 (#lesson=intro:12) and is listed first.
+        OLD=['The loop a robot runs','Where am I? Odometry drifts','A fix from outside: beacons and the Kalman filter',"The robot's uncertainty is a number too",'Seeing the world: lidar makes a map',
+             'Keep your distance: the costmap','Finding a way: A* on a grid','Following the line: pure pursuit and the lookahead','Why controllers wobble: delay','People in the way','What the robot sees: one slice, and what hides behind it']
+        norm="s=>s.replace(/[’]/g,\"'\")"
+        ids=await pg.evaluate("window.__an.LESSON_GROUPS()[0].items.map(L=>L.t)")
+        ids=[x.replace('’',"'") for x in ids]
+        if ids[:11]!=OLD or ids[11]!='Find your way around' or len(ids)!=12: errs.append(f'IDS intro order {ids}')
+        for n in range(1,13):
+            await pg.evaluate(f"location.hash='#lesson=intro:{n}'"); await pg.wait_for_timeout(250)
+            t=await pg.evaluate("document.querySelector('#learnview details.lesson[open] .ltitle')?.firstChild?.textContent||''")
+            if t.replace('’',"'")!=(OLD+['Find your way around'])[n-1]: errs.append(f'HASH #lesson=intro:{n} opened {t!r}')
+        await pg.evaluate("location.hash='#learn'"); await pg.wait_for_timeout(300)
+        await pg.evaluate("window.__an.setUIMode('learn')"); await pg.wait_for_timeout(300)
+        lst=await pg.evaluate("[...document.querySelectorAll('.lgroup[data-sys=\"intro\"] details.lesson')].map(d=>[d.dataset.l,d.querySelector('.lnum').textContent])")
+        if [x[0] for x in lst]!=['intro:11']+[f'intro:{i}' for i in range(11)] or [x[1] for x in lst]!=[str(i) for i in range(1,13)]: errs.append(f'LIST order {lst}')
+        print('ORDER',lst[:3])
+        # a stored state from the previous build (11 Foundations lessons, ids by position): intro:3 done with its picks, intro:5 started
+        old={"seen":{"intro:3":1,"intro:5":1},"tried":{"intro:3":[0,1]},"check":{"intro:3":1},"pred":{"intro:3:0":1},"why":{"intro:3:0":2},"start":False}
+        pc=await b.new_page(viewport={'width':1440,'height':900}); pe=[]; pc.on('pageerror',lambda e:pe.append(str(e)))
+        await pc.add_init_script("localStorage.setItem('nav-stack-lab.learn',%s)"%__import__('json').dumps(__import__('json').dumps(old)))
+        await pc.goto(page_url('#lesson=intro:4')); await pc.wait_for_timeout(900)
+        r=await pc.evaluate("""()=>{const A=window.__an; const st=[...document.querySelectorAll('.lgroup[data-sys="intro"] details.lesson')].map(d=>[d.querySelector('.ltitle').firstChild.textContent.replace(/\\u2019/g,"'"),d.querySelector('.ldot').dataset.st]);
+          const o=document.querySelector('details.lesson[open]'); return {st, open:o&&o.querySelector('.ltitle').firstChild.textContent.replace(/\\u2019/g,"'"), pred:[...o.querySelectorAll('.pred-opt')].map(b=>b.getAttribute('aria-pressed')).join(),
+            why:[...o.querySelectorAll('.why-opt')].map(b=>b.getAttribute('aria-pressed')).join(), chk:o.querySelector('.selfcheck input')?.value}}""")
+        want={t:'none' for t in OLD+['Find your way around']}; want[OLD[3]]='done'; want[OLD[5]]='part'
+        got={t:s_ for t,s_ in r['st']}
+        if got!=want: errs.append(f'STORED states {got}')
+        if r['open']!=OLD[3] or r['pred'].split(',')[:3]!=['false','true','false'] or r['why'].split(',')[:3]!=['false','false','true'] or not r['chk']: errs.append(f'STORED open lesson {r}')
+        if pe: errs.append(f'STORED errors {pe[:1]}')
+        print('STORED',r['open'],'pred',r['pred'],'why',r['why'],'check',r['chk']); await pc.close()
+        # the lessons' own cross-links: each lsref whose text is a lesson's title points at that lesson (nothing moved)
+        ls=await pg.evaluate("""()=>{const A=window.__an,all={};for(const G of A.LESSON_GROUPS())G.items.forEach((L,i)=>{all[L.t.replace(/<[^>]+>/g,'')]=G.id+':'+(i+1)});
+          const bad=[];let n=0;for(const G of A.LESSON_GROUPS())for(const L of G.items){const d=document.createElement('div');d.innerHTML=L.b;
+            d.querySelectorAll('a.lsref').forEach(a=>{n++;const m=/#lesson=(\\w+:\\d+)/.exec(a.getAttribute('href'));const t=a.textContent.trim();if(all[t]&&all[t]!==m[1])bad.push(t+' '+m[1]+' vs '+all[t]);if(!m||!all[t]&&!Object.values(all).includes(m[1]))bad.push('dead '+a.getAttribute('href'));});}
+          return {n,bad};}""")
+        print('LSREF',ls['n'],'links'); errs+=['LSREF '+x for x in ls['bad']]
+        # s18 r3, r6: the tour's steps and their areas, the labels it names, Check yourself, its length, the first pass and Start here
+        tr=await pg.evaluate("""()=>{const A=window.__an,L=A.LESSON_GROUPS()[0].items[11];return {first:!!L.first,tries:L.tries.map(t=>[t[0],t[1].show,!!t[1].sim,!!(t[2]&&(t[2].predict||t[2].why)),!!(t[2]&&t[2].about)]),check:!!L.check,q:(L.q||[]).length,level:L.level,
+          min:document.querySelector('details.lesson[data-l="intro:11"] .lmin').textContent,path:[...document.querySelectorAll('ol.path li a')].map(a=>a.textContent).slice(0,3)}}""")
+        areas=[t[1] for t in tr['tries']]
+        if areas!=['map','transport','status','plots','tabs','modes','learn','layers'] or [t[2] for t in tr['tries']]!=[False]*7+[True] or any(t[3] or not t[4] for t in tr['tries']): errs.append(f'TOUR steps {tr["tries"]}')
+        if not tr['first'] or not tr['check'] or tr['q']<2 or tr['level']!=1: errs.append(f'TOUR shape {tr}')
+        mins=int(tr['min'].split()[0])
+        if not 3<=mins<=4: errs.append(f'TOUR minutes {tr["min"]}')
+        print('TOUR',tr['tries'][0],tr['min'],tr['path'])
+        # every label the lesson names exists in the page (Basic): by visible text, aria-label or title
+        lab=await pg.evaluate("""()=>{const L=window.__an.LESSON_GROUPS()[0].items[11],d=document.createElement('div');d.innerHTML=L.tries.map(t=>t[2].about).join(' ')+L.b;
+          const names=[...new Set([...d.querySelectorAll('i')].map(i=>i.textContent.trim()))];
+          const have=new Set();document.querySelectorAll('button,select,summary,a,h2,h3').forEach(e=>{[e.textContent,e.getAttribute('aria-label'),e.title].forEach(v=>{if(v)have.add(v.replace(/\\s+/g,' ').trim().replace(/^\\d+/,'').replace(/\\u2019/g,"'"))})});
+          const live=document.body.textContent.replace(/\\s+/g,' ');
+          const miss=names.filter(n=>{const k=n.replace(/\\u2019/g,"'");return !([...have].some(h=>h===k||h.startsWith(k+' ')||h.startsWith(k+':')||h.endsWith(' '+k)||h.includes(k))||live.includes(k))});
+          return {names,miss,lvl:window.__nav.level()}}""")
+        print('LABELS',len(lab['names']),'named, missing',lab['miss'],'level',lab['lvl'])
+        errs+=['LABEL missing '+x for x in lab['miss']]
+        if lab['lvl']!='basic': errs.append('LABELS not checked in Basic')
+        pc=await b.new_page(viewport={'width':1440,'height':900}); await pc.goto(page_url('#learn')); await pc.wait_for_timeout(700)
+        sh=await pc.evaluate("document.querySelector('#starthere').textContent.replace(/\\s+/g,' ')"); await pc.close()
+        if 'Each takes a few minutes' not in sh or 'Twelve lessons: a short tour of the screen, then eleven' not in sh or 'Start with lesson 1' not in sh: errs.append('START HERE text')
         print('ERR',errs[:5])
         await b.close()
 asyncio.run(main())

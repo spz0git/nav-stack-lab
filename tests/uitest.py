@@ -763,6 +763,128 @@ async def robotlook(b,watch):
         check(ms<=0.3,f's16 r6 ({scheme}): the estimate and the true robot draw in {ms:.3f} ms a frame (at most 0.3 ms more than before; before it was about 0.02)')
         await ctx.close()
 
+# think-first s18 (Show me) and s19 (the group headings)
+TOUR_AREAS=[('map',['.mapwrap']),('transport',['#timeline .controls']),('status',['#status','#health']),('plots',['#dock']),('tabs',['#mode-sim']),('modes',['#modesel','#tg-adv']),('learn',['#learnview']),('layers',['#mv-layers','#mv-key'])]
+SM_STATE=r'''() => { const N=window.__nav; return JSON.stringify([N.P,N.LV.id,N.S.t]); }'''
+SM_OPEN=r'''() => { const l=document.querySelector('.showme-label'), v=document.querySelector('#showme-live');
+  const outs=[...document.querySelectorAll('.showme-ov .sm-out2')].map(r=>{const b=r.getBBox(); return {x:b.x,y:b.y,w:b.width,h:b.height};});
+  const lr=l&&l.getBoundingClientRect(), bg=getComputedStyle(document.documentElement).backgroundColor.match(/[\d.]+/g).map(Number);
+  const lum=c=>{const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
+  const dim=lum(bg.slice(0,3).map(x=>x*0.42)); // the page under the 58 % black dimming
+  return {open:!!l, text:l?l.firstElementChild.textContent:'', live:v?v.textContent:'', outs, vp:[innerWidth,innerHeight], n:document.querySelectorAll('.showme-ov').length,
+    label:lr?{x:lr.left,y:lr.top,r:lr.right,b:lr.bottom}:null, outline:+((1.05)/(dim+0.05)).toFixed(2), labelAria:l?l.getAttribute('aria-hidden'):null,
+    liveAttr:v?v.getAttribute('aria-live'):null}; }'''
+SM_EL=r'''(sels) => sels.map(s=>{const e=document.querySelector(s); if(!e) return null; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0?{x:r.left,y:r.top,r:r.right,b:r.bottom}:null;})'''
+SM_SCROLL=r'''() => [scrollY,document.querySelector('#learnview').scrollTop,document.querySelector('.right').scrollTop]'''
+SM_BACK=r'''() => { const b=document.querySelector('#try-back'); return b&&!b.hidden?b.textContent:null; }'''
+async def tour(b,watch):
+    area('Show me')
+    async def new(w,h,scheme='light',hash='#lesson=intro:12'):
+        ctx=await b.new_context(viewport={'width':w,'height':h},color_scheme=scheme,has_touch=w<700,is_mobile=w<700); pg=await ctx.new_page(); watch(pg)
+        await pg.goto(page_url(hash)); await pg.wait_for_timeout(900); return ctx,pg
+    SB='#learnview button[data-show]'
+    for w,h in [(375,812),(760,900),(1440,900)]:
+        stacked=not (w>=961 and h>=600)
+        for scheme in ('light','dark'):
+            ctx,pg=await new(w,h,scheme)
+            n=await pg.locator(SB).count()
+            check(n==8,f's18 r3: the lesson has 8 Show me buttons ({n}) at {w} px {scheme}')
+            for k,(nm,sels) in enumerate(TOUR_AREAS):
+                btn=pg.locator(SB).nth(k)
+                await btn.evaluate("b=>b.scrollIntoView({block:'center'})"); await pg.wait_for_timeout(150)
+                st0=await pg.evaluate(SM_STATE); sy=await pg.evaluate(SM_SCROLL)
+                await btn.focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(700)
+                o=await pg.evaluate(SM_OPEN); els=await pg.evaluate(SM_EL,sels)
+                vis=[e for e in els if e]
+                # the element as the viewport clips it (the outline keeps 3 px inside the edge)
+                cl=lambda e:{'x':max(e['x'],3),'y':max(e['y'],3),'r':min(e['r'],o['vp'][0]-3),'b':min(e['b'],o['vp'][1]-3)}
+                if nm=='learn': inside=len(o['outs'])==1 and o['outs'][0]['x']<=vis[0]['x']+8
+                else: inside=all(any(q['x']-1<=cl(e)['x'] and q['y']-1<=cl(e)['y'] and q['x']+q['w']+1>=cl(e)['r'] and q['y']+q['h']+1>=cl(e)['b'] for q in o['outs']) for e in vis)
+                inview=all(q['x']>=0 and q['y']>=0 and q['x']+q['w']<=o['vp'][0] and q['y']+q['h']<=o['vp'][1] for q in o['outs'])
+                lb=o['label']; lin=bool(lb) and lb['x']>=0 and lb['y']>=0 and lb['r']<=o['vp'][0] and lb['b']<=o['vp'][1]
+                check(o['open'] and o['n']==1 and len(o['outs'])==len(vis) and inside and inview and lin,f's18 r4: {nm} at {w} px {scheme}: {len(o["outs"])} outline(s) on its {len(vis)} element(s), inside the viewport, label inside it ({lb and [round(v) for v in lb.values()]})')
+                if k<7:
+                    st1=await pg.evaluate(SM_STATE)
+                    check(st0==st1,f's18 r4: {nm} at {w} px {scheme} changes no setting, level or time')
+                check(o['live']==o['text'] and o['liveAttr']=='polite' and o['labelAria']=='true' and len(o['text'])>20,f's18 r5: {nm}: the label is in an aria-live region ({o["live"][:40]!r})')
+                foc=await pg.evaluate("document.activeElement.dataset.show||document.activeElement.tagName")
+                check(foc==nm,f's18 r5: {nm}: the highlight leaves focus on its Show me button ({foc})')
+                if scheme=='dark' or nm=='map':
+                    cc=await pg.evaluate(CONTRAST,['.showme-label'])
+                    check(cc[0][1] and cc[0][1]>=4.5 and o['outline']>=3,f's18 r5: {nm} {scheme}: the label text has contrast {cc[0][1]}, the white outline against the dimmed page {o["outline"]}')
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
+                o2=await pg.evaluate(SM_OPEN); foc=await pg.evaluate("document.activeElement.dataset.show||document.activeElement.tagName")
+                check(not o2['open'] and o2['n']==0 and o2['live']=='' and foc==nm,f's18 r4, r5: Escape closes {nm} and returns focus to its Show me button ({foc})')
+                bk=await pg.evaluate(SM_BACK); sy2=await pg.evaluate(SM_SCROLL)
+                if stacked:
+                    if sy2[0]!=sy[0]: check(bk==f'Back to experiment {k+1}',f's18 r4: {nm} at {w} px: the page scrolled to the area ({sy[0]:.0f} -> {sy2[0]:.0f}) and offers s15\'s back button ({bk!r})')
+                    else: check(bk is None or bk==f'Back to experiment {k+1}',f's18 r4: {nm} at {w} px: the area was in view, no scroll; back button {bk!r}')
+                else:
+                    check(sy==sy2 and bk is None,f's18 r4: {nm} at {w} px: neither the page nor the lesson column scrolls, no back button ({sy} -> {sy2})')
+            # the next Show me replaces the open one; a click anywhere closes; closing the lesson closes it
+            await pg.locator(SB).nth(0).evaluate("b=>{b.scrollIntoView({block:'center'}); b.click()}"); await pg.wait_for_timeout(500)
+            await pg.locator(SB).nth(1).evaluate("b=>b.click()"); await pg.wait_for_timeout(500)
+            o=await pg.evaluate(SM_OPEN)
+            check(o['n']==1 and 'Run starts' in o['text'],f's18 r4: the next Show me replaces the open one ({o["n"]} open: {o["text"][:20]!r})')
+            await pg.mouse.click(o['vp'][0]/2,o['vp'][1]/2); await pg.wait_for_timeout(250)
+            check(not (await pg.evaluate(SM_OPEN))['open'],f's18 r4: a click anywhere closes it at {w} px')
+            if not stacked and scheme=='light':
+                await pg.locator(SB).nth(0).evaluate("b=>b.click()"); await pg.wait_for_timeout(400)
+                bb=await pg.locator(SB).nth(2).bounding_box()
+                await pg.mouse.click(bb['x']+bb['width']/2,bb['y']+bb['height']/2); await pg.wait_for_timeout(500)
+                o=await pg.evaluate(SM_OPEN)
+                check(o['n']==1 and 'status strip' in o['text'],f's18 r4: clicking another Show me button while one is open closes it and opens that one ({o["text"][:24]!r})')
+            await pg.locator(SB).nth(3).evaluate("b=>b.click()"); await pg.wait_for_timeout(500)
+            await pg.evaluate("document.querySelector('#learn-back').click()"); await pg.wait_for_timeout(300)
+            check(not (await pg.evaluate(SM_OPEN))['open'],f's18 r4: closing the lesson closes the highlight at {w} px')
+            await ctx.close()
+    # areas not on screen: the label says where they are; the tabs are on the Simulate side; a hidden dock
+    ctx,pg=await new(1440,900)
+    await pg.locator(SB).nth(4).evaluate("b=>b.click()"); await pg.wait_for_timeout(500)
+    o=await pg.evaluate(SM_OPEN); sim=(await pg.evaluate(SM_EL,['#mode-sim']))[0]
+    check('press Simulate' in o['text'] and len(o['outs'])==1 and o['outs'][0]['x']<=sim['x'] and o['outs'][0]['x']+o['outs'][0]['w']>=sim['r'],f's18 r4: the tabs are not on screen in Learn: the label says where they are ({o["text"][:50]!r}) and the outline points at Simulate')
+    await pg.keyboard.press('Escape')
+    await pg.evaluate("window.__an.lessonGo(window.__an.LESSONS[0].tries[0][1])"); await pg.wait_for_timeout(500)   # the loop analysis hides the map
+    await pg.locator(SB).nth(0).evaluate("b=>b.click()"); await pg.wait_for_timeout(500)
+    o=await pg.evaluate(SM_OPEN)
+    check(o['open'] and len(o['outs'])==0 and 'Back to the simulator' in o['text'],f's18 r4: with the map hidden (loop analysis) nothing is outlined and the label says where to find it ({o["text"][:60]!r})')
+    await ctx.close()
+    # Start lesson 1 (the first-run hint) and Start here's button open the tour; it has no Predict and no why (s18 r1, r6)
+    ctx,pg=await new(1440,900,hash='')
+    await pg.click('#firstrun-start'); await pg.wait_for_timeout(600)
+    h=await pg.evaluate("location.hash"); check(h=='#lesson=intro:12',f's18 r1: "Start lesson 1" opens the tour (hash {h})')
+    check(await pg.evaluate("!document.querySelector('#learnview details.lesson[data-l=\"intro:11\"] .predict, #learnview details.lesson[data-l=\"intro:11\"] .why')"),'s18 r6: the tour has no Predict and no why question')
+    await ctx.close()
+    ctx,pg=await new(1440,900,hash='#learn')
+    await pg.click('#path-start'); await pg.wait_for_timeout(600)
+    h=await pg.evaluate("location.hash"); check(h=='#lesson=intro:12',f's18 r1: Start here\'s button opens the tour first ({h})')
+    await ctx.close()
+
+async def groupheads(b,watch):
+    area('Group headings')
+    store=json.dumps({'tried':{'intro:0':[0,1]},'check':{'intro:0':1},'seen':{'intro:0':1}})
+    for w,h in [(375,812),(760,900),(1440,900)]:
+        for scheme in ('light','dark'):
+            ctx=await b.new_context(viewport={'width':w,'height':h},color_scheme=scheme); pg=await ctx.new_page(); watch(pg)
+            await pg.add_init_script("localStorage.setItem('nav-stack-lab.learn',%s)"%json.dumps(store))
+            await pg.goto(page_url('#learn')); await pg.wait_for_timeout(800)
+            r=await pg.evaluate("""() => [...document.querySelectorAll('.lgroup[data-sys]')].map(g=>{const h=g.querySelector(':scope > h3'), c=getComputedStyle(h), t=getComputedStyle(g.querySelector('.lesson .ltitle')),
+              probe=document.createElement('i'); probe.style.color='var(--sys)'; g.appendChild(probe); const sys=getComputedStyle(probe).color; probe.remove();
+              const p=h.querySelector('.lg-prog'), pr=p&&p.getBoundingClientRect(), hr=h.getBoundingClientRect(), n=h.nextElementSibling;
+              return {id:g.dataset.sys, ratio:parseFloat(c.fontSize)/parseFloat(t.fontSize), wt:c.fontWeight, colour:c.color===sys, bar:parseFloat(c.borderLeftWidth)>=3&&c.borderLeftColor===sys,
+                note:!!n&&n.classList.contains('note'), prog:p?p.textContent:null, onLine:!!pr&&pr.top>=hr.top-1&&pr.bottom<=hr.bottom+1, fit:h.scrollWidth<=h.clientWidth+1&&g.scrollWidth<=g.clientWidth+1}; })""")
+            # the heading colour is a color-mix() for Foundations: resolve each to rgb() through a canvas before measuring
+            await pg.evaluate("""() => { const c=document.createElement('canvas').getContext('2d'); document.querySelectorAll('.lgroup[data-sys] > h3').forEach(h=>{ c.clearRect(0,0,1,1); c.fillStyle=getComputedStyle(h).color; c.fillRect(0,0,1,1); const d=c.getImageData(0,0,1,1).data; h.style.color=`rgb(${d[0]},${d[1]},${d[2]})`; }); }""")
+            cc=await pg.evaluate(CONTRAST,['.lgroup[data-sys="%s"] > h3'%g for g in ('intro','loc','per','plan','ctl','saf')])
+            bad=[x['id'] for x in r if not(x['ratio']>=1.25 and x['wt']=='700' and x['colour'] and x['bar'] and x['note'] and x['onLine'] and x['fit'] and x['prog'] and re.match(r'^\d+ of \d+ done$',x['prog']))]
+            check(len(r)==6 and not bad,f's19 r1: at {w} px {scheme} the 6 group headings are {r[0]["ratio"]:.2f}x a lesson title, weight 700, in the group colour with a bar, note and "n of m done" on the line, no overflow (bad: {bad})')
+            check(r[0]['prog']=='1 of 12 done',f's19 r1: the Foundations count follows lessonState ({r[0]["prog"]!r} with one lesson done)')
+            check(all(c[1] and c[1]>=4.5 for c in cc),f's19 r2: heading contrast at {w} px {scheme}: {[c[1] for c in cc]}')
+            await pg.evaluate("window.__an.openLesson('intro:3')"); await pg.wait_for_timeout(300)
+            hid=await pg.evaluate("[...document.querySelectorAll('.lgroup > h3')].every(h=>getComputedStyle(h).display==='none')")
+            check(hid,f's19 r2: while a lesson is read the group headings stay hidden as before ({w} px {scheme})')
+            await ctx.close()
+
 async def tryjump(b,watch):
     area('Try jump')
     async def new(w,h,scheme='light',hash='#lesson=intro:2',rm=False):
@@ -1195,7 +1317,7 @@ async def main():
             h=await pg.evaluate(LH)
             check('Safety · 1 of ' in h['head'],f'pressing Previous opens safety lesson 1 ({h["head"]})')
             check(h['prev'] and h['next'],'safety lesson 1 still has both buttons (it is not the first of the list)')
-            await fresh(pg,'#lesson=intro:2')   # the first pass is the Foundations group, the first in the list
+            await fresh(pg,'#lesson=intro:1')   # the first pass is the Foundations group, the first in the list; "The loop a robot runs" is listed second, after the tour (think-first s18)
             h=await pg.evaluate(LH)
             check(h['pt']=='← Previous in the first pass',f'a lesson on the first pass offers Previous in the first pass ({h["pt"]})')
             await pg.click('#learn-prev'); await pg.wait_for_timeout(250)
@@ -1354,6 +1476,8 @@ async def main():
             await controls3d(b,watch)
             await lessons3d(b,watch)
             await tryjump(b,watch)
+            await tour(b,watch)
+            await groupheads(b,watch)
             await robotlook(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])

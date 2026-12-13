@@ -49,8 +49,13 @@ async def fresh(pg,h=''):
 async def tab(pg,t):
     await pg.click('#tab-'+t); await pg.wait_for_timeout(80)
 # the 3D draw's snapshot against the shown state (exact numbers; a person's x, y; a car's th, len, wid)
-def same3d(a,b):
+def same3d(a,b,run=False):
+    # run: the robot is drawn between ticks (think-first s17 r6), so it may lie up to one tick's motion from S.robot
     if not a or not b: return False
+    if run:
+        ra,rb=a['robot'],b['robot']
+        if abs(ra['x']-rb['x'])>0.1 or abs(ra['y']-rb['y'])>0.1 or abs((ra['th']-rb['th']+3.1416)%6.2832-3.1416)>0.15: return False
+        a=dict(a,robot=rb)
     k=lambda o:[o['x'],o['y'],o['th']]
     pe=lambda L:[[p['x'],p['y']]+([p['th'],p['len'],p['wid']] if p.get('car') else []) for p in L]
     return a['t']==b['t'] and a['tick']==b['tick'] and k(a['robot'])==k(b['robot']) and k(a['est'])==k(b['est']) and pe(a['peds'])==pe(b['peds'])
@@ -1285,7 +1290,7 @@ async def main():
             runs=await pg.evaluate("""async () => { const V=window.__v3, out=[]; document.querySelector('#run').click();
                 for (let i=0;i<40;i++) { await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0))); out.push([V.snapshot(), V.shown()]); }
                 document.querySelector('#run').click(); return out; }""")
-            bad=[i for i,(a,b) in enumerate(runs) if not same3d(a,b)]
+            bad=[i for i,(a,b) in enumerate(runs) if not same3d(a,b,True)]
             ticks=len({a['tick'] for a,_ in runs})
             check(not bad and ticks>5,f's3 r1: running, the snapshot equals S after each of 40 frames ({ticks} ticks drawn; differing at {bad[:5]})')
             # s3 r5, live: each moving car drawn as a box len × wid at its heading: its top's corners (3 cm in) are

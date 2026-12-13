@@ -10,7 +10,7 @@ For someone learning or demonstrating navigation in Nav Stack Lab, in a browser,
 
 ## Spec
 - s1 [ux] A 2D | 3D switch in the map's view bar must replace the map canvas with the 3D view in the same slot, and only the shown view draws. — verified by: test
-- s2 [realtime] The 3D view must be drawn by the page's own WebGL code, with no new runtime dependency, its modules adding at most 96 KB to dist/nav-stack-lab.html (amended from 80 KB, C44). — verified by: test
+- s2 [realtime] The 3D view must be drawn by the page's own WebGL code, with no new runtime dependency, its modules adding at most 98 KB to dist/nav-stack-lab.html (amended from 96 KB, think-first C33; earlier from 80 KB, C44). — verified by: test
 - s3 [sim] The 3D view must show the same world, robot, people (moving cars included) and moment as the 2D map, live and in replay (recorded 10 Hz frames, no smoothing), after level change, paint, erase, and on generated levels up to 48 × 32 m. — verified by: test
 - s4 [sim] A run's numbers must be identical with the 3D view on and off. — verified by: test
 - s5 [sim] Heights must live in one table in the core that the 3D view reads; the view must state that the simulation is 2D and the lidar one flat slice. — verified by: test

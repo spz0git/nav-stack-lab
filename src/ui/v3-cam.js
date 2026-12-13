@@ -117,7 +117,10 @@ function camMix(o, a, b, u) {
   o[2] = o[5] + r * Math.sin(el);
 }
 // the shown robot (live, or the replayed frame)
-const camReadRobot = () => ((CP.rb[0] = S.robot.x), (CP.rb[1] = S.robot.y), (CP.rb[2] = S.robot.th));
+const camReadRobot = () => {
+  const r = v3Robot();
+  ((CP.rb[0] = r.x), (CP.rb[1] = r.y), (CP.rb[2] = r.th));
+};
 // once per rAF while 3D shows (loop.js), before the draw
 function v3CamTick(ts) {
   if (!V3.on || V3.lost || !V3.gl) return;

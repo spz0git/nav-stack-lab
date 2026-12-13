@@ -83,6 +83,21 @@ async def main():
         # the why block is absent until its Try is pressed (s5 r1); the focus ring of a nudged button is the page's own
         w0=await pg.evaluate("document.querySelectorAll('#learnview .why').length")
         if w0: errs.append(f'WHY before any press: {w0}')
+        # s5: the page opens on any stored why value; a bad one is dropped (null, a string, a pick outside 0-2, a non-array tried)
+        bads=['{"why":null,"tried":{"intro:0":[0]}}','{"why":{"intro:0:0":99},"tried":{"intro:0":[0]}}','{"why":{"intro:0:0":-1},"tried":{"intro:0":[0]}}',
+              '{"why":"x"}','{"why":[1,2]}','{"why":{"intro:0:0":"1"},"tried":{"intro:0":[0]}}','{"why":{"intro:0:0":null},"tried":{"intro:0":[0]}}','{"tried":{"intro:0":5}}','{}']
+        for v in bads:
+            pc=await b.new_page(viewport={'width':1440,'height':900}); pe=[]
+            pc.on('pageerror', lambda e: pe.append(str(e)))
+            await pc.add_init_script("localStorage.setItem('nav-stack-lab.learn',%s)"%__import__('json').dumps(v))
+            await pc.goto(page_url()); await pc.wait_for_timeout(500)
+            ok=await pc.evaluate("typeof window.__an==='object'&&!!window.__an")
+            if pe or not ok: errs.append(f'CORRUPT why {v}: {pe[:1]} an={ok}')
+            else:
+                try:
+                    await pc.evaluate("()=>{const A=window.__an;A.lessonGo(A.LESSONS[0].tries[0][1])}")
+                except Exception as e: errs.append(f'CORRUPT why {v}: lessonGo {e}')
+            await pc.close()
         print('ERR',errs[:5])
         await b.close()
 asyncio.run(main())

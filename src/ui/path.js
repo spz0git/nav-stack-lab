@@ -11,7 +11,10 @@ try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
 } catch (_) {}
-for (const k of ['pred', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+for (const k of ['pred', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+// why: only picks 0-2 survive (a why block has three causes); tried: only arrays
+for (const k of Object.keys(LEARN.why)) if (!(LEARN.why[k] === 0 || LEARN.why[k] === 1 || LEARN.why[k] === 2)) delete LEARN.why[k];
+for (const k of Object.keys(LEARN.tried)) if (!Array.isArray(LEARN.tried[k])) delete LEARN.tried[k];
 // Progress: a lesson is started once opened, done once every experiment has been pressed and its self-check passed
 function lessonState(id) {
   const it = lessonItem(id);

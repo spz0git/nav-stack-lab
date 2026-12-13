@@ -286,7 +286,7 @@ const whyCause = t => t.replace(/\.\s*$/, '');
 const whyResText = (w, k) => (k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`);
 function whyHTML(w, id, j) {
   const wk = `${id}:${j}`,
-    ch = LEARN.why[wk];
+    ch = LEARN.why[wk] >= 0 && LEARN.why[wk] < w.opts.length ? LEARN.why[wk] : null; // a stored pick outside this why's causes is ignored
   return `<div class="why" data-wk="${wk}" role="group" aria-label="Why question"><p><b>After the run.</b> ${w.q}</p><div class="pred-opts">${w.opts.map((o, k) => `<button type="button" class="why-opt${ch == null ? '' : k === w.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o.t}</button>`).join('')}</div><p class="why-res" aria-live="polite">${ch == null ? '' : whyResText(w, ch)}</p></div>`;
 }
 // The Try's why block in the page, after its first press (the card is not rebuilt)

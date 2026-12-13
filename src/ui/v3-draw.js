@@ -305,12 +305,42 @@ function v3Tracks(k, col) {
     fring(t.x, t.y, t.r, 2 * k * lw, c('warn', 1), 0, 0);
   }
 }
+// s17 r6: while the run plays, the robot is drawn between its last two ticks (by the time since the last one, loop.js's
+// acc), so that it moves every frame; paused, stepped, scrubbed or replayed it is the tick's pose. A jump (a reset, a
+// level, a kidnap, a pose set) is shown at once. One object, reused.
+const RI = {x: 0, y: 0, th: 0, d: 0},
+  RQ = {k: -1, f: false, s: null, x: 0, y: 0, th: 0, d: 0, a: [0, 0, 0, 0]};
+// the robot is drawn between ticks (running), or still is until one fill shows the tick's pose after the run
+const v3Tween = () => (running && !REPLAY.active) || RQ.f;
+function v3Robot(fill) {
+  const r = S.robot,
+    q = RQ,
+    a = q.a;
+  if (!(running && !REPLAY.active)) return ((q.k = -1), (q.f = !fill && q.f), r);
+  q.f = true;
+  const d = r.d || 0;
+  if (q.k !== S.tick || q.s !== S || r.x !== q.x || r.y !== q.y || r.th !== q.th) {
+    const n = S.tick - q.k,
+      jump = q.s !== S || n < 1 || Math.hypot(r.x - q.x, r.y - q.y) > 0.4 * n;
+    if (jump) ((a[0] = r.x), (a[1] = r.y), (a[2] = r.th), (a[3] = d));
+    else ((a[0] = q.x), (a[1] = q.y), (a[2] = q.th), (a[3] = q.d));
+    ((q.k = S.tick), (q.s = S), (q.x = r.x), (q.y = r.y), (q.th = r.th), (q.d = d));
+  }
+  const u = clamp(acc / DT, 0, 1);
+  let dth = r.th - a[2];
+  dth -= TAU * Math.round(dth / TAU);
+  RI.x = a[0] + (r.x - a[0]) * u;
+  RI.y = a[1] + (r.y - a[1]) * u;
+  RI.th = a[2] + dth * u;
+  RI.d = a[3] + (d - a[3]) * u;
+  return RI;
+}
 function v3Fill() {
   fN = sN = DRAW.hN = DRAW.over = DRAW.nI.box = DRAW.nI.cyl = DRAW.nI.cap = 0;
   const Ly = V3.layers,
     lw = DRAW.lw,
     e = S.est,
-    r = S.robot,
+    r = v3Robot(true),
     car = isCar(),
     shA = TK.dark ? 0.35 : 0.18,
     peds = S.peds;
@@ -645,7 +675,7 @@ function segHit(s, h) {
 function v3Fade(B) {
   const F = FADE,
     V = CAM.view,
-    r = S.robot,
+    r = v3Robot(),
     now = performance.now(),
     off = isCar() ? carLen() / 2 - CAR.rear : 0,
     step = B.snap || camRM.matches ? 1 : (F.anim ? Math.min(now - F.t, 150) : 16.7) / 120; // a first step: one frame
@@ -757,7 +787,7 @@ function v3Frame() {
     B = map ? MAPV : MESH;
   if (built >= 0) ((DRAW.buildMs = built), (DRAW.s = null));
   // refill when the shown state changed (another tick or frame, the goals) or the page said so (V3.dirty)
-  const refill = V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length;
+  const refill = V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length || v3Tween();
   if (map && meshMap(gl, refill) >= 0) V3.layers.mapped = MAPV.list.length > 0; // the key; the marks need no refill
   if (refill) {
     DRAW.s = S;
@@ -939,6 +969,7 @@ function draw3dMaybe(ts) {
   if (
     V3.dirty ||
     moved ||
+    v3Tween() ||
     FADE.anim ||
     (P.per === 'mapping' && (dirty.occ || MAPV.due) && ts - MAPV.t >= 500) ||
     DRAW.tok ||

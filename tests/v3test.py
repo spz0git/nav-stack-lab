@@ -36,7 +36,7 @@ def check(ok,msg):
     print(('ok   ' if ok else 'FAIL ')+msg,flush=True)
     if not ok: FAILS.append(msg)
 CSP="""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">"""
-V3_MAX=98304
+V3_MAX=100352
 # Headless Chromium draws WebGL with SwiftShader; newer builds ask for this flag before they fall back to it
 ARGS=['--enable-unsafe-swiftshader']
 
@@ -259,6 +259,24 @@ ROBOT_STEADY=r"""async ([lv]) => { const V=window.__v3, A=V.V3, N=window.__nav; 
   out.dmax=dmax; out.dlim=N.P.steerRate*0.05; V.fix(1,60); document.querySelector('#run').click(); V.statsReset();
   await new Promise(res=>{ let n=0; const f=()=>{ if(++n<150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); document.querySelector('#run').click();
   out.p95=V.stats().p95; return out; }"""
+# s17 r6 (C33): the robot drawn between ticks. Running at 1x in the orbit camera, the robot's on-screen position (the
+# drawn pose, projected) is read on 90 consecutive animation frames while it moves; paused and stepped the drawn pose is
+# S.robot exactly; a kidnap (while running) shows at once, no glide; the chase camera follows the drawn pose.
+SMOOTH=r"""async ([lv, cam]) => { const V=window.__v3, N=window.__nav, raf=()=>new Promise(r=>requestAnimationFrame(r));
+  N.loadLevel(lv); V.set('3d', cam); V.fix(1,60); await new Promise(r=>setTimeout(r,400));
+  const run=document.querySelector('#run'); if (!N.running) run.click();
+  const x0=N.S.robot.x, y0=N.S.robot.y; for (let i=0;i<600 && Math.hypot(N.S.robot.x-x0,N.S.robot.y-y0)<0.5;i++) await raf();
+  const pos=()=>{ const s=V.snapshot(), q=cam==='chase'?[s.robot.x*100,s.robot.y*100]:V.project(s.robot.x,s.robot.y,0.2); return {q, r:s.robot, tick:s.tick}; }; // the chase camera follows the robot, so its pose is read there (in cm)
+  const out={moved:0, n:0, ticks:0, steps:[], gap:0}; await raf(); let a=pos();
+  for (let i=0;i<90;i++) { await raf(); const b=pos(); if (!a.q||!b.q) continue; const d=Math.hypot(a.q[0]-b.q[0],a.q[1]-b.q[1]); out.n++; out.steps.push(+d.toFixed(2)); if (d>(cam==='chase'?0.05:0.02)) out.moved++; if (b.tick!==a.tick) out.ticks++; a=b; }
+  // paused and stepped: exactly the tick's pose
+  run.click(); await raf(); await raf(); V.draw(); let s=V.snapshot(), r=N.S.robot; out.paused=[s.robot.x===r.x, s.robot.y===r.y, s.robot.th===r.th];
+  await N.advance(1); V.draw(); s=V.snapshot(); r=N.S.robot; out.stepped=[s.robot.x===r.x, s.robot.y===r.y, s.robot.th===r.th];
+  // a kidnap while running: the first frame that draws after it shows the new pose
+  run.click(); for (let i=0;i<5;i++) await raf(); const from=[N.S.robot.x,N.S.robot.y]; N.kidnapTo([from[0]<12?18:4, from[1]<8?12:3]); await raf(); await raf();
+  s=V.snapshot(); r=N.S.robot; out.kidnap={jump:Math.hypot(r.x-from[0],r.y-from[1]), err:Math.hypot(s.robot.x-r.x,s.robot.y-r.y)};
+  // the first frame after a kidnap is checked on a draw made at once
+  if (N.running) run.click(); return out; }"""
 async def robot3d(b):
     print('--- s17: the robot in 3D (a mobile base with wheels, a car with a cabin)',flush=True)
     dist=lambda p,q: sum(abs(x-y) for x,y in zip(p,q))
@@ -283,6 +301,15 @@ async def robot3d(b):
             if car: check(st['dmax']<=st['dlim']+1e-9,f's17 r5 ({scheme}, car): the steering angle the front wheels take changes by {st["dmax"]:.4f} rad a tick at most (rate limit {st["dlim"]:.4f}), so it needs no smoothing')
             check(st['p95']<=2.0,f's17 r5 ({scheme}, {"car" if car else "differential drive"}): the 3D draw with the robot, p95 {st["p95"]} ms in the chase camera (at most 2.0)')
         await ctx.close()
+    ctx=await b.new_context(viewport={'width':1440,'height':900}); pg=await ctx.new_page(); await watch(pg)
+    await pg.goto(page_url()); await pg.wait_for_timeout(500)
+    for lv,car,cam in ((0,False,'orbit'),(6,True,'orbit'),(0,False,'chase'),(6,True,'chase')):
+        sm=await pg.evaluate(SMOOTH,[lv,cam]); kind='car' if car else 'differential drive'; NUM[f'robot moving frames {kind} {cam}']=f"{sm['moved']}/{sm['n']}"
+        print('  steps (px) per frame',sm['steps'][:30],'ticks',sm['ticks'],flush=True)
+        check(sm['n']>=80 and sm['moved']>=0.9*sm['n'],f's17 r6 ({kind}, {cam}): while running the robot moves on screen on {sm["moved"]} of {sm["n"]} consecutive animation frames (at least 90%; {sm["ticks"]} ticks in them)')
+        check(all(sm['paused']) and all(sm['stepped']),f's17 r6 ({kind}, {cam}): paused and after a step the drawn pose is S.robot exactly (paused {sm["paused"]}, stepped {sm["stepped"]})')
+        check(sm['kidnap']['jump']>3 and sm['kidnap']['err']<0.1,f's17 r6 ({kind}, {cam}): a kidnap of {sm["kidnap"]["jump"]:.1f} m shows at once, the drawn robot {sm["kidnap"]["err"]:.3f} m from the new pose')
+    await ctx.close()
 # the drawn pixel at the robot's top centre, and the background colour
 ROBOT_PX=r'''() => { const V=window.__v3, S=window.__nav.S, q=V.project(S.robot.x, S.robot.y, 0.3);
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), h=bg.replace('#','');

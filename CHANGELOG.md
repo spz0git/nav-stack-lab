@@ -6,6 +6,8 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- In the 3D view the robot now glides smoothly while a run plays, instead of stepping a few times a second; paused, stepped
+  or replayed it shows exactly where it is.
 - The simulation speed menu now shows next to Run in the basic view, so you can slow a run down or speed it up without
   opening the full simulator.
 - The robot now looks like a robot, in 2D and 3D: a round base with two wheels, a lit bumper at the front and the lidar puck on

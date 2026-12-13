@@ -140,16 +140,34 @@ function fpoly(pts, w, c, on, step) {
     else if (i === n - 1 || Math.abs(q[0] - px) + Math.abs(q[1] - py) >= step) fdash(px, py, (px = q[0]), (py = q[1]), w, c, on, on * 0.75);
   }
 }
-const ringN = r => clamp(Math.round(r * 30), 12, 48);
+// a ring of n chords (the unit circle's corners U kept per n); dashed, a dash is one straight piece from end to end
+// (over a corner it cuts it, by at most half a line's width), not one per chord
+const ringN = r => clamp(Math.round(r * 30), 12, 48),
+  RINGS = [];
 function fring(x, y, r, w, c, on, fill) {
-  const n = ringN(r);
+  const n = ringN(r),
+    U = RINGS[n] || (RINGS[n] = Float64Array.from({length: 2 * n + 2}, (_, i) => Math[i & 1 ? 'sin' : 'cos'](((i >> 1) * TAU) / n))),
+    L = 2 * r * Math.sin(Math.PI / n),
+    at = (d, j) => {
+      const k = Math.min(n - 1, Math.floor(d / L)),
+        f = d / L - k;
+      return r * (U[2 * k + j] + (U[2 * k + 2 + j] - U[2 * k + j]) * f);
+    };
   dPh = 0;
-  for (let k = 0; k < n; k++) {
-    const a = (k * TAU) / n,
-      b = ((k + 1) * TAU) / n;
-    if (fill) ftri(x, y, x + r * Math.cos(a), y + r * Math.sin(a), x + r * Math.cos(b), y + r * Math.sin(b), fill);
-    if (w) fdash(x + r * Math.cos(a), y + r * Math.sin(a), x + r * Math.cos(b), y + r * Math.sin(b), w, c, on, on);
-  }
+  if (w && on)
+    for (let s = 0; s < n * L; s += 2 * on) {
+      const e = Math.min(n * L, s + on);
+      fseg(x + at(s, 0), y + at(s, 1), x + at(e, 0), y + at(e, 1), w, c);
+    }
+  else
+    for (let k = 0; k < 2 * n; k += 2) {
+      const ax = x + r * U[k],
+        ay = y + r * U[k + 1],
+        bx = x + r * U[k + 2],
+        by = y + r * U[k + 3];
+      if (fill) ftri(x, y, ax, ay, bx, by, fill);
+      if (w) fseg(ax, ay, bx, by, w, c);
+    }
 }
 // how far a ray from (x, y) in the world goes before it leaves it, at most R (fans are clipped to the floor)
 function inWorld(x, y, ca, sa, R) {

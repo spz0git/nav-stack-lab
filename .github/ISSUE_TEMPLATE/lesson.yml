@@ -33,4 +33,4 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: v86 · 2026-12-09
+      placeholder: v87 · 2026-12-13

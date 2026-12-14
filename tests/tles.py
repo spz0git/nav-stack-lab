@@ -143,6 +143,9 @@ async def main():
         # the eight Show me Tries, then the ninth, "Take the tour" (cfg {"tour": true}; think-first s21 r4)
         if areas!=['map','transport','status','plots','tabs','modes','learn','layers',None] or [t[2] for t in tr['tries']]!=[False]*7+[True,False] or any(t[3] or not t[4] for t in tr['tries']) or tr['tries'][8][0]!='Take the tour' or not tr['tour9']: errs.append(f'TOUR steps {tr["tries"]}')
         if not tr['first'] or not tr['check'] or tr['q']<2 or tr['level']!=1: errs.append(f'TOUR shape {tr}')
+        # s18 r3: each Show me step's text (its About, which the label repeats) is one to three sentences
+        ab=await pg.evaluate("window.__an.LESSON_GROUPS()[0].items[11].tries.map(t=>(t[2].about||'').replace(/<[^>]+>/g,'').split(/(?<=[A-Za-z0-9\\u201d\\u2019)])[.!?](?:\\s|$)/).filter(x=>x.trim()).length)")
+        if not all(1<=n<=3 for n in ab): errs.append(f'TOUR sentences per step {ab}')
         mins=int(tr['min'].split()[0])
         if not 3<=mins<=4: errs.append(f'TOUR minutes {tr["min"]}')
         print('TOUR',tr['tries'][0],tr['min'],tr['path'])

@@ -50,7 +50,7 @@ function tourBarBuild() {
   bar.setAttribute('aria-label', 'Tour');
   bar.tabIndex = -1;
   bar.innerHTML =
-    `<span class="tb-step"></span><span class="tb-q" hidden>${esc(TOUR_ASK)}</span><span class="tb-note" hidden>${esc(TOUR_NOTE)}</span>` +
+    `<span class="tb-step"></span>` +
     `<span class="tb-btns"><button type="button" class="btn tb-back">Back</button><button type="button" class="btn primary tb-next">Next</button>` +
     `<button type="button" class="btn primary tb-off" hidden>Don’t show again</button><button type="button" class="btn tb-every" hidden>Show every time</button></span>` +
     `<button type="button" class="btn tb-skip">Skip</button>`;
@@ -72,8 +72,6 @@ function tourBarSet(moved) {
   next.hidden = last;
   q('.tb-off').hidden = q('.tb-every').hidden = !last;
   q('.tb-skip').hidden = last;
-  q('.tb-q').hidden = !last;
-  q('.tb-note').hidden = !(last && !T.store);
   if (last && moved) bar.focus({preventScroll: true});
   else if (a && bar.contains(a) && (a.disabled || a.hidden)) next.focus({preventScroll: true});
 }
@@ -113,6 +111,8 @@ function tourGo(i, moved) {
     closing: 'Press Esc to skip the tour.',
     live: say => `Step ${i + 1} of ${n}. ${say}` + (i === n - 1 ? ' ' + TOUR_ASK + (T.store ? '' : ' ' + TOUR_NOTE) : ''),
     view: pass => (pass && T.view) || {top: 0, bottom: 0},
+    // step 8's question (and the no-storage note) sit in the label, so the bar stays one short row
+    extra: i === n - 1 ? [['tb-q', TOUR_ASK], ...(T.store ? [] : [['tb-note', TOUR_NOTE]])] : null,
     onPlace: tourPlace,
     onClose: () => {
       if (tourOn && !tourOn.swap) tourEnd('Tour skipped.');

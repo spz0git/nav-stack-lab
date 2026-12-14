@@ -872,7 +872,7 @@ TOUR_M=r"""() => { const bar=document.querySelector('#tour-bar'); if(!bar) retur
     overlap:Math.round(outs.reduce((s,o)=>s+ov(B,o),0)+(L?ov(B,L):0)),
     labIn:!!L&&L.l>=0&&L.t>=0&&L.r<=innerWidth&&L.b<=innerHeight, outIn:outs.every(o=>o.l>=0&&o.t>=0&&o.r<=innerWidth&&o.b<=innerHeight),
     btns:[...bar.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>[b.textContent,b.disabled,Math.round(b.getBoundingClientRect().width),Math.round(b.getBoundingClientRect().height)]),
-    q:!bar.querySelector('.tb-q').hidden, note:bar.querySelector('.tb-note').hidden?'':bar.querySelector('.tb-note').textContent,
+    q:!!(lab&&lab.querySelector('.tb-q')), qIn:!!bar.querySelector('.tb-q,.tb-note'), qText:lab&&lab.querySelector('.tb-q')?lab.querySelector('.tb-q').textContent:'', note:lab&&lab.querySelector('.tb-note')?lab.querySelector('.tb-note').textContent:'',
     active:a===bar?'bar':(a&&a.closest&&a.closest('#tour-bar')?a.textContent:(a?a.tagName+(a.id?'#'+a.id:''):null)),
     role:bar.getAttribute('role'), aria:bar.getAttribute('aria-label'), pos:cs.position, z:cs.zIndex, tabi:bar.getAttribute('tabindex'), inert:!!document.querySelector('[inert]'),
     tr:cs.transitionDuration, an:cs.animationName, top:bar.classList.contains('top'), hintHidden:document.querySelector('#firstrun').hidden}; }"""
@@ -911,13 +911,13 @@ async def tourlive(p,watch):
                 if scheme=='light': check(m['label'].startswith(TOUR_SAY[k]) or (k in (3,4) and 'hidden' in m['label'] or k in (3,4) and 'Simulate' in m['label']),f's20 r1, r4: step {k+1}\'s text is the area\'s ({m["label"][:50]!r})')
                 bh=m['bar']['h']; narrow=w<=760
                 if k<7: check((bh<=96 if narrow else bh<=56) and (m['bar']['w']<=560 and abs((m['bar']['l']+m['bar']['r'])/2-w/2)<2 if not narrow else abs(m['bar']['w']-(w-16))<2),f's20 r8: {w} px step {k+1}: bar {m["bar"]["w"]:.0f} × {bh:.0f} px')
-                else: check(m['q'] and [b[0] for b in m['btns']]==['Back','Don’t show again','Show every time'] and (bh<=80 if not narrow else bh<=110),f's21 r1: step 8: question and the buttons {[b[0] for b in m["btns"]]}, bar {m["bar"]["w"]:.0f} × {bh:.0f} px (two or three rows: the question and the buttons do not fit in one)')
+                else: check(m['q'] and [b[0] for b in m['btns']]==['Back','Don’t show again','Show every time'] and (bh<=96 if narrow else bh<=56) and not m['qIn'] and m['qText']=='Show this tour the next time you open the page?' and m['live'].endswith(' Show this tour the next time you open the page?'),f's20 r8, s21 r1: {w} px step 8: the question is in the label (not the bar), the buttons {[b[0] for b in m["btns"]]}, bar {m["bar"]["w"]:.0f} × {bh:.0f} px')
                 if narrow: check(all(b[2]>=44 and b[3]>=44 for b in m['btns']),f's20 r8: {w} px step {k+1}: every button is at least 44 × 44 px ({[(b[2],b[3]) for b in m["btns"]]})')
                 if k==0 and narrow and m['vp'][0]==375 and scheme=='light': pass
                 if k<7: await pg.click('.tb-next'); await pg.wait_for_timeout(230)
             m=await pg.evaluate(TOUR_M)
             check(m['active']=='bar' and m['note']=='' ,f's20 r18: on step 8 focus is on the bar, not on a choice ({m["active"]!r}); with storage no note')
-            cc=await pg.evaluate(CONTRAST,['#tour-bar .tb-step','#tour-bar .tb-q','.showme-label'])
+            cc=await pg.evaluate(CONTRAST,['#tour-bar .tb-step','.showme-label .tb-q','.showme-label'])
             bc=await pg.evaluate("""() => { const rgba=s=>(s.match(/[\\d.]+/g)||[]).map(Number), lum=c=>{const f=v=>{v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}; return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
                 const bar=document.querySelector('#tour-bar'), cs=getComputedStyle(bar), a=lum(rgba(cs.borderTopColor)), b=lum(rgba(cs.backgroundColor)); return +((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2); }""")
             check(all(c[1] and c[1]>=4.5 for c in cc) and bc>=3,f's20 r10: {w} px {scheme}: contrast of the step text {cc[0][1]}, the question {cc[1][1]}, the label {cc[2][1]}; the border {bc}')
@@ -1044,6 +1044,15 @@ async def tourlive(p,watch):
     for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(100)
     m=await pg.evaluate(TOUR_M)
     check("can’t remember your choice" in m['note'] and m['note'].startswith('This browser') and 'can’t remember' in m['live'] and m['step']=='Step 8 of 8',f's21 r6: without storage step 8 says: {m["note"]!r}')
+    check(m['bar']['h']<=56 and not m['qIn'] and m['overlap']==0,f's20 r8, r9, s21 r6: without storage the note is in the label too: bar {m["bar"]["h"]:.0f} px high at 1440, overlap {m["overlap"]} px²')
+    await ctx.close()
+    ctx,pg,_=await new(375,812,init=NOSTORE); await pg.wait_for_selector('#tour-bar',timeout=3000)
+    for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(100)
+    m=await pg.evaluate(TOUR_M)
+    check(m['bar']['h']<=96 and m['overlap']==0 and all(b[2]>=44 and b[3]>=44 for b in m['btns']) and m['note'].startswith('This browser'),f's20 r8, r9, s21 r6: without storage at 375 px step 8: bar {m["bar"]["h"]:.0f} px high, overlap {m["overlap"]} px², buttons {[(b[2],b[3]) for b in m["btns"]]}')
+    await ctx.close()
+    ctx,pg,_=await new(1440,900,init=NOSTORE); await pg.wait_for_selector('#tour-bar',timeout=3000)
+    for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(100)
     await pg.click('.tb-off'); await pg.wait_for_timeout(250)
     check(await pg.locator('#tour-bar').count()==0 and await st(pg,TOUR_KEY) is None,"s21 r6: without storage 'Don't show again' closes it and writes nothing")
     await pg.goto(page_url()); await pg.wait_for_selector('#tour-bar',timeout=3000); check(True,'s21 r6: without storage the tour shows on the next open too')

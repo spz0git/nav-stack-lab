@@ -44,8 +44,10 @@ CONTRAST=r'''(sels) => {
     return [s,+((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2)];});
 }'''
 async def blur(pg): await pg.evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+# the page is 4 MB: after a long run with the 3D view drawing, loading it again takes over 8 s (the default timeout) on
+# a CI runner, so a load gets 30 s
 async def fresh(pg,h=''):
-    await pg.goto(page_url(h)); await pg.wait_for_timeout(700)
+    await pg.goto(page_url(h),timeout=30000); await pg.wait_for_timeout(700)
 async def tab(pg,t):
     await pg.click('#tab-'+t); await pg.wait_for_timeout(80)
 # the 3D draw's snapshot against the shown state (exact numbers; a person's x, y; a car's th, len, wid)

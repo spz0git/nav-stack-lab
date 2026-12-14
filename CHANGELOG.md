@@ -9,7 +9,7 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 - A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again.
   Take it again from Learn → Find your way around or the View menu.
 - In the first lessons, a ring now shows where to look when an experiment starts, with Show again to bring it back.
-- A new first lesson, **Find your way around**, takes about three minutes: eight short looks at the map, Run and Step, the
+- A new first lesson, **Find your way around**, takes about four minutes: eight short looks at the map, Run and Step, the
   status strip, the plots, the tabs, Simulate and Learn, the Learn column, and Layers. Each has a **Show me** button that
   dims the page, outlines that area and says in one line what it is for (click or press Esc to close). **Start lesson 1**
   and Start here open it. Your progress and links in the other lessons are unchanged; they now count from lesson 2.
@@ -46,6 +46,14 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 - After you run an experiment in the Foundations lessons, the lesson asks **why** it came out that way: choose the
   cause from three, each one you can check on the plots or the map. The answer says whether you were right and why,
   and your pick is remembered until you reset the lesson.
+
+## v87 · 2026-12-13
+
+- On a phone, the 3D view's note under the map ("The simulation is flat (2D)…") stays within two lines in every
+  browser; in some it wrapped to a third.
+- The 3D view keeps up better in mapping mode on a large map with many people: it rebuilds the robot's map in a
+  fraction of the time it took, and draws the people's dashed prediction rings with half as many pieces. The picture
+  is the same.
 
 ## v86 · 2026-12-09
 

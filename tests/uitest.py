@@ -1127,7 +1127,7 @@ async def completion(b,watch):
     check(r['st']=='part' and not r['LEARN']['pre'].get('intro:0:0'),f's5: a pick after the run does not mend it ({r["st"]})')
     # Reset of the lesson clears it, and it can then be completed
     await pg.click('.lp-reset'); await pg.wait_for_timeout(300); await pg.goto(page_url('#lesson=intro:1')); await pg.wait_for_timeout(700); r=await pg.evaluate(ST)
-    L=r['LEARN']; check(not L['pre'] and not L['pred'] and not L['tried'] and not L.get('done') and r['st']=='part',f's5/s6 r16: Reset clears pre, pred, tried and done ({L})')
+    L=r['LEARN']; check(not L['pre'] and not L['pred'] and not L['tried'] and not L.get('done') and r['st']=='none',f's5/s6 r16: Reset clears pre, pred, tried and done ({L})')
     await run(pg,0,0); await run(pg,1,0); r=await pg.evaluate(ST)
     check(r['st']=='done',f's5 r13: after Reset the lesson can be completed ({r["st"]})')
     await ctx.close()
@@ -1142,7 +1142,7 @@ async def completion(b,watch):
     check(r['st']=='done',f's6 r15: a later pick does not unset done ({r["st"]})')
     await pg.reload(); await pg.wait_for_timeout(700); r=await pg.evaluate(ST); check(r['st']=='done',f's6: still done after a reload ({r["st"]})')
     await pg.click('.lp-reset'); await pg.wait_for_timeout(300); await pg.goto(page_url('#lesson=intro:1')); await pg.wait_for_timeout(700); r=await pg.evaluate(ST)
-    check(r['st']=='part' and not r['LEARN'].get('done'),f's6 r16: Reset takes a legacy done lesson back to started ({r["st"]}, {r["LEARN"].get("done")})')
+    check(r['st']=='none' and not r['LEARN'].get('done'),f's6 r16: Reset takes a legacy done lesson back to not started ({r["st"]}, {r["LEARN"].get("done")})')
     await ctx.close()
     # old state that never passed the check was not done and is not done now; a state of the new version is not migrated again
     ctx,pg=await fresh({'tried':{'intro:0':[0,1]},'seen':{'intro:0':1},'pred':{'intro:0:0':1}}); r=await pg.evaluate(ST)

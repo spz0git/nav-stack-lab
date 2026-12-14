@@ -42,6 +42,7 @@ Predict option order and length, Think about, Start here, a bridge after the fir
 - r2 Before the run, a pick must leave that experiment's `<details class="see">` closed and set `.pred-res` to the "picked" text below. — verified by: test
 - r3 A pick before the run must remove `nudge`, `aria-label` and `title` from the Run button; with no pick the button keeps them and still runs. — verified by: test
 - r4 Before the run the pick must be changeable any number of times; the last one is stored. — verified by: test
+- r38 For an experiment with a Predict that has not been run, its `<details class="see">` must have the `hidden` attribute; the run must remove it, and a reload must restore the state the stored values give. — verified by: test
 
 **s3**
 - r5 Once `LEARN.tried[id]` holds j, the Predict must mark `ok` on the answer and `no` on a different stored pick, show the verdict text and open "What you will see". — verified by: test
@@ -118,7 +119,7 @@ Details for the builder:
 - r33 It must give, for the level menu, palette, What's new, Layers and the map key, where focus goes on open and returns on Escape, at 375 and 1440 px, light and dark. — verified by: review
 - r34 It must record the 3D view's switch, camera segment, note and key, and Tools → Train and Tools → Safety, at 375 and 1440 px, light and dark: control count, controls under 44 px, overflow. — verified by: review
 - r35 Each finding must carry a number or a screenshot name, width, theme, severity and one status: fixed here, own run, left by the owner's call (with its C number), or unmeasured. — verified by: review
-- r36 Screenshots the review cites must be in `docs/screenshots/assessment-2026-12-14/`, at most 8 files. — verified by: review
+- r36 Screenshots the review cites must be in `docs/screenshots/assessment-2026-12-14/`, at most 8 files, committed (a `.gitignore` exception as for `docs/screenshots/3d/`), and the review must link each by its path. — verified by: review
 
 **s1**
 - r37 `docs/assessment-2026-12-14.md` must follow the layout of `docs/assessment-2026-10-25.md` (date, scope, method, verdict in one paragraph, what was verified, findings by area, what was not checked) and contain every finding listed below for the three areas. — verified by: review

@@ -38583,8 +38583,7 @@ function fseg(x1, y1, x2, y2, w, c) {
   ftri(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, c);
   ftri(x1 + nx, y1 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny, c);
 }
-// a stroke dashed on/off metres; dPh carries the dash's phase along a line (0 starts one). Each step ends a dash or a
-// gap and is at least 1 mm, so the loop is bounded.
+// a stroke dashed on/off metres; dPh carries the phase (0 starts one); steps of at least 1 mm bound the loop
 function fdash(x1, y1, x2, y2, w, c, on, off) {
   if (!on) return fseg(x1, y1, x2, y2, w, c);
   const dx = x2 - x1,
@@ -38615,8 +38614,7 @@ function fpoly(pts, w, c, on, step) {
     else if (i === n - 1 || Math.abs(q[0] - px) + Math.abs(q[1] - py) >= step) fdash(px, py, (px = q[0]), (py = q[1]), w, c, on, on * 0.75);
   }
 }
-// a ring of n chords (the unit circle's corners U kept per n); dashed, a dash is one straight piece from end to end
-// (over a corner it cuts it, by at most half a line's width), not one per chord
+// a ring of n chords (U keeps the unit corners per n); dashed, a dash is one straight piece, not one per chord
 const ringN = r => clamp(Math.round(r * 30), 12, 48),
   RINGS = [];
 function fring(x, y, r, w, c, on, fill) {
@@ -38798,12 +38796,10 @@ function v3Tracks(k, col) {
     fring(t.x, t.y, t.r, 2 * k * lw, c('warn', 1), 0, 0);
   }
 }
-// s17 r6: while the run plays, the robot is drawn between its last two ticks (by the time since the last one, loop.js's
-// acc), so that it moves every frame; paused, stepped, scrubbed or replayed it is the tick's pose. A jump (a reset, a
-// level, a kidnap, a pose set) is shown at once. One object, reused.
+// s17 r6: running, the robot is drawn between its last two ticks (by loop.js's acc); else the tick's pose; a jump at once.
 const RI = {x: 0, y: 0, th: 0, d: 0},
   RQ = {k: -1, f: false, s: null, x: 0, y: 0, th: 0, d: 0, a: [0, 0, 0, 0]};
-// the robot is drawn between ticks (running), or still is until one fill shows the tick's pose after the run
+// between ticks while running, until one fill after the run shows the tick's pose
 const v3Tween = () => (running && !REPLAY.active) || RQ.f;
 function v3Robot(fill) {
   const r = S.robot,
@@ -38894,7 +38890,7 @@ function v3Fill() {
   DRAW.tA = fN;
   if (LAYERS.agents && S.agents && agOn()) v3Tracks(1, 0);
   DRAW.tB = fN;
-  // goals: numbered discs, the active one in the ok colour, reached ones ticked, a heading arrow where one is asked
+  // goals: numbered discs, the active one in ok, reached ones ticked, a heading arrow if asked
   const rw = 0.4 * DRAW.k;
   for (let i = 0; i < WPS.length; i++) {
     const w = WPS[i],
@@ -39009,9 +39005,9 @@ function v3Fill() {
     Ly.lidar = true;
     Ly.hits = DRAW.hN > 0;
   }
-  // solids: the robot (cylinder, or the car's body) with its lidar on top, people (capsules), cars, beacons (posts)
+  // solids: the robot or car with its lidar, people (capsules), cars, beacons (posts)
   if (car) {
-    // body, cabin set back (its top at HEIGHTS.robot), four wheels (the front pair turned), a lit strip at the front
+    // body, cabin (top at HEIGHTS.robot), four wheels (front pair turned), a lit front strip
     const lc = carLen(),
       w = CAR.width / 2;
     inst('box', rcx, rcy, 0.02, r.th, lc, CAR.width, 0.13, 0, TK.f.ink);
@@ -39073,9 +39069,8 @@ function v3Fill() {
 }
 
 // ---------- the camera ----------
-// The default orbit (ux s7 r2): at the world's centre from the south, pitch 55°, field of view 45°, at the least
-// distance that shows the whole world, walls' tops included, at this aspect ratio. yaw: where the camera is, seen from
-// the target (degrees counter-clockwise from +x).
+// The default orbit (ux s7 r2): from the south, pitch 55°, fov 45°, at the least distance that shows the whole world
+// at this aspect. yaw: the camera's bearing from the target (degrees counter-clockwise from +x).
 function orbitDefault(asp) {
   const p = (ORBIT.pitch * Math.PI) / 180,
     t = Math.tan((ORBIT.fov * Math.PI) / 360);
@@ -39132,9 +39127,8 @@ function v3CamNow() {
 }
 
 // ---------- the fade (s15): a block between the camera and the robot drawn at 25 % ----------
-// Each frame, the blocks that a segment from the camera to the robot's centre (at HEIGHTS.robot / 2) or its top passes
-// through; each block's p eases to 1 (hidden) or back to 0 in 120 ms, a cut with reduced motion or after a rebuild.
-// While one eases the loop draws every frame (FADE.anim), so the time between frames is the real one.
+// Each frame, the blocks the segment from the camera to the robot's centre or top passes through; p eases to 1 or 0
+// in 120 ms (a cut with reduced motion or after a rebuild); while one eases the loop draws every frame (FADE.anim).
 const FADE = {ids: new Int32Array(64), a: new Float32Array(64), n: 0, t: 0, anim: false, off: false};
 Object.assign(FADE, {e: new Float64Array(3), d: new Float64Array(3), s: new Float64Array(2)});
 // the segment's span [s0, s1] (of 0–1) narrowed to lo ≤ o + s·d ≤ hi; false when empty
@@ -39302,7 +39296,7 @@ function v3Frame() {
   gl.clearColor(TK.f.bg[0], TK.f.bg[1], TK.f.bg[2], 1);
   gl.depthMask(true);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  // 1. the floor and what lies on it, in order, without depth: it is all at z = 0, and whatever stands on it covers it
+  // 1. the floor and what lies on it, in order, without depth (all at z = 0; what stands on it covers it)
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.bindTexture(gl.TEXTURE_2D, V3.tex);
@@ -39366,7 +39360,7 @@ function v3Frame() {
   // 3. the lidar slice: translucent, behind whatever is in front of it, hiding nothing
   gl.depthMask(false);
   flat(gl, pr, HEIGHTS.lidar, DRAW.fB, DRAW.fN);
-  // 4. the faded blocks (s15) over all that is behind them, front faces only (one layer each), and their edges again
+  // 4. the faded blocks (s15) over what is behind them, front faces only, and their edges again
   // at full opacity on top (r3)
   if (FADE.n) {
     gl.enable(gl.CULL_FACE);
@@ -39553,7 +39547,7 @@ function v3Lost() {
   V3UI.lost.hidden = !V3.on;
   window.dispatchEvent(new CustomEvent('v3lost'));
 }
-// the context is back (the browser's restore, or a new canvas): programs, buffers, meshes again, then the shown moment
+// the context is back: programs, buffers, meshes again, then the shown moment
 function v3Restored() {
   try {
     glSetup(V3.gl);
@@ -39646,8 +39640,7 @@ Object.assign(V3, {
     ];
   },
   status: () => ({scale: DG.scale, hz: DG.hz, lost: V3.lost}),
-  // brings a lost context back: the browser's restore, or after 1.5 s a new canvas; resolves true when the view
-  // draws again, false when it could not (ux counts those)
+  // brings a lost context back (the browser's, or a new canvas after 1.5 s); true when it draws again
   restore() {
     if (!V3.lost) return Promise.resolve(true);
     return new Promise(res => {
@@ -39861,7 +39854,7 @@ function camSph(p, i) {
     r = Math.hypot(dx, dy, dz) || 1e-6;
   return i === 0 ? r : i === 1 ? Math.atan2(dy, dx) : Math.asin(clamp(dz / r, -1, 1));
 }
-// between two poses at u (0–1): the target in a line, the camera about it on a sphere (shortest turn), the field of view
+// between two poses at u (0–1): the target in a line, the camera on a sphere (shortest turn), the field of view
 function camMix(o, a, b, u) {
   const sph = camSph;
   let da = sph(b, 1) - sph(a, 1);
@@ -40003,7 +39996,7 @@ function v3MetresPerPx(x, y) {
   return (Math.max(0.1, depth) * 2 * Math.tan(CAM.fov / 2)) / Math.max(1, V3.cv.clientHeight);
 }
 
-// ---------- the controls: the 2D | 3D switch (transport.js), the camera segment, the wait, the lost state's buttons ----------
+// ---------- the controls: the 2D | 3D switch, the camera segment, the wait, the lost state's buttons ----------
 {
   const mw = $('.mapwrap'),
     bl = mw.appendChild(document.createElement('div')),

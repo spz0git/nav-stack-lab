@@ -53,7 +53,8 @@ async def main():
         b=await launch(p)
         pg=await b.new_page(viewport={'width':1280,'height':900})
         errs=[]; golden=json.load(open(GOLDEN))
-        pg.on('console', lambda m: errs.append(m.text) if m.type in ('error','warning') else None)
+        # Chrome's own GPU-driver notes ("GL Driver Message (... Performance ...)") are the machine's, not the page's
+        pg.on('console', lambda m: errs.append(m.text) if m.type in ('error','warning') and 'GL Driver Message' not in m.text else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERR '+str(e)))
         await pg.goto(page_url())
         await pg.wait_for_timeout(800)

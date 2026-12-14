@@ -52,6 +52,28 @@ const SHOW_AREAS = {
     sel: ['#mv-layers', '#mv-key'],
     say: 'Layers chooses what the map draws; the ? button is the map key that explains every symbol.',
     gone: 'The Layers and ? buttons are on the map, which is hidden while the loop analysis shows. Press “← Back to the simulator”.'
+  },
+  // The four below are for the lesson Looks (ui/look.js; Show me has no button for them)
+  log: {
+    sel: ['.tele-log'],
+    say: 'The event log: what the robot and its planner report, with the time of each line.',
+    gone: 'The event log is in the telemetry dock, which is hidden. Turn it on with “Telemetry dock” at the top right, or “Telemetry” in the bar at the bottom of a phone.'
+  },
+  metrics: {
+    sel: ['.tele-met'],
+    say: 'The Metrics list: the run’s measured numbers, such as distance, clearance and collisions.',
+    gone: 'The Metrics list is in the telemetry dock, which is hidden. Turn it on with “Telemetry dock” at the top right, or “Telemetry” in the bar at the bottom of a phone.'
+  },
+  health: {
+    sel: ['#health'],
+    say: 'The four health lights: Localize, Perceive, Plan and Control, each green, amber or red.',
+    gone: 'The four health lights sit beside the status strip; they show while a lesson is open on a phone, and in the full simulator.'
+  },
+  settings: {
+    sel: ['#tabs', '#panes'],
+    via: ['#mode-sim'],
+    say: 'The tabs and the settings of the one that is open.',
+    gone: 'The settings are on the Simulate side: press Simulate to see the tabs and the settings of the one that is open.'
   }
 };
 let showMeOn = null; // {nodes, opener, off, opts, place} while a highlight is open

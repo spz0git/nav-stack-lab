@@ -15,6 +15,7 @@ cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true},"goa
 Setup: The EKF laps of the last lesson: noise ×1, bias ×1, beacons within 7 m.
 See: The band is narrow, about 5 cm, because the beacons keep the filter sure of itself. The error line stays mostly inside it and pokes out now and then: inside 95 % of the time over two minutes. NEES in the Metrics list wanders between about 2.5 and 4.
 Shows: This filter is consistent: its band and its errors agree. On seeds 1 to 4 the error is inside the band 93 to 97 % of the time. A small bias is in the odometry, but the beacon readings correct it faster than it can build up.
+Look: plots | Watch the Position error plot: the error line and the band.
 Predict: How often will the error line poke above the band?
 - Never: the band is a hard limit on the error
 - Now and then, roughly one moment in twenty

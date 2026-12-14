@@ -52,6 +52,7 @@
  "ui/path.js",
  "ui/showme.js",
  "ui/tour.js",
+ "ui/look.js",
  "ui/chapters.js",
  "ui/experiments.js",
  "ui/safety.js",

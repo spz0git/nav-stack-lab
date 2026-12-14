@@ -15,6 +15,7 @@ cfg: {"sim":true,"level":0,"tab":"plan","plot":"cte"}
 Setup: L1 with the true pose and the true map. The Plan tab and the Cross-track plot open, and the run starts.
 See: Before the robot moves, the map already shows a straight path to goal 1, and the Last plan reads “Straight · 12.8 m · 0 ms”. Then the strip changes to DRIVE and the robot follows the line. At each goal a new straight plan appears: 10.3, 7.3 and 14.8 m long. The mission completes at 57.8 s with no collisions. Localize stays grey (there is nothing to estimate) and the other three lights stay green. On the Cross-track plot the error sits near zero along each line and jumps at each corner, up to 0.41 m; the Cross-track RMS ends at 0.105 m.
 Shows: Plan runs once per goal, and Control runs every tick. The planner draws the path, and the controller has to make the robot follow it. The corners are where the controller is tested: the path turns sharply, and the robot, which cannot turn on the spot at full speed, takes a moment to get back onto the new line.
+Look: map | Watch the map from the moment the run starts.
 Predict: You press the button. Which comes first?
 - The robot starts to move, and the path is drawn behind it
 - The path to goal 1 appears, and only then does the robot move

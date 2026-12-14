@@ -35,6 +35,7 @@ function syncModeUI() {
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (uiMode === 'an' ? 'sim' : uiMode))));
   $('.layout').dataset.mode = uiMode;
   $('#learnview').hidden = uiMode !== 'learn';
+  lookClose(); // a mode switch ends a Look
   if (uiMode !== 'learn') {
     tryBackHide();
     showMeClose();
@@ -126,7 +127,10 @@ function openLesson(id, opts) {
   const it = lessonItem(id);
   if (!it) return false;
   const fresh = lessonOpen !== id && !(opts && opts.restore);
-  if (lessonOpen !== id) searchPlayStop();
+  if (lessonOpen !== id) {
+    searchPlayStop();
+    lookClose();
+  }
   if (!userLayers) userLayers = {...LAYERS};
   if (!userView) userView = V3.state();
   lessonOpen = id;
@@ -163,6 +167,7 @@ function lessonStage(id) {
 }
 function lessonBack() {
   showMeClose();
+  lookClose();
   searchPlayStop();
   lessonOpen = null;
   if (userLayers) {
@@ -368,11 +373,12 @@ function lessonBodyHTML(L, id) {
             see = (x.see ? `<p><b>What you will see.</b> ${x.see}</p>` : '') + shows;
           return (
             `<li><div class="exp-head">${pr ? '' : btn(j)}</div>` +
+            (x.look && !pr && whyTried(id, j) ? lookLineHTML(x.look, id, j) : '') +
             (t[1].saf ? `<div class="saf-embed" data-safk="${id}:${j}"></div>` : '') + // its search or argument (ui/safety.js)
             (x.about ? `<p>${x.about}</p>` : '') +
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
-              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
+              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p>${x.look && whyTried(id, j) ? lookLineHTML(x.look, id, j) : ''}</div>` +
                 `<details class="see"${ch != null ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
             (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
@@ -626,6 +632,8 @@ function renderLearn() {
           id = g + ':' + i;
         if (lessonOpen !== id) openLesson(id, {restore: true});
         const cfg = lessonItem(id).L.tries[+j][1];
+        lookClose(); // another Try's press, a new run: the last Look goes
+        const tok = lookToken;
         learnTried(id, +j);
         lessonProgRefresh(id);
         const ex = lessonItem(id).L.tries[+j][2],
@@ -638,9 +646,10 @@ function renderLearn() {
           first.then(() => showMeStart(cfg.show, find(), find, back));
           return;
         }
-        Promise.resolve(cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : lessonGo(cfg)).then(() =>
-          tryJump(find, back)
-        );
+        Promise.resolve(cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : lessonGo(cfg)).then(() => {
+          tryJump(find, back);
+          if (ex && ex.look) lookStart(id, +j, false, tok); // the run has started: the Look (ui/look.js)
+        });
       })
   ); // loading the level must not undo the lesson's layers
   safEmbedFill(); // a safety Try's search or argument, back under its button

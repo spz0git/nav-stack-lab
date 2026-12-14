@@ -30,6 +30,7 @@ cfg: {"sim":true,"level":0,"set":{"ppL0":2,"ppK":0},"tab":"ctl","plot":"cte"}
 Setup: The same with a 2 m lookahead.
 See: On the straights the robot is on the line. At each goal it keeps going, turns late and swings out in a wide loop before it settles onto the new leg. The Cross-track plot spikes to about 1 m after the corners, and twice the robot is so far off that the event log reports “Replan (off path)”, at 31 and 41 s. The Cross-track RMS ends at 0.257 m, fourteen times the short lookahead's. The mission still completes at 58.1 s.
 Shows: The long lookahead is calm, with no hard turns, but it cannot follow a sharp corner. Real tuning sits between the two. Lookahead is a trade between accuracy and smoothness, and, as the next lesson shows, robustness to delay.
+Look: plots | Watch the Cross-track plot each time the robot turns a corner.
 Predict: With a 2 m lookahead, what happens at the corners?
 - The robot weaves left and right along the new leg
 - The robot swings out wide and comes back slowly, up to about a metre off the path

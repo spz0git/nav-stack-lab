@@ -30,6 +30,7 @@ cfg: {"sim":true,"level":3,"layers":{"ghost":false},"tab":"view"}
 Setup: The same run with the true-map outline switched off (Layers tab), so the map shows only what the robot believes.
 See: Walls end where the lidar stopped seeing them, and unseen rooms are blank grey. The planner still plans through grey space. When a wall turns up across the planned path, the event log reads “Replan (path blocked)” and the path bends around it: three times on this run, at 4, 13 and 31 s.
 Shows: This is what the planner sees. Here it treats unknown cells as free: it is optimistic, plans through rooms it has not seen and corrects itself when a wall appears. On seeds 1 to 4 that happens two to four times per run. The next lesson turns the map into the costs the planner actually uses.
+Look: log | Watch the event log as the robot drives.
 Predict: What does the planner do with the grey, unknown cells?
 - It treats them as free, plans through them, and replans when a wall appears
 - It treats them as walls and only plans through cells it has seen

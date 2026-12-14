@@ -42,6 +42,7 @@ function wsApply() {
   lay.style.setProperty('--dock-h', WS.dock + 'px');
   lay.classList.toggle('insp-off', WS.inspOff);
   lay.dataset.level = WS.level;
+  editMenuSync();
   document.querySelectorAll('#tg-adv, #vm-adv').forEach(b => b.setAttribute('aria-pressed', String(WS.level === 'advanced')));
   $('#dock').classList.toggle('folded', WS.dockOff);
   $('#tg-insp').setAttribute('aria-pressed', String(!WS.inspOff));
@@ -200,7 +201,7 @@ function setLevel(lv, why) {
   WS.level = lv;
   wsSave();
   wsApply();
-  if (why) toast(`Switched to Advanced to show ${why}`, 4200);
+  if (why) toast(`Switched to the full simulator (Advanced) to show ${why}`, 4200);
   if (lv === 'basic') basicDock();
   if (!tabShown(activeTab)) activeTab = AN.mode === 'an' ? 'ctl' : 'loc';
   buildTabs();
@@ -237,12 +238,15 @@ function showTab(id, render = true) {
 }
 // Basic shows a schema field only when it carries basic: true and sits on a tab Basic shows (Analyze's Vehicle tab too)
 const fieldBasic = (f, tab) => !!f.basic && (BASIC_TABS.includes(tab) || AN_TABS.includes(tab));
+// the selected choice of a seg field is one Basic leaves out (a fourth slot in the schema)
+const optHidden = f => f.type === 'seg' && (typeof f.opts === 'function' ? f.opts() : f.opts).some(o => o[0] === P[f.k] && o[3]);
 const isSettingField = f => !!f.k || f.type === 'beacons' || f.type === 'sensors';
 // a link that sets something Basic hides opens in Advanced, so the page shows what the link set
 function levelForLink() {
   if (!levelBasic()) return;
-  const c = changedList().find(s => !(s.f.basic && BASIC_TABS.includes(s.tab)));
-  if (c) setLevel('advanced', `“${plain(c.f.label)}” from the link`);
+  // the field Basic hides, or a choice Basic hides inside a field it shows (the SLAM and custom estimators)
+  const c = changedList().find(s => !(s.f.basic && BASIC_TABS.includes(s.tab)) || optHidden(s.f));
+  if (c) setLevel('advanced', `“${plain(c.f.label)}${optHidden(c.f) ? ': ' + fieldValText(c.f, P[c.k]) : ''}” from the link`);
 }
 // The tabs follow the left side: Analyze shows Control and Vehicle; back in the simulator the tab open before returns
 const TABS_MODE = {mode: 'sim', before: null};

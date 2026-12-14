@@ -15,11 +15,17 @@ cfg: {"sim":true,"level":2,"set":{"loc":"dr","map":"empty","misLoop":true},"goal
 Setup: L3 with an empty floor. The odometry has noise ×1 and calibration bias ×1, and the robot uses dead reckoning only. The Localize tab and the Position error plot open, and the laps start.
 See: Within seconds the two trails separate. The believed lap is drawn again and again on the same rectangle, while the true lap turns a little further about the middle of the floor every time round. The position error is 0.8 m at 40 s and about 5 m at 90 s; over the first two minutes the curve peaks at 5.5 m. Because the lap is closed, the error rises and falls as the robot goes round instead of growing steadily.
 Shows: The controller steers by the estimate, so the believed lap is always the rectangle the robot was asked to drive. The true lap is what the wheels' errors make of it. Nothing on the robot can see the gap, because the robot only knows its estimate. On seeds 1 to 4 the peak in the first two minutes is between 3.4 and 5.9 m.
+Look: map | Watch the two trails the robot leaves on the map.
 Predict: Watch the two trails for a minute. Which lap stays a neat rectangle?
 - The lap the robot believes it drives
 - The lap the robot really drives
 - Both, because the robot corrects itself at each corner
 Answer: 0
+Why: Why does the believed lap stay a neat rectangle while the true lap wanders off?
+- The wheel encoders report the drift as it happens. :: If the encoders reported the drift, the believed lap would bend too; it stays a neat rectangle.
+- Beacon readings pull the estimate back at each corner. :: Localize is on dead reckoning, which takes no beacon readings, and the error still reaches metres on the plot.
+- The robot steers by its estimate, so it never sees the gap. :: The dashed believed trail repeats the same rectangle while the solid trail drifts, and the Position error plot climbs to metres.
+Answer: 2
 
 ## Try: Calibrated wheels
 cfg: {"sim":true,"level":2,"set":{"loc":"dr","map":"empty","misLoop":true,"odoB":0},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"sen","plot":"pos"}
@@ -31,6 +37,11 @@ Predict: With the bias removed, what does the true lap do?
 - It still drifts away, because the random noise adds up
 - It drifts off the floor within one lap
 Answer: 1
+Why: Why does the true lap still drift away from the believed one with the bias at ×0?
+- Random noise still adds up, and nothing outside the robot corrects it. :: The Position error plot still reaches metres in every run, and the Sensors tab reads bias ×0, so only noise is left.
+- The controller cannot follow its path on an empty floor. :: The dashed believed trail is a clean rectangle, so the controller follows its path. The gap is between estimate and truth.
+- Setting the bias to ×0 made the wheel readings exact. :: Exact readings would leave no gap, yet the Position error plot still climbs to metres.
+Answer: 0
 
 ## Think about
 Q: The robot reports the same rectangle lap after lap. If you were standing on the floor, how could you tell that it is lost?

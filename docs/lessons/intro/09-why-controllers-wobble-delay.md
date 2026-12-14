@@ -15,10 +15,16 @@ cfg: {"sim":true,"level":0,"set":{"ppL0":0.2,"ppK":0,"latency":0.2},"tab":"veh",
 Setup: L1, pure pursuit with a 0.2 m lookahead, and 0.2 s of control latency (Vehicle tab, shown in Advanced). The Steering plot opens.
 See: Within seconds the steering swings from one limit to the other, +1.8 to −1.8 rad/s, again and again, and the trail on the map becomes a zigzag. The robot still makes progress, slowly: it reaches goal 1 at 27 s instead of 16 s, and the mission completes at 98.8 s instead of 58.2 s without delay.
 Shows: The delay is twice this loop's margin of 0.105 s, and the loop oscillates. The turn-rate limit keeps the swing from growing further, so the robot weaves instead of spinning out. Nothing is broken and no sensor is wrong: the controller is simply too fast for the delay. L1 has no randomness that changes this, so every seed gives the same run.
+Look: plots | Watch the Steering plot.
 Predict: With 0.2 s of delay and the short lookahead, what does the Steering plot do?
 - It stays smooth, as without delay
 - It swings back and forth between the limits, again and again
 - It drops to zero and the robot stops
+Answer: 1
+Why: Why does the robot weave now, when the same 0.2 m lookahead was smooth before?
+- A 0.2 m lookahead is simply too short to be stable. :: The same lookahead with no delay was smooth in the last lesson: one turn per corner, no weave.
+- The delay is about twice what this stiff loop can absorb. :: The Steering plot weaves, and Analyze this loop shows 0.105 s of delay margin for a 0.2 m lookahead against 0.2 s of latency.
+- The planner keeps redrawing the path, so the target jumps. :: Last plan changes only at the four goals and the event log shows no replans; the path is the same straight lines.
 Answer: 1
 
 ## Try: Long lookahead, same delay
@@ -31,6 +37,11 @@ Predict: The delay stays at 0.2 s and the lookahead goes up to 1 m. What happens
 - The steering is smooth again; the corners are rounder
 - The robot cannot reach the goals any more
 Answer: 1
+Why: Why is the steering smooth again with the same 0.2 s of delay?
+- The longer lookahead removes the delay. :: The Vehicle tab still reads 0.2 s of latency; the delay is unchanged and only the controller is gentler.
+- The robot drives slower, so the delay matters less. :: The mission completes at 58.6 s, about as fast as the 57.9 s without delay, so the speed is unchanged.
+- It can absorb 0.63 s of delay, far more than 0.2 s. :: The Steering plot shows one turn per corner and stays near zero between them, never above 1.3 rad/s.
+Answer: 2
 
 ## Think about
 Q: A camera upgrade adds 0.1 s of processing delay to a robot that was tuned with a very short lookahead. What would you check first?

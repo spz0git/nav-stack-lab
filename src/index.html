@@ -62,7 +62,11 @@
       </div>
       </div>
       <div class="health" id="health" role="status" aria-label="Subsystem health"></div>
-      <p class="hint" id="firstrun"><span>Tune localization, perception, planning and control on a simulated robot across seven levels and your own. <b>Press Run</b> to start the mission. Tap the map to add goals. The level menu (<b>L1</b> to <b>L7</b>, and Custom) holds each floor's quick experiments. New here? <b>Start here</b> in <b>Learn</b> is a first pass of <span id="firstrun-n">ten</span> lessons, about <span id="firstrun-min">99</span> minutes. Basic shows the essentials; <b>Advanced</b> (top right) shows everything.</span><button class="linkbtn" id="firstrun-x" type="button">Got it</button></p>
+      <div class="hint firstrun" id="firstrun" role="region" aria-label="Getting started">
+        <button class="btn primary" id="firstrun-start" type="button">Start lesson 1</button>
+        <span class="fr-line">The full simulator stays open: press Run and tap the map to play.</span>
+        <span class="fr-links"><button class="linkbtn" id="firstrun-adv" data-adv type="button">Open full simulator</button><button class="linkbtn" id="firstrun-x" type="button">Got it</button></span>
+      </div>
       <div class="mapwrap"><canvas id="map" aria-label="Simulation map. Tap to add goals; scroll or pinch to zoom; drag to pan."></canvas>
         <div class="legend" id="legend" hidden>
           <span><i class="disc" style="background:var(--ink)"></i>true pose</span>

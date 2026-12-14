@@ -1110,11 +1110,13 @@ function carPath(x, y, th, g = 1) {
 }
 function carShape(x, y, th, truth, px) {
   // glyph at least 14 px long at any zoom (scaled about the pose when the true body would be smaller)
-  const g = Math.max(1, px(14) / (CAR.rear + P.wheelbase + CAR.front)),
+  const lc = CAR.rear + P.wheelbase + CAR.front,
+    g = Math.max(1, px(14) / lc),
     c = Math.cos(th),
     s = Math.sin(th),
     P2 = (u, v) => [x + (u * c - v * s) * g, y + (u * s + v * c) * g],
-    h = CAR.width / 2;
+    h = CAR.width / 2,
+    full = truth && lc >= px(18); // from 18 px long: windows, wheels, lights; smaller: the body and a heading tick
   carPath(x, y, th, g);
   if (!truth) {
     ctx.strokeStyle = TOK.accent;
@@ -1131,31 +1133,48 @@ function carShape(x, y, th, truth, px) {
   }
   ctx.fillStyle = rgba(TOK.ink, 0.88);
   ctx.fill();
-  // wheels: rear fixed, front turned by the actual steering angle
-  ctx.strokeStyle = TOK['map-bg'];
-  ctx.lineWidth = px(3);
-  const wl = 0.09,
-    wy = h - 0.07;
-  for (const sg of [-1, 1]) {
-    const r = P2(0, sg * wy);
-    ctx.beginPath();
-    ctx.moveTo(r[0] - wl * c, r[1] - wl * s);
-    ctx.lineTo(r[0] + wl * c, r[1] + wl * s);
-    ctx.stroke();
-    const f = P2(P.wheelbase, sg * wy),
-      cd = Math.cos(th + S.robot.d),
-      sd = Math.sin(th + S.robot.d);
-    ctx.beginPath();
-    ctx.moveTo(f[0] - wl * cd, f[1] - wl * sd);
-    ctx.lineTo(f[0] + wl * cd, f[1] + wl * sd);
-    ctx.stroke();
-  }
-  ctx.fillStyle = TOK['map-bg'];
-  ctx.beginPath();
-  ctx.arc(x, y, px(2.5), 0, TAU);
-  ctx.fill();
-  headTick(P2(P.wheelbase + CAR.front, 0), th, px);
+  if (!full) return headTick(P2(P.wheelbase + CAR.front, 0), th, px);
+  // in the car's frame (u ahead of the rear axle, v to the left): wheels (the front pair turned by the actual steering
+  // angle, drawn within 0.03 m of the body), rear window, roof and windshield, a lit strip of headlights
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(th);
+  const a = -CAR.rear,
+    b = P.wheelbase + CAR.front,
+    w = h - 0.07,
+    quad = (u0, u1, v0, v1, f) => {
+      ctx.beginPath();
+      ctx.moveTo(u0, -v0);
+      ctx.lineTo(u1, -v1);
+      ctx.lineTo(u1, v1);
+      ctx.lineTo(u0, v0);
+      ctx.closePath();
+      ctx.fillStyle = rgba(TOK['map-bg'], f);
+      ctx.fill();
+    };
+  quad(b - 0.38 * lc, b - 0.22 * lc, w, w - 0.05, 0.7); // windshield
+  quad(a + 0.12 * lc, a + 0.22 * lc, w - 0.04, w - 0.01, 0.45); // rear window
+  ctx.strokeStyle = rgba(TOK['map-bg'], 0.4);
+  ctx.lineWidth = px(1);
+  ctx.strokeRect(a + 0.22 * lc, -w, 0.4 * lc, 2 * w); // roof
+  quad(b - 0.03, b, h - 0.04, h - 0.04, 1); // headlights
+  [ctx.fillStyle, ctx.strokeStyle] = tyreColours();
+  ctx.lineWidth = px(1);
+  for (const sg of [-1, 1])
+    for (const fr of [0, 1]) {
+      ctx.save();
+      ctx.translate(fr ? P.wheelbase : 0, sg * (h - 0.045));
+      ctx.rotate(fr ? clamp(S.robot.d, -0.6, 0.6) : 0);
+      ctx.beginPath();
+      ctx.rect(-0.08, -0.03, 0.16, 0.06);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  ctx.restore();
 }
+// the tyres' fill and edge: the darker of the two tokens as the tyre, so that it is darker than the body in both themes
+const tyreColours = () => (rgb(TOK['map-bg'])[0] < 128 ? [TOK['map-bg'], TOK.ink] : [TOK.ink, TOK['map-bg']]);
 // heading tick: a short ink line out of the front of the true body
 function headTick(f, th, px) {
   ctx.strokeStyle = TOK.ink;
@@ -1167,20 +1186,11 @@ function headTick(f, th, px) {
 }
 function robotShape(x, y, th, truth, px) {
   if (isCar()) return carShape(x, y, th, truth, px);
-  const R = Math.max(RR, px(7)); // at least 14 px across at any zoom
+  const R = Math.max(RR, px(7)), // at least 14 px across at any zoom
+    full = R >= px(9); // from 18 px across a mobile base (wheels, bumper, lidar puck); smaller: a disc and a tick
   ctx.beginPath();
   ctx.arc(x, y, R, 0, TAU);
-  if (truth) {
-    ctx.fillStyle = rgba(TOK.ink, 0.88);
-    ctx.fill();
-    ctx.strokeStyle = TOK['map-bg'];
-    ctx.lineWidth = px(2);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + R * 0.95 * Math.cos(th), y + R * 0.95 * Math.sin(th));
-    ctx.stroke();
-    headTick([x + R * Math.cos(th), y + R * Math.sin(th)], th, px);
-  } else {
+  if (!truth) {
     ctx.strokeStyle = TOK.accent;
     ctx.lineWidth = px(2);
     ctx.setLineDash([px(4), px(2.5)]);
@@ -1190,7 +1200,59 @@ function robotShape(x, y, th, truth, px) {
     ctx.moveTo(x, y);
     ctx.lineTo(x + R * 1.5 * Math.cos(th), y + R * 1.5 * Math.sin(th));
     ctx.stroke();
+    return;
   }
+  ctx.fillStyle = rgba(TOK.ink, 0.88);
+  ctx.fill();
+  ctx.strokeStyle = TOK['map-bg'];
+  if (!full) {
+    ctx.lineWidth = px(2);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + R * 0.95 * Math.cos(th), y + R * 0.95 * Math.sin(th));
+    ctx.stroke();
+    return headTick([x + R * Math.cos(th), y + R * Math.sin(th)], th, px);
+  }
+  // in the robot's frame (heading along +x), all inside the circle: a rim, two drive wheels, a lit bumper over the
+  // front, a caster behind, the heading line and, with the lidar on, its puck
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(th);
+  ctx.lineWidth = px(1);
+  ctx.strokeStyle = rgba(TOK['map-bg'], 0.5);
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.88 * R, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = TOK['map-bg'];
+  [ctx.fillStyle, ctx.strokeStyle] = tyreColours();
+  for (const sg of [-1, 1]) {
+    ctx.beginPath();
+    ctx.rect(-0.3 * R, sg * 0.62 * R - 0.11 * R, 0.56 * R, 0.22 * R);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.strokeStyle = TOK['map-bg'];
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0.9 * R, 0);
+  ctx.stroke();
+  ctx.lineWidth = 0.13 * R;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.9 * R, -0.6, 0.6);
+  ctx.stroke();
+  ctx.fillStyle = TOK['map-bg'];
+  ctx.beginPath();
+  ctx.arc(-0.78 * R, 0, 0.08 * R, 0, TAU);
+  ctx.fill();
+  if (P.lidar) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.3 * R, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = TOK.amber;
+    ctx.lineWidth = px(1.5);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 function ellipse(x, y, Pc) {
   const a = Pc[0],

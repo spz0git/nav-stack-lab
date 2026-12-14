@@ -19,16 +19,27 @@ Predict: A person is about to cross the robot's path ahead. What does the robot 
 - Slows or stops on its path until the person has passed
 - Keeps its speed; people are expected to step aside
 Answer: 1
+Why: Why was there still a contact, although the robot yielded to people?
+- The tracker is slow to see a turn, and slowing cannot dodge. :: The event log shows several yields, then one Contact with a person at about 51 s, when someone turned into the slowed robot.
+- The robot never saw that person. :: The tracking rings follow the people throughout, and the speed planner had already yielded to several of them.
+- The speed planner did not slow down for this person. :: The robot had slowed: Contacts by speed lists the one contact at under 1.2 m/s.
+Answer: 0
 
 ## Try: Ignore the people
 cfg: {"sim":true,"level":4,"set":{"spd":"none"},"tab":"ctl","plot":"st"}
 Setup: The same floor with Response to agents set to Ignore. The robot still tracks the people, but drives its path at cruise speed as if the floor were empty.
 See: No yields appear in the event log. The robot drives through people on the map, and the Collisions count climbs to 3, at 51, 54 and 79 s. Contacts by speed lists them as strikes, at 1.36, 1.40 and 1.60 m/s. The mission completes sooner, at 106 s.
 Shows: Fifteen seconds faster, and three strikes instead of one bump. The people here never step aside, so everything the robot does not do, nobody does. On seeds 2 to 4 the run is the same three strikes. Yielding costs time and saves contacts; deciding how much of each is acceptable is what the safety lessons are about.
+Look: status | Watch the Collisions count in the status strip.
 Predict: With the people ignored, what happens to the collisions count in the status strip?
 - It stays at 0: the people step out of the way
 - It rises: the robot drives into people at full speed
 - The robot refuses to drive while people are tracked
+Answer: 1
+Why: Why does the Collisions count climb when the people are ignored?
+- The robot cannot see the people when told to ignore them. :: The rings still follow the people on the map: the robot tracks them but does not act on them.
+- No one steps aside, and the robot never yields. :: No yields appear in the event log, and Contacts by speed lists strikes at about 1.4 m/s as the robot drives its path.
+- The people walk faster in this run. :: The first contact comes at about 51 s, the same time as in the last run, so they walk the same routes.
 Answer: 1
 
 ## Think about

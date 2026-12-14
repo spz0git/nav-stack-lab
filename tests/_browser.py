@@ -13,11 +13,16 @@ PAGE_URL='file://'+os.path.abspath(PAGE)
 def page_url(hash=''):
     """The page as a file: URL, with an optional '#…' fragment."""
     return PAGE_URL+hash
-async def launch(p,**kw):
-    """p.chromium.launch(...) with the NAV_LAB_CHROMIUM override; kw is passed through (headless, args, …)."""
+# The tour on open (think-first s20): every page the scripts open starts with its choice stored as seen, so it does not start;
+# launch(p, tour=True) leaves the storage as it is, empty, for the one test of the tour.
+TOUR_SEEN="try{if(localStorage.getItem('nav-stack-lab.tour')===null)localStorage.setItem('nav-stack-lab.tour','off')}catch(e){}"
+async def launch(p,tour=False,**kw):
+    """p.chromium.launch(...) with the NAV_LAB_CHROMIUM override; kw is passed through (headless, args, …). The pages it opens
+    have the tour marked seen unless tour=True."""
     exe=os.environ.get('NAV_LAB_CHROMIUM')
     if exe: kw['executable_path']=exe
     b=await p.chromium.launch(**kw)
+    if not tour: _tour_seen(b)
     if os.environ.get('NAV_LAB_SHOTS'): _shoot_pages(b,os.environ['NAV_LAB_SHOTS'])
     return b
 def _shoot_pages(b,out):
@@ -46,3 +51,11 @@ def _shoot_pages(b,out):
             if not pg.is_closed(): await shot(pg,'end')
         return await close(*a,**k)
     b.new_page,b.new_context,b.close=new_page_,new_context_,close_
+def _tour_seen(b):
+    """Wraps b so that every page and context it opens runs TOUR_SEEN before the page's own scripts."""
+    new_page,new_context=b.new_page,b.new_context
+    async def new_page_(*a,**k):
+        pg=await new_page(*a,**k); await pg.add_init_script(TOUR_SEEN); return pg
+    async def new_context_(*a,**k):
+        c=await new_context(*a,**k); await c.add_init_script(TOUR_SEEN); return c
+    b.new_page,b.new_context=new_page_,new_context_

@@ -15,11 +15,17 @@ cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true},"goa
 Setup: The EKF laps of the last lesson: noise ×1, bias ×1, beacons within 7 m.
 See: The band is narrow, about 5 cm, because the beacons keep the filter sure of itself. The error line stays mostly inside it and pokes out now and then: inside 95 % of the time over two minutes. NEES in the Metrics list wanders between about 2.5 and 4.
 Shows: This filter is consistent: its band and its errors agree. On seeds 1 to 4 the error is inside the band 93 to 97 % of the time. A small bias is in the odometry, but the beacon readings correct it faster than it can build up.
+Look: plots | Watch the Position error plot: the error line and the band.
 Predict: How often will the error line poke above the band?
 - Never: the band is a hard limit on the error
 - Now and then, roughly one moment in twenty
 - Most of the time: the band is only a rough guide
 Answer: 1
+Why: Why does the error line stay inside the shaded band almost all of the time?
+- The filter's noise model matches reality, so its band is honest. :: On the Position error plot the error line sits inside the band almost all the time and pokes out only now and then.
+- The band is a hard limit that stops the error leaving it. :: The line does leave the band now and then, so nothing holds it in; the band only reports what the filter expects.
+- The band is so wide that almost any error would fit. :: The band is narrow, only about 5 cm at its top edge, so it would miss any larger error.
+Answer: 0
 
 ## Try: Bias ×3, the filter not told
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true,"odoB":3},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"sen","plot":"pos"}
@@ -30,6 +36,11 @@ Predict: The bias triples, and the filter is not told. What happens on the plot?
 - The band widens to cover the extra error
 - The band stays narrow, and the error is outside it far more often
 - The error grows to metres, as with dead reckoning
+Answer: 1
+Why: Why does the error line now leave the band so much more often?
+- The beacons stopped working, so corrections stopped. :: Beacon lines still flicker on the map, and the error is still only about 0.1 m at most.
+- The filter does not know the extra bias; its band stays narrow. :: The band is as narrow as before, about 5 cm, while the error line now sits above it far more often.
+- The error grew to metres, far outside the band. :: The error is still only about 0.1 m at most; it leaves a 5 cm band by a few centimetres, not by metres.
 Answer: 1
 
 ## Think about

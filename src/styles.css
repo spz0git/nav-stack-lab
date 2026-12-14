@@ -1618,7 +1618,11 @@ dialog:focus-visible {
   --sys: var(--saf);
 }
 [data-sys='intro'] {
-  --sys: var(--beacon); /* Foundations, the first group: teal, a hue no other group uses */
+  --sys: color-mix(
+    in srgb,
+    var(--beacon) 78%,
+    var(--ink)
+  ); /* Foundations, the first group: teal, a hue no other group uses; pulled toward the ink so its heading has 4.5:1 text contrast */
 }
 .tab[data-sys] small {
   color: var(--sys);
@@ -2938,7 +2942,8 @@ canvas.an-drag:focus-visible {
   flex-wrap: wrap;
   gap: 5px;
 }
-.pred-opt {
+.pred-opt,
+.why-opt {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
@@ -2948,27 +2953,42 @@ canvas.an-drag:focus-visible {
   font-size: var(--fs-ui);
   text-align: left;
 }
-.pred-opt:hover {
+.pred-opt:hover,
+.why-opt:hover {
   border-color: var(--muted);
 }
-.pred-opt[aria-pressed='true'] {
+.pred-opt[aria-pressed='true'],
+.why-opt[aria-pressed='true'] {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
-.pred-opt.ok {
+.pred-opt.ok,
+.why-opt.ok {
   border-color: var(--ok);
   background: color-mix(in srgb, var(--ok) 14%, var(--panel));
 }
-.pred-opt.no {
+.pred-opt.no,
+.why-opt.no {
   border-color: var(--bad);
   background: color-mix(in srgb, var(--bad) 12%, var(--panel));
   text-decoration: line-through;
 }
-.pred-res {
+.why {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--raise);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pred-res,
+.why-res {
   font-size: var(--fs-ui);
   color: var(--muted);
 }
-.pred-res:empty {
+.pred-res:empty,
+.why-res:empty {
   display: none;
 }
 details.see > summary {
@@ -3277,6 +3297,12 @@ details.see > p {
 .lprog .lp-reset {
   margin-left: auto;
 }
+.btn.nudge {
+  opacity: 0.55;
+}
+.predict > .btn {
+  align-self: flex-start;
+}
 .btn.tried::after {
   content: ' ✓';
   color: var(--ok);
@@ -3354,6 +3380,19 @@ details.see > p {
 }
 .sh-body p {
   max-width: none;
+}
+.sh-body > .btn {
+  align-self: flex-start;
+}
+.sh-more > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.sh-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
 }
 .starthere ol.path {
   margin: 0;
@@ -3618,6 +3657,156 @@ details.see > p {
 @container (min-width:620px) {
   .layout[data-level='basic']:not(.lesson-open) .tele-grid {
     grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  }
+}
+/* think-first s8: on a phone Basic shows the map and Run first; the four lights return in Advanced or with a lesson open */
+@media (max-width: 760px) {
+  .layout[data-level='basic']:not(.lesson-open) #health {
+    display: none;
+  }
+}
+/* think-first s13 (C29): Basic with no lesson open drops the recording row (scrubber, Pause on contact) but keeps the speed
+   menu; the event log goes with .tele-log above */
+.layout[data-level='basic']:not(.lesson-open) #scrub {
+  display: none;
+}
+/* think-first s9: Basic folds Kidnap, Beacon, Paint, Erase and Clear into one "Edit map" menu. The buttons are the same
+   ones: in Advanced their wrapper is display: contents (the toolbar as before) and Edit map is not shown. */
+.mt-menu {
+  display: contents;
+}
+#mt-edit,
+.maptools .mt-lbl,
+.maptools #mt-edit .mt-car {
+  display: none;
+}
+.layout[data-level='basic'] .maptools #mt-edit {
+  display: grid;
+  place-items: center;
+}
+.layout[data-level='basic'] .maptools .mt-menu {
+  display: none;
+  position: fixed;
+  z-index: 40;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 210px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.layout[data-level='basic'] .maptools .mt-menu.open {
+  display: flex;
+}
+.layout[data-level='basic'] .maptools .mt-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.layout[data-level='basic'] .maptools .mt-menu button[aria-pressed='true'] {
+  color: var(--panel);
+}
+.layout[data-level='basic'] .maptools .mt-menu button svg {
+  margin: 0;
+  flex: 0 0 auto;
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-lbl {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: 1;
+  font-size: var(--fs-ui);
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-lbl kbd {
+  margin-left: auto;
+  font-family: var(--f-mono);
+  font-size: var(--fs-label);
+  opacity: 0.7;
+}
+.layout[data-level='basic'] .maptools .mt-menu .mt-sep {
+  display: block;
+  width: auto;
+  height: 1px;
+  margin: 3px 4px;
+}
+/* the menu is position: fixed, but the map's stacking context sits under the phone's sticky status strip: lift it */
+.mapwrap.mt-open {
+  z-index: 7;
+}
+@media (max-width: 760px) {
+  /* a phone's Basic toolbar is Select, Goal, Goal with heading and Edit map: no fold button, one extra control */
+  .layout[data-level='basic'] .maptools .mt-fold {
+    display: none;
+  }
+  .layout[data-level='basic'] .maptools:not(.open) :is([data-tool='select'], [data-tool='wp'], [data-tool='pose']) {
+    display: revert;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 8px;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-lbl {
+    display: inline;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-car {
+    display: block;
+    margin: 0;
+  }
+  .layout[data-level='basic'] .maptools #mt-edit .mt-lbl {
+    font-size: var(--fs-ui);
+    white-space: nowrap;
+  }
+  .layout[data-level='basic'] .maptools .mt-menu.open button,
+  .layout[data-level='basic'] .maptools .mt-menu.open #clearwp {
+    display: flex;
+  }
+}
+/* think-first s6: the first-run hint is a button, one line and two links; it is for Basic with no lesson open */
+.firstrun {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px 12px;
+}
+.firstrun .fr-line {
+  flex: 1 1 18em;
+  min-width: 0;
+}
+.firstrun .fr-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+.layout.lesson-open #firstrun,
+.layout[data-level='advanced'] #firstrun {
+  display: none;
+}
+@media (max-width: 760px) {
+  .appbar .modebar #tg-adv {
+    margin-left: 10px;
+    border: 1px solid var(--line);
+  }
+  .firstrun .btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+  .firstrun .fr-links {
+    margin-left: 0;
+    gap: 20px;
+  }
+  .firstrun .linkbtn {
+    min-height: 32px;
   }
 }
 /* four tabs need no pipeline numbers (2, 3, 5, 6 would read as gaps) */
@@ -4129,6 +4318,36 @@ details.see > p {
 .lgroup h3 {
   margin: 0;
 }
+/* A group's heading is a section heading (think-first s19): well above a lesson title in size and weight, in the
+   group's colour with a bar, the progress count on its line. Hidden while reading a lesson, as before. */
+.lgroup > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-top: 6px;
+  padding: 2px 0 2px 10px;
+  border-left: 4px solid var(--sys, var(--ink));
+  font-size: calc(var(--fs-read) * 1.5);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sys, var(--ink));
+}
+.lgroup > h3 .lg-prog {
+  font-family: var(--f-mono);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lgroup > h3 + .note {
+  padding-left: 14px;
+  border-left: 4px solid var(--sys, var(--ink));
+  margin-top: -8px;
+}
 .an-ctl {
   display: flex;
   flex-wrap: wrap;
@@ -4370,6 +4589,31 @@ details.see > p {
 }
 .toast[hidden] {
   display: none;
+}
+/* "Back to experiment n": fixed under the page's pinned bars, over the lesson, while the Try's button is out of view */
+.tryback {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 1px solid var(--accent);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+.tryback[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .tryback {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
 }
 @keyframes flash {
   0%,
@@ -5971,4 +6215,198 @@ article.chapter .notes-table td button.try {
   width: 100%;
   font-family: var(--f-mono);
   font-size: 12px;
+}
+/* "Show me" (ui/showme.js): the page dims except the outlined area; a label beside it. Above the Back button (60). */
+.showme-ov {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 70;
+  cursor: pointer;
+}
+.showme-ov .sm-dim {
+  fill: rgba(0, 0, 0, 0.58);
+}
+.showme-ov .sm-out1 {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.showme-ov .sm-out2 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.showme-label {
+  position: fixed;
+  z-index: 71;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-read);
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.showme-label .sm-close {
+  margin-top: 6px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* The tour on open (ui/tour.js): the bar of Back, Next and Skip under the Show me label (71) and dim (70). At the bottom edge,
+   or the top when the bottom meets an outline or the label. No transition or animation. */
+.showme-ov.keep {
+  cursor: default;
+}
+#tour-bar {
+  position: fixed;
+  z-index: 72;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-read);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+#tour-bar.top {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+#tour-bar [hidden] {
+  display: none !important;
+}
+#tour-bar:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#tour-bar .tb-step {
+  order: 1;
+  margin-right: auto;
+  font-weight: 600;
+}
+#tour-bar .tb-btns {
+  order: 3;
+  display: flex;
+  gap: 6px;
+}
+#tour-bar .tb-skip {
+  order: 4;
+}
+.showme-label .tb-q {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.showme-label .tb-note {
+  margin-top: 4px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+#tour-bar .btn {
+  min-height: 36px;
+}
+@media (max-width: 760px) {
+  #tour-bar {
+    max-width: none;
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 0 6px;
+  }
+  #tour-bar .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #tour-bar .tb-skip {
+    order: 2;
+  }
+  #tour-bar .tb-btns {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  #tour-bar .tb-btns .btn {
+    flex: 1 1 0;
+    padding: 4px 6px;
+  }
+}
+
+/* A lesson Look (ui/look.js): a ring without dimming and a label beside it; neither takes a click. Two pulses at most. */
+.look-ov {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 70;
+  pointer-events: none;
+}
+.look-ov .sm-out1 {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.look-ov .sm-out2 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .look-ov .sm-out2 {
+    animation: look-pulse 0.9s ease-in-out 2;
+  }
+}
+@keyframes look-pulse {
+  50% {
+    stroke-width: 6;
+  }
+}
+.look-label {
+  position: fixed;
+  z-index: 71;
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-ui);
+  line-height: 1.35;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.look-line {
+  margin: 0;
+  font-size: var(--fs-ui);
+  color: var(--muted);
+}
+.look-line b {
+  color: var(--ink);
+}
+button.linklike {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.linklike:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

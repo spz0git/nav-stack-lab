@@ -108,8 +108,7 @@ function fseg(x1, y1, x2, y2, w, c) {
   ftri(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x2 - nx, y2 - ny, c);
   ftri(x1 + nx, y1 + ny, x2 - nx, y2 - ny, x1 - nx, y1 - ny, c);
 }
-// a stroke dashed on/off metres; dPh carries the dash's phase along a line (0 starts one). Each step ends a dash or a
-// gap and is at least 1 mm, so the loop is bounded.
+// a stroke dashed on/off metres; dPh carries the phase (0 starts one); steps of at least 1 mm bound the loop
 function fdash(x1, y1, x2, y2, w, c, on, off) {
   if (!on) return fseg(x1, y1, x2, y2, w, c);
   const dx = x2 - x1,
@@ -140,8 +139,7 @@ function fpoly(pts, w, c, on, step) {
     else if (i === n - 1 || Math.abs(q[0] - px) + Math.abs(q[1] - py) >= step) fdash(px, py, (px = q[0]), (py = q[1]), w, c, on, on * 0.75);
   }
 }
-// a ring of n chords (the unit circle's corners U kept per n); dashed, a dash is one straight piece from end to end
-// (over a corner it cuts it, by at most half a line's width), not one per chord
+// a ring of n chords (U keeps the unit corners per n); dashed, a dash is one straight piece, not one per chord
 const ringN = r => clamp(Math.round(r * 30), 12, 48),
   RINGS = [];
 function fring(x, y, r, w, c, on, fill) {
@@ -246,6 +244,12 @@ function inst(kind, x, y, z0, th, sx, sy, sz, ez, col) {
   A[o + 11] = 1;
   DRAW.nI[kind] = n + 1;
 }
+// a part of the robot, u ahead and v left of its pose, turned dth from its heading
+function rpart(r, kind, u, v, dth, sx, sy, sz, z, col) {
+  const c = Math.cos(r.th),
+    s = Math.sin(r.th);
+  inst(kind, r.x + u * c - v * s, r.y + u * s + v * c, z, r.th + dth, sx, sy, sz, 0, col);
+}
 // a track's predicted disc tt s ahead into PR, as the 2D map draws it (constant velocity unless a model predicts)
 const PR = new Float64Array(3);
 function v3Pred(t, tt) {
@@ -317,12 +321,40 @@ function v3Tracks(k, col) {
     fring(t.x, t.y, t.r, 2 * k * lw, c('warn', 1), 0, 0);
   }
 }
+// s17 r6: running, the robot is drawn between its last two ticks (by loop.js's acc); else the tick's pose; a jump at once.
+const RI = {x: 0, y: 0, th: 0, d: 0},
+  RQ = {k: -1, f: false, s: null, x: 0, y: 0, th: 0, d: 0, a: [0, 0, 0, 0]};
+// between ticks while running, until one fill after the run shows the tick's pose
+const v3Tween = () => (running && !REPLAY.active) || RQ.f;
+function v3Robot(fill) {
+  const r = S.robot,
+    q = RQ,
+    a = q.a;
+  if (!(running && !REPLAY.active)) return ((q.k = -1), (q.f = !fill && q.f), r);
+  q.f = true;
+  const d = r.d || 0;
+  if (q.k !== S.tick || q.s !== S || r.x !== q.x || r.y !== q.y || r.th !== q.th) {
+    const n = S.tick - q.k,
+      jump = q.s !== S || n < 1 || Math.hypot(r.x - q.x, r.y - q.y) > 0.4 * n;
+    if (jump) ((a[0] = r.x), (a[1] = r.y), (a[2] = r.th), (a[3] = d));
+    else ((a[0] = q.x), (a[1] = q.y), (a[2] = q.th), (a[3] = q.d));
+    ((q.k = S.tick), (q.s = S), (q.x = r.x), (q.y = r.y), (q.th = r.th), (q.d = d));
+  }
+  const u = clamp(acc / DT, 0, 1);
+  let dth = r.th - a[2];
+  dth -= TAU * Math.round(dth / TAU);
+  RI.x = a[0] + (r.x - a[0]) * u;
+  RI.y = a[1] + (r.y - a[1]) * u;
+  RI.th = a[2] + dth * u;
+  RI.d = a[3] + (d - a[3]) * u;
+  return RI;
+}
 function v3Fill() {
   fN = sN = DRAW.hN = DRAW.over = DRAW.nI.box = DRAW.nI.cyl = DRAW.nI.cap = 0;
   const Ly = V3.layers,
     lw = DRAW.lw,
     e = S.est,
-    r = S.robot,
+    r = v3Robot(true),
     car = isCar(),
     shA = TK.dark ? 0.35 : 0.18,
     peds = S.peds;
@@ -383,7 +415,7 @@ function v3Fill() {
   DRAW.tA = fN;
   if (LAYERS.agents && S.agents && agOn()) v3Tracks(1, 0);
   DRAW.tB = fN;
-  // goals: numbered discs, the active one in the ok colour, reached ones ticked, a heading arrow where one is asked
+  // goals: numbered discs, the active one in ok, reached ones ticked, a heading arrow if asked
   const rw = 0.4 * DRAW.k;
   for (let i = 0; i < WPS.length; i++) {
     const w = WPS[i],
@@ -466,7 +498,7 @@ function v3Fill() {
   if (Ly.tracks) v3Tracks(2.6, tkc('map-bg', 0.9));
   DRAW.fA = fN;
   // the robot's top (at HEIGHTS.robot): a stripe from its pose to its front, like the 2D heading line
-  const L = car ? P.wheelbase + CAR.front - 0.05 : 0.95 * RR;
+  const L = car ? 0.6 * carLen() - CAR.rear - 0.02 : 0.75 * RR;
   fseg(r.x, r.y, r.x + L * Math.cos(r.th), r.y + L * Math.sin(r.th), 0.07, tkc('map-bg', 1));
   DRAW.fB = fN;
   // the lidar: its one slice (at HEIGHTS.lidar) from the estimate to each hit, or to its reach where nothing came
@@ -498,9 +530,23 @@ function v3Fill() {
     Ly.lidar = true;
     Ly.hits = DRAW.hN > 0;
   }
-  // solids: the robot (cylinder, or the car's body) with its lidar on top, people (capsules), cars, beacons (posts)
-  if (car) inst('box', rcx, rcy, 0, r.th, carLen(), CAR.width, HEIGHTS.robot, 0, TK.f.ink);
-  else inst('cyl', r.x, r.y, 0, 0, RR, RR, HEIGHTS.robot, 0, TK.f.ink);
+  // solids: the robot or car with its lidar, people (capsules), cars, beacons (posts)
+  if (car) {
+    // body, cabin (top at HEIGHTS.robot), four wheels (front pair turned), a lit front strip
+    const lc = carLen(),
+      w = CAR.width / 2;
+    inst('box', rcx, rcy, 0.02, r.th, lc, CAR.width, 0.13, 0, TK.f.ink);
+    rpart(r, 'box', 0.375 * lc - CAR.rear, 0, 0, 0.45 * lc, 0.8 * CAR.width, HEIGHTS.robot - 0.15, 0.15, TK.f.muted);
+    rpart(r, 'box', lc - CAR.rear - 0.01, 0, 0, 0.04, 0.8 * CAR.width, 0.09, 0.08, TK.f['map-bg']);
+    for (let i = 0; i < 4; i++) rpart(r, 'box', i & 1 ? P.wheelbase : 0, i & 2 ? w : -w, i & 1 ? r.d : 0, 0.2, 0.05, 0.14, 0, TK.f.muted);
+  } else {
+    // base, a narrower deck (its top at HEIGHTS.robot), two wheels at the sides, a lit bumper at the front
+    inst('cyl', r.x, r.y, 0, 0, RR, RR, 0.12, 0, TK.f.ink);
+    inst('cyl', r.x, r.y, 0.12, 0, 0.78 * RR, 0.78 * RR, HEIGHTS.robot - 0.12, 0, TK.f.ink);
+    rpart(r, 'box', RR - 0.015, 0, 0, 0.05, 0.2, 0.06, 0.04, TK.f['map-bg']);
+    rpart(r, 'box', 0, RR - 0.01, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+    rpart(r, 'box', 0, 0.01 - RR, 0, 0.18, 0.05, 0.14, 0, TK.f.muted);
+  }
   if (P.lidar) inst('cyl', r.x, r.y, HEIGHTS.robot, 0, 0.08, 0.08, 1.5 * (HEIGHTS.lidar - HEIGHTS.robot), 0, TK.f.amber);
   Ly.robot = true;
   for (let i = 0; i < peds.length; i++) {
@@ -548,9 +594,8 @@ function v3Fill() {
 }
 
 // ---------- the camera ----------
-// The default orbit (ux s7 r2): at the world's centre from the south, pitch 55°, field of view 45°, at the least
-// distance that shows the whole world, walls' tops included, at this aspect ratio. yaw: where the camera is, seen from
-// the target (degrees counter-clockwise from +x).
+// The default orbit (ux s7 r2): from the south, pitch 55°, fov 45°, at the least distance that shows the whole world
+// at this aspect. yaw: the camera's bearing from the target (degrees counter-clockwise from +x).
 function orbitDefault(asp) {
   const p = (ORBIT.pitch * Math.PI) / 180,
     t = Math.tan((ORBIT.fov * Math.PI) / 360);
@@ -607,9 +652,8 @@ function v3CamNow() {
 }
 
 // ---------- the fade (s15): a block between the camera and the robot drawn at 25 % ----------
-// Each frame, the blocks that a segment from the camera to the robot's centre (at HEIGHTS.robot / 2) or its top passes
-// through; each block's p eases to 1 (hidden) or back to 0 in 120 ms, a cut with reduced motion or after a rebuild.
-// While one eases the loop draws every frame (FADE.anim), so the time between frames is the real one.
+// Each frame, the blocks the segment from the camera to the robot's centre or top passes through; p eases to 1 or 0
+// in 120 ms (a cut with reduced motion or after a rebuild); while one eases the loop draws every frame (FADE.anim).
 const FADE = {ids: new Int32Array(64), a: new Float32Array(64), n: 0, t: 0, anim: false, off: false};
 Object.assign(FADE, {e: new Float64Array(3), d: new Float64Array(3), s: new Float64Array(2)});
 // the segment's span [s0, s1] (of 0–1) narrowed to lo ≤ o + s·d ≤ hi; false when empty
@@ -643,7 +687,7 @@ function segHit(s, h) {
 function v3Fade(B) {
   const F = FADE,
     V = CAM.view,
-    r = S.robot,
+    r = v3Robot(),
     now = performance.now(),
     off = isCar() ? carLen() / 2 - CAR.rear : 0,
     step = B.snap || camRM.matches ? 1 : (F.anim ? Math.min(now - F.t, 150) : 16.7) / 120; // a first step: one frame
@@ -755,7 +799,7 @@ function v3Frame() {
     B = map ? MAPV : MESH;
   if (built >= 0) ((DRAW.buildMs = built), (DRAW.s = null));
   // refill when the shown state changed (another tick or frame, the goals) or the page said so (V3.dirty)
-  const refill = V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length;
+  const refill = V3.dirty || DRAW.s !== S || DRAW.tick !== S.tick || DRAW.wps !== WPS || DRAW.nw !== WPS.length || v3Tween();
   if (map && meshMap(gl, refill) >= 0) V3.layers.mapped = MAPV.list.length > 0; // the key; the marks need no refill
   if (refill) {
     DRAW.s = S;
@@ -777,7 +821,7 @@ function v3Frame() {
   gl.clearColor(TK.f.bg[0], TK.f.bg[1], TK.f.bg[2], 1);
   gl.depthMask(true);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  // 1. the floor and what lies on it, in order, without depth: it is all at z = 0, and whatever stands on it covers it
+  // 1. the floor and what lies on it, in order, without depth (all at z = 0; what stands on it covers it)
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.bindTexture(gl.TEXTURE_2D, V3.tex);
@@ -841,7 +885,7 @@ function v3Frame() {
   // 3. the lidar slice: translucent, behind whatever is in front of it, hiding nothing
   gl.depthMask(false);
   flat(gl, pr, HEIGHTS.lidar, DRAW.fB, DRAW.fN);
-  // 4. the faded blocks (s15) over all that is behind them, front faces only (one layer each), and their edges again
+  // 4. the faded blocks (s15) over what is behind them, front faces only, and their edges again
   // at full opacity on top (r3)
   if (FADE.n) {
     gl.enable(gl.CULL_FACE);
@@ -937,6 +981,7 @@ function draw3dMaybe(ts) {
   if (
     V3.dirty ||
     moved ||
+    v3Tween() ||
     FADE.anim ||
     (P.per === 'mapping' && (dirty.occ || MAPV.due) && ts - MAPV.t >= 500) ||
     DRAW.tok ||
@@ -1027,7 +1072,7 @@ function v3Lost() {
   V3UI.lost.hidden = !V3.on;
   window.dispatchEvent(new CustomEvent('v3lost'));
 }
-// the context is back (the browser's restore, or a new canvas): programs, buffers, meshes again, then the shown moment
+// the context is back: programs, buffers, meshes again, then the shown moment
 function v3Restored() {
   try {
     glSetup(V3.gl);
@@ -1120,8 +1165,7 @@ Object.assign(V3, {
     ];
   },
   status: () => ({scale: DG.scale, hz: DG.hz, lost: V3.lost}),
-  // brings a lost context back: the browser's restore, or after 1.5 s a new canvas; resolves true when the view
-  // draws again, false when it could not (ux counts those)
+  // brings a lost context back (the browser's, or a new canvas after 1.5 s); true when it draws again
   restore() {
     if (!V3.lost) return Promise.resolve(true);
     return new Promise(res => {
@@ -1159,7 +1203,8 @@ window.__v3 = {
       peds: p,
       nShapes: SNAP.nShapes,
       floor: [SNAP.fw, SNAP.fh],
-      nHits: SNAP.nHits
+      nHits: SNAP.nHits,
+      inst: {...DRAW.nI}
     };
   },
   project: (x, y, z) => V3.project(x, y, z),

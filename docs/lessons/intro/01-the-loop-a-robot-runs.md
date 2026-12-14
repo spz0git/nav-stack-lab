@@ -15,11 +15,17 @@ cfg: {"sim":true,"level":0,"tab":"plan","plot":"cte"}
 Setup: L1 with the true pose and the true map. The Plan tab and the Cross-track plot open, and the run starts.
 See: Before the robot moves, the map already shows a straight path to goal 1, and the Last plan reads “Straight · 12.8 m · 0 ms”. Then the strip changes to DRIVE and the robot follows the line. At each goal a new straight plan appears: 10.3, 7.3 and 14.8 m long. The mission completes at 57.8 s with no collisions. Localize stays grey (there is nothing to estimate) and the other three lights stay green. On the Cross-track plot the error sits near zero along each line and jumps at each corner, up to 0.41 m; the Cross-track RMS ends at 0.105 m.
 Shows: Plan runs once per goal, and Control runs every tick. The planner draws the path, and the controller has to make the robot follow it. The corners are where the controller is tested: the path turns sharply, and the robot, which cannot turn on the spot at full speed, takes a moment to get back onto the new line.
+Look: map | Watch the map from the moment the run starts.
 Predict: You press the button. Which comes first?
 - The robot starts to move, and the path is drawn behind it
 - The path to goal 1 appears, and only then does the robot move
 - Nothing is drawn until the robot reaches goal 1
 Answer: 1
+Why: Why does the Cross-track plot jump at each corner and sit near zero between them?
+- The path turns sharply; the robot needs a moment to swing round. :: On the Cross-track plot the error sits near zero along each line and rises only after a goal, up to 0.41 m.
+- The planner draws a worse path every tick. :: Last plan changes only at a goal, four times in all, and every path is a straight line.
+- The robot loses track of where it is at corners. :: The strip shows the pose as known and the Localize light stays grey, so there is no estimate to go wrong.
+Answer: 0
 
 ## Try: The same loop among shelves (L2)
 cfg: {"sim":true,"level":1,"tab":"plan","layers":{"cost":true}}
@@ -30,6 +36,11 @@ Predict: On the warehouse floor, what does the first path look like?
 - A straight line to the goal, through the shelves, as on L1
 - A line that bends around the shelves and keeps to the aisles
 - There is no path until the robot has explored the floor
+Answer: 1
+Why: Why does the planner on L2 have to search, when on L1 it only drew a line?
+- The robot cannot sense where the shelves are. :: L2 hands the planner the true map, so every shelf is on the map before the robot moves.
+- A straight line to each goal would run into a shelf. :: The map shows shelves between the robot and every goal, so only a path round them, through the aisles, stays clear.
+- Goal 1 is farther away than on L1. :: Last plan reads 8.6 m for goal 1, shorter than L1's 12.8 m, yet it still needs a search.
 Answer: 1
 
 ## Think about

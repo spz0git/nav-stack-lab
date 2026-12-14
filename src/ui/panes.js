@@ -415,7 +415,7 @@ function renderAllPanes() {
     if (NOTES[t])
       html += `<details class="how" ${howOpen[t] ? 'open' : ''} data-how="${t}"><summary>How it works</summary><div class="how-body">${NOTES[t]}<button class="linkbtn" data-sym="${t === 'sen' ? 'loc' : t}">Symbol definitions for this section</button>${t === 'ctl' ? '<button class="linkbtn" data-sym="mpc">MPC symbols</button>' : ''}${t === 'per' || t === 'ctl' ? '<button class="linkbtn" data-sym="ag">Moving-agent symbols</button>' : ''}${SRC_FILES[t] ? `<button class="linkbtn" data-source="${SRC_FILES[t][0]}">View the source</button>` : ''}</div></details>`;
     if (basic)
-      html += `<p class="note adv-more">${more ? `${more} more setting${more > 1 ? 's' : ''}` : 'More tabs (Sensors, Mission, Vehicle) and plots'} in <button type="button" class="linkbtn" data-adv>Advanced</button></p>`;
+      html += `<p class="note adv-more">${more ? `${more} more setting${more > 1 ? 's' : ''}` : 'More tabs (Sensors, Mission, Vehicle) and plots'} in the <button type="button" class="linkbtn" data-adv>full simulator</button></p>`;
   }
   $('#panes').innerHTML = `<div class="pane" id="pane" role="tabpanel">${html}</div>`;
   wirePane(t);
@@ -625,6 +625,12 @@ function renderInfoLines() {
     }
   });
 }
+// the options of a seg field the level shows: Basic leaves out the Advanced-only ones (fourth slot) unless one is selected
+const optBasic = (o, v) => !o[3] || o[0] === v;
+function optsShown(f) {
+  const all = typeof f.opts === 'function' ? f.opts() : f.opts;
+  return levelBasic() ? all.filter(o => optBasic(o, P[f.k])) : all;
+}
 function fieldHTML(f) {
   if (f.type === 'head') return `<h3 class="fhead">${f.label}</h3>`;
   if (f.type === 'info') {
@@ -632,7 +638,14 @@ function fieldHTML(f) {
     return `<p class="note" data-info="${infoFns.length - 1}">${f.text()}</p>`;
   }
   if (f.type === 'seg')
-    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${(typeof f.opts === 'function' ? f.opts() : f.opts).map(([v, l, off]) => `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`).join('')}</div></div>`;
+    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${optsShown(
+      f
+    )
+      .map(
+        ([v, l, off]) =>
+          `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`
+      )
+      .join('')}</div></div>`;
   if (f.type === 'bool')
     return `<label class="check${chgMark(f) ? ' chg' : ''}" title="${TIPS[f.k] || ''}"><input type="checkbox" id="p-${f.k}" data-k="${f.k}" ${P[f.k] ? 'checked' : ''}><span>${f.label}${chgMark(f)}</span></label>`;
   if (f.type === 'beacons') {

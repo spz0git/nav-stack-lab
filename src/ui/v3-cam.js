@@ -103,7 +103,7 @@ function camSph(p, i) {
     r = Math.hypot(dx, dy, dz) || 1e-6;
   return i === 0 ? r : i === 1 ? Math.atan2(dy, dx) : Math.asin(clamp(dz / r, -1, 1));
 }
-// between two poses at u (0–1): the target in a line, the camera about it on a sphere (shortest turn), the field of view
+// between two poses at u (0–1): the target in a line, the camera on a sphere (shortest turn), the field of view
 function camMix(o, a, b, u) {
   const sph = camSph;
   let da = sph(b, 1) - sph(a, 1);
@@ -117,7 +117,10 @@ function camMix(o, a, b, u) {
   o[2] = o[5] + r * Math.sin(el);
 }
 // the shown robot (live, or the replayed frame)
-const camReadRobot = () => ((CP.rb[0] = S.robot.x), (CP.rb[1] = S.robot.y), (CP.rb[2] = S.robot.th));
+const camReadRobot = () => {
+  const r = v3Robot();
+  ((CP.rb[0] = r.x), (CP.rb[1] = r.y), (CP.rb[2] = r.th));
+};
 // once per rAF while 3D shows (loop.js), before the draw
 function v3CamTick(ts) {
   if (!V3.on || V3.lost || !V3.gl) return;
@@ -242,7 +245,7 @@ function v3MetresPerPx(x, y) {
   return (Math.max(0.1, depth) * 2 * Math.tan(CAM.fov / 2)) / Math.max(1, V3.cv.clientHeight);
 }
 
-// ---------- the controls: the 2D | 3D switch (transport.js), the camera segment, the wait, the lost state's buttons ----------
+// ---------- the controls: the 2D | 3D switch, the camera segment, the wait, the lost state's buttons ----------
 {
   const mw = $('.mapwrap'),
     bl = mw.appendChild(document.createElement('div')),

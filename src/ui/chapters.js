@@ -332,8 +332,7 @@ function renderChapter() {
         } catch (_) {
           return;
         }
-        if (cfg.sim) tryGo(cfg);
-        else lessonGo(cfg);
+        Promise.resolve(cfg.sim ? tryGo(cfg) : lessonGo(cfg)).then(() => tryJump(() => b, 'Back to the lesson'));
         chapterLiveSoon();
       })
   );

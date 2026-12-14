@@ -7,6 +7,18 @@
 //                              with "view": "3d"); without "view" the view stays (tryGo, ui/panes.js)
 //     Setup: … / See: … / Shows: …    the explanation (optional; all three make an explained Try)
 //     Predict: <question>      then one "- option" line per answer and "Answer: <index>" (0-based)
+//     Why: <question>          after the run, "Why did …?": then three "- cause :: reason" lines (the reason says why that
+//                              cause is right, or why the run contradicts it) and "Answer: <index>" (0-based). Exactly three
+//                              causes, one answer, a cause of at most 12 words, a reason of at most 25, no "all of the
+//                              above" or "none"; the build fails otherwise. "Answer:" belongs to the block above it
+//                              (Predict or Why). The page asks it only once the Try has been pressed (ui/learn.js).
+//     Look: <area> | <label>   at most one: a ring on that part of the page when the run starts, with the label beside it
+//                              ("Look", ui/look.js). It sits on the explained object as look: {area, label}, never in cfg, so
+//                              "show" stays Show me only. The area is one of SHOW_AREAS below; the label starts with "Watch",
+//                              names what to watch and never the result (at most 14 words and 100 characters, no digit, none of
+//                              LOOK_BANNED), and a Look on the plots needs "plot" in the cfg and names that plot's channel. A Try
+//                              with "show", or without Setup, See, Shows or Predict, cannot carry one; the build names file and Try.
+//     About: …                 a plain paragraph in the card (no "Setup." lead); the tour lesson's Show me cards use it
 //     | a | b |                a pipe table right after Setup, See or Shows (header row, a |---| row, then one row
 //                              per line) joins that field; plain lines after the table continue the same field.
 //                              The field is printed inside a <p>, so the table closes it and opens a new one.
@@ -21,6 +33,11 @@
 //                            anything within 5 % of a non-exact answer, ui/learn.js SC_NEAR) / Unit: … / How: …
 // Math is TeX, as in the companion notes: $ … $ inline, $$ … $$ display (in the body it may span lines; in a one-line
 // field it stays on that line). The build turns it into MathML (tools/tex.mjs); the page never sees the TeX.
+// "show": in a Try's cfg names an area of the page that its button highlights ("Show me", ui/showme.js); the names are
+// SHOW_AREAS below, and an unknown one fails the build. With "sim": true the Try runs as well, then highlights.
+// "tour": true in a Try's cfg starts the tour on open's eight steps (ui/tour.js); it runs and changes nothing else.
+// first: true in the front matter lists the lesson first in its group while its id (the position among the files, which
+// stored progress and #lesson= links use) stays where its file sorts: the files are never renumbered.
 // Optional front matter: level: 1 | 2 | 3 (1 the Foundations lessons, 2 the default, 3 shows "advanced" in the list);
 // math: keep (the body's math is not folded, below).
 // Show the math: the build folds a body's derivations into <details class="math"><summary>Show the math</summary>,
@@ -31,11 +48,54 @@
 // <!-- math --> … <!-- /math --> around blocks in the body sets the folds by hand: the heuristic is then off for
 // that lesson, and only the marked blocks fold. "math: keep" in the front matter folds nothing.
 // The output has the same shape as the objects the JS files used to hold: {t, b, tries:[[label, cfg, {setup, see,
-// shows, predict:{q, opts, a}}]], q:[[question, answer]], check:{q, a, tol, unit, how}}.
+// shows, predict:{q, opts, a}, why:{q, opts:[{t, r}], a}}]], q:[[question, answer]], check:{q, a, tol, unit, how}}.
 import fs from 'node:fs';
 import path from 'node:path';
 import {texText} from './tex.mjs';
 const GROUPS = ['intro', 'loc', 'per', 'plan', 'ctl', 'saf']; // intro: Foundations, the first group in the list
+export const SHOW_AREAS = [
+  'map',
+  'transport',
+  'status',
+  'plots',
+  'tabs',
+  'modes',
+  'learn',
+  'layers',
+  'log',
+  'metrics',
+  'health',
+  'settings'
+]; // ui/showme.js
+// A Look's label names what to watch and never the result. These words state or imply a direction or an amount; the rest
+// of the rule (no answer, read beside the Try's Predict) is the review's.
+export const LOOK_BANNED = [
+  'rise', 'rises', 'grow', 'grows', 'fall', 'falls', 'drop', 'drops', 'flat', 'zero', 'stay', 'stays', 'never', 'always',
+  'wider', 'narrower', 'larger', 'smaller', 'more', 'fewer', 'faster', 'slower'
+]; // prettier-ignore
+export const LOOK_PLOTS = {pos: 'Position error', cte: 'Cross-track', turn: 'Steering', st: 'ST graph'};
+export function checkLook(look, cfg, x, file, label) {
+  const at = `${file}: Try "${label}": Look`;
+  if (!look.label) throw new Error(`${at} has an empty label`);
+  if (!SHOW_AREAS.includes(look.area))
+    throw new Error(`${at}: the area is one of ${SHOW_AREAS.join(', ')}, not ${JSON.stringify(look.area)}`);
+  if (cfg.show != null) throw new Error(`${at}: a Try with "show" cannot also have a Look`);
+  if (!Object.keys(x).length) throw new Error(`${at}: a Look needs an explained Try (Setup, See, Shows or Predict)`);
+  const l = look.label;
+  if (/[\r\n<>$\\]|&\w+;/.test(l)) throw new Error(`${at}: the label is one line of plain text, no HTML or TeX: "${l}"`);
+  if (!/^Watch\b/.test(l)) throw new Error(`${at}: the label starts with "Watch": "${l}"`);
+  if (l.length > 100 || l.split(/\s+/).length > 14) throw new Error(`${at}: the label is at most 14 words and 100 characters: "${l}"`);
+  if (/\d/.test(l)) throw new Error(`${at}: the label has no digit: "${l}"`);
+  const bad = (l.toLowerCase().match(/[a-z]+/g) || []).filter(w => LOOK_BANNED.includes(w));
+  if (bad.length) throw new Error(`${at}: the label must not state a direction or an amount (${bad.join(', ')}): "${l}"`);
+  if (look.area === 'plots') {
+    if (!cfg.plot) throw new Error(`${at}: a Look on the plots needs "plot" in the cfg`);
+    const ch = LOOK_PLOTS[cfg.plot];
+    if (!ch) throw new Error(`${at}: unknown plot ${JSON.stringify(cfg.plot)}`);
+    if (!l.includes(ch)) throw new Error(`${at}: a label on the ${cfg.plot} plot names "${ch}": "${l}"`);
+  }
+  return look;
+}
 export const MATH_LEADS = ['The math', 'Where it comes from'];
 // A Try's view keys (tryGo in ui/panes.js): what is wrong with them, or null
 export function tryViewError(cfg) {
@@ -44,6 +104,24 @@ export function tryViewError(cfg) {
     return `cam is "orbit", "chase" or "eye", not ${JSON.stringify(cfg.cam)}`;
   if (cfg.cam != null && cfg.view !== '3d') return 'cam needs "view": "3d"';
   return null;
+}
+// A Why block: three causes with a reason each, one answer (the spec's s3 r1, r2)
+const words = h =>
+  h
+    .replace(/<[^>]+>/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+export function checkWhy(why, file, label) {
+  const at = `${file}: Try "${label}": Why`;
+  if (!why.q.trim()) throw new Error(`${at} has no question`);
+  if (why.opts.length !== 3) throw new Error(`${at} needs exactly three causes, has ${why.opts.length}`);
+  if (why.a === null || !Number.isInteger(why.a) || why.a < 0 || why.a > 2) throw new Error(`${at} needs one Answer: 0, 1 or 2`);
+  for (const o of why.opts) {
+    if (words(o.t) > 12) throw new Error(`${at}: a cause is at most 12 words: "${o.t}"`);
+    if (words(o.r) > 25) throw new Error(`${at}: a reason is at most 25 words: "${o.r}"`);
+    if (/all of the above|none of the above|^none\b/i.test(o.t)) throw new Error(`${at}: no "all of the above" or "none": "${o.t}"`);
+  }
+  return why;
 }
 export function parseLesson(md, file) {
   const lines = md.split('\n');
@@ -79,6 +157,9 @@ export function parseLesson(md, file) {
         x = {};
       let cfg = null,
         predict = null,
+        why = null,
+        look = null,
+        cur = null, // the block "- " and "Answer:" lines belong to: predict or why
         field = null,
         rows = null;
       const flush = () => {
@@ -94,14 +175,18 @@ export function parseLesson(md, file) {
         if (rows) {
           flush();
           const p = kv(l);
-          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|Predict|Answer)$/.test(p[0]))) {
+          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|About|Look|Predict|Why|Answer)$/.test(p[0]))) {
             x[field] += l;
             continue;
           }
         }
         field = null;
         if (/^- /.test(l)) {
-          if (predict) predict.opts.push(l.slice(2));
+          if (cur === 'why') {
+            const m = /^(.*?)\s+::\s+(.*)$/.exec(l.slice(2));
+            if (!m) throw new Error(`${file}: Try "${label}": a Why cause is "- cause :: reason", not "${l.slice(0, 60)}"`);
+            why.opts.push({t: m[1].trim(), r: m[2].trim()});
+          } else if (predict) predict.opts.push(l.slice(2));
           continue;
         }
         const p = kv(l);
@@ -111,17 +196,38 @@ export function parseLesson(md, file) {
         else if (k === 'Setup') x[(field = 'setup')] = v;
         else if (k === 'See') x[(field = 'see')] = v;
         else if (k === 'Shows') x[(field = 'shows')] = v;
-        else if (k === 'Predict') predict = {q: v, opts: [], a: 0};
-        else if (k === 'Answer') {
-          if (!predict) throw new Error(`${file}: Answer without Predict`);
-          predict.a = +v;
+        else if (k === 'About') x[(field = 'about')] = v;
+        else if (k === 'Look') {
+          if (look) throw new Error(`${file}: Try "${label}": two Look lines`);
+          const bar = v.indexOf('|');
+          if (bar < 0) throw new Error(`${file}: Try "${label}": a Look is "Look: <area> | <label>", not "${v.slice(0, 60)}"`);
+          look = {area: v.slice(0, bar).trim(), label: v.slice(bar + 1).trim()};
+        } else if (k === 'Predict') ((predict = {q: v, opts: [], a: 0}), (cur = 'predict'));
+        else if (k === 'Why') {
+          if (why) throw new Error(`${file}: Try "${label}": two Why blocks`);
+          why = {q: v, opts: [], a: null};
+          cur = 'why';
+        } else if (k === 'Answer') {
+          if (cur === 'why') {
+            if (why.a !== null) throw new Error(`${file}: Try "${label}": a Why block has one Answer`);
+            why.a = /^\d+$/.test(v.trim()) ? +v : NaN;
+          } else if (!predict) throw new Error(`${file}: Answer without Predict`);
+          else predict.a = +v;
         } else throw new Error(`${file}: Try "${label}": unknown key ${k}`);
       }
       flush();
       if (!cfg) throw new Error(`${file}: Try "${label}" has no cfg`);
+      if (cfg.show != null && !SHOW_AREAS.includes(cfg.show))
+        throw new Error(`${file}: Try "${label}": show is one of ${SHOW_AREAS.join(', ')}, not ${JSON.stringify(cfg.show)}`);
+      if (cfg.tour != null && cfg.tour !== true) throw new Error(`${file}: Try "${label}": tour is true, not ${JSON.stringify(cfg.tour)}`);
       const vw = tryViewError(cfg);
       if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;
+      if (look) {
+        const had = {...x, ...(predict ? {predict} : {}), ...(why ? {why} : {})};
+        x.look = checkLook(look, cfg, had, file, label);
+      }
+      if (why) x.why = checkWhy(why, file, label);
       L.tries.push(Object.keys(x).length ? [label, cfg, x] : [label, cfg]);
     } else if (/^Code:/.test(sec)) {
       const c = {t: sec.replace(/^Code:\s*/, ''), focus: []};
@@ -174,6 +280,7 @@ export function parseLesson(md, file) {
   L.b = f.html;
   L.level = meta.level ? +meta.level : 2;
   if (![1, 2, 3].includes(L.level)) throw new Error(`${file}: level must be 1, 2 or 3`);
+  if (meta.first === 'true') L.first = true;
   return {group: meta.group, extra: meta.extra === 'true', L, folds: f.report};
 }
 // The body's top-level blocks: each element with its matching end tag (nested elements of the same name are
@@ -332,7 +439,11 @@ function texLesson(L, file) {
   for (const tr of L.tries) {
     const x = tr[2];
     if (!x) continue;
-    for (const k of ['setup', 'see', 'shows']) if (x[k]) x[k] = t(x[k]);
+    for (const k of ['setup', 'see', 'shows', 'about']) if (x[k]) x[k] = t(x[k]);
+    if (x.why) {
+      x.why.q = t(x.why.q);
+      x.why.opts = x.why.opts.map(o => ({t: t(o.t), r: t(o.r)}));
+    }
     if (x.predict) {
       x.predict.q = t(x.predict.q);
       x.predict.opts = x.predict.opts.map(t);

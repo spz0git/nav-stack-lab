@@ -35,6 +35,11 @@ function syncModeUI() {
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (uiMode === 'an' ? 'sim' : uiMode))));
   $('.layout').dataset.mode = uiMode;
   $('#learnview').hidden = uiMode !== 'learn';
+  lookClose(); // a mode switch ends a Look
+  if (uiMode !== 'learn') {
+    tryBackHide();
+    showMeClose();
+  }
   $('#modesel').title = MODE_HINT[uiMode];
   const lb = $('#bb-learn');
   if (lb) lb.textContent = uiMode === 'learn' ? 'Simulate' : 'Learn';
@@ -102,6 +107,13 @@ function lessonLayers(id) {
   const L = (LESSON_LAYERS[g] || [])[+i] || ['trail', 'dwa', 'look'];
   return Object.fromEntries(Object.keys(LAYERS).map(k => [k, k === 'ghostrun' ? (userLayers || LAYERS).ghostrun : L.includes(k)]));
 }
+// The positions of a group's lessons in list order: those marked `first` (the tour) lead, the rest keep file order
+const lessonOrder = G => {
+  const ix = G.items.map((_, i) => i);
+  return [...ix.filter(i => G.items[i].first), ...ix.filter(i => !G.items[i].first)];
+};
+// The number the list shows: the lesson's place in list order (its id and #lesson= number are its file position)
+const lessonNum = (G, i) => lessonOrder(G).indexOf(i) + 1;
 const lessonItem = id => {
   const [g, i] = id.split(':'),
     G = LESSON_GROUPS().find(x => x.id === g);
@@ -115,7 +127,10 @@ function openLesson(id, opts) {
   const it = lessonItem(id);
   if (!it) return false;
   const fresh = lessonOpen !== id && !(opts && opts.restore);
-  if (lessonOpen !== id) searchPlayStop();
+  if (lessonOpen !== id) {
+    searchPlayStop();
+    lookClose();
+  }
   if (!userLayers) userLayers = {...LAYERS};
   if (!userView) userView = V3.state();
   lessonOpen = id;
@@ -137,6 +152,8 @@ function lessonStage(id) {
     t = it && it.L.tries[0],
     cfg = t && t[1];
   if (!cfg) return draw();
+  // the tour's first step only highlights: the stage is L1, paused
+  if (cfg.show && !cfg.sim) return void tryGo({sim: true, level: 0, hold: true, layers: lessonLayers(id)});
   // The stage sets the first Try up without running it: a search Try's run flag and an argument Try's check flag are
   // dropped here, so a search or a check starts only when the button is pressed.
   if (cfg.sim)
@@ -149,6 +166,8 @@ function lessonStage(id) {
   else lessonGo({...cfg, test: undefined});
 }
 function lessonBack() {
+  showMeClose();
+  lookClose();
   searchPlayStop();
   lessonOpen = null;
   if (userLayers) {
@@ -204,15 +223,142 @@ function lessonProgRefresh(id) {
   const s = d.querySelector('summary');
   s.title = lessonStateText(id);
   s.querySelector('.ldot').dataset.st = lessonState(id).st;
-  d.querySelectorAll('[data-try]').forEach(b =>
-    b.classList.toggle('tried', (LEARN.tried[id] || []).includes(+b.dataset.try.split(':')[2]))
-  );
+  d.querySelectorAll('[data-try]').forEach(b => {
+    const j = +b.dataset.try.split(':')[2];
+    b.classList.toggle('tried', whyTried(id, j));
+    if (whyTried(id, j)) whyShow(id, j);
+  });
+}
+// After a Try: on the stacked layout (phones and tablets, where the map sits above the lesson) the page scrolls to the
+// map, and a fixed "Back to experiment <n>" button returns to the Try, where its why question waits. Where the map is
+// beside the lesson (the desktop grid) nothing scrolls. The jump leaves keyboard focus where it was.
+const gridMQ = matchMedia('(min-width: 961px) and (min-height: 600px)');
+const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let tryBack = null; // {find, io} while the back button is armed: find() gives the Try's button
+// Where the Try's result shows: the stage's rendered top (.stage has a box on tablets; on phones it is display: contents
+// and the map is its first box), or in Analyze the response and pole plots
+function stageTopEl() {
+  const an = $('#anview:not([hidden])'),
+    st = $('.stage');
+  if (an) return $('.an-main', an) || an;
+  return st.getBoundingClientRect().height > 0 ? st : $('#simview:not([hidden]) > .mapwrap');
+}
+function tryBackHide() {
+  if (tryBack) tryBack.io.disconnect();
+  tryBack = null;
+  const b = $('#try-back');
+  if (b) b.hidden = true;
+}
+gridMQ.addEventListener('change', e => e.matches && tryBackHide());
+const tryScroll = (y, now) => scrollTo({top: Math.max(0, y), behavior: now || reducedMQ.matches ? 'instant' : 'smooth'});
+// The height of what stays pinned over the page's top (the sticky transport) and bottom (the phone's bottom bar)
+function tryPinned() {
+  const tr = $('#transport'),
+    bb = $('.bottombar'),
+    r = tr && tr.getBoundingClientRect();
+  return {
+    top: tr && getComputedStyle(tr).position === 'sticky' ? Math.ceil(r.height) : 0, // it sticks once the lesson is in view
+    bottom: bb && getComputedStyle(bb).display !== 'none' ? bb.offsetHeight : 0
+  };
+}
+// find() returns the Try's button (a lesson's is looked up again, since opening its lesson rebuilds the card)
+// at: {el, clip} scrolls to that element instead of the stage (Show me, instantly so its outline can be placed): only if it
+// is not in view (clip: if no part of it is)
+function tryJump(find, label, at) {
+  tryBackHide();
+  if (gridMQ.matches) return;
+  if (at) {
+    const r = at.el.getBoundingClientRect(),
+      pin = tryPinned(),
+      inTransport = !!at.el.closest('#transport'),
+      top = inTransport ? 0 : pin.top,
+      ok = at.clip ? r.bottom > top && r.top < innerHeight - pin.bottom : r.top >= top && r.bottom <= innerHeight - pin.bottom;
+    if (!ok) tryScroll(scrollY + r.top - top - 8, true);
+  } else {
+    const t = stageTopEl();
+    if (t) tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+  }
+  const b = find();
+  if (!b) return;
+  let bk = $('#try-back');
+  if (!bk) {
+    bk = document.createElement('button');
+    bk.type = 'button';
+    bk.id = 'try-back';
+    bk.className = 'btn tryback';
+    bk.title = 'Scroll back to the experiment button and its question';
+    bk.onclick = tryBackGo;
+    document.body.appendChild(bk);
+  }
+  bk.textContent = label;
+  // shown while the button is out of view: above the pinned bars, not behind them
+  const pin = tryPinned() || {},
+    io = new IntersectionObserver(es => (bk.hidden = es[es.length - 1].isIntersecting), {
+      rootMargin: `-${pin.top || 0}px 0px -${pin.bottom || 0}px 0px`
+    });
+  io.observe(b);
+  tryBack = {find, io};
+  bk.hidden = true;
+}
+function tryBackGo() {
+  const b = tryBack && tryBack.find();
+  if (!b) return tryBackHide();
+  tryScroll(scrollY + b.getBoundingClientRect().top - tryPinned().top - 12);
+  const li = b.closest('li'),
+    f = (li && li.querySelector('.why-opt')) || b;
+  f.focus({preventScroll: true});
+}
+const NUDGE_TITLE = 'Pick an answer above first, or press to just run it';
+// The why question after a run: three causes, one right; a pick marks the pick and the right cause and says why
+const whyTried = (id, j) => (LEARN.tried[id] || []).includes(j);
+const whyCause = t => t.replace(/\.\s*$/, '');
+const whyResText = (w, k) => (k === w.a ? `Right: ${w.opts[k].r}` : `Not quite. ${w.opts[k].r} The cause is: ${whyCause(w.opts[w.a].t)}.`);
+function whyHTML(w, id, j) {
+  const wk = `${id}:${j}`,
+    ch = LEARN.why[wk] >= 0 && LEARN.why[wk] < w.opts.length ? LEARN.why[wk] : null; // a stored pick outside this why's causes is ignored
+  return `<div class="why" data-wk="${wk}" role="group" aria-label="Why question"><p><b>After the run.</b> ${w.q}</p><div class="pred-opts">${w.opts.map((o, k) => `<button type="button" class="why-opt${ch == null ? '' : k === w.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o.t}</button>`).join('')}</div><p class="why-res" aria-live="polite">${ch == null ? '' : whyResText(w, ch)}</p></div>`;
+}
+// The Try's why block in the page, after its first press (the card is not rebuilt)
+function whyShow(id, j) {
+  const it = lessonItem(id),
+    w = it && it.L.tries[j][2] && it.L.tries[j][2].why,
+    li = $('#learnview') && $('#learnview').querySelector(`[data-try="${id}:${j}"]`);
+  if (!w || !li || !li.closest('li') || li.closest('li').querySelector('.why')) return;
+  li.closest('li').insertAdjacentHTML('beforeend', whyHTML(w, id, j));
+  wireWhy(li.closest('li'));
+}
+function wireWhy(root) {
+  root.querySelectorAll('.why-opt').forEach(b => (b.onclick = () => whyPick(b.closest('.why'), +b.dataset.k)));
+}
+function whyPick(div, k) {
+  const wk = div.dataset.wk,
+    [g, i, j] = wk.split(':'),
+    it = lessonItem(g + ':' + i),
+    w = it && it.L.tries[+j][2] && it.L.tries[+j][2].why;
+  if (!w) return;
+  LEARN.why[wk] = k;
+  learnSave();
+  div.querySelectorAll('.why-opt').forEach(b => {
+    const kk = +b.dataset.k;
+    b.setAttribute('aria-pressed', String(kk === k));
+    b.classList.toggle('ok', kk === w.a);
+    b.classList.toggle('no', kk === k && k !== w.a);
+  });
+  div.querySelector('.why-res').innerHTML = whyResText(w, k); // the lesson's own HTML (MathML from its TeX)
 }
 // A lesson body: the text, its experiments, questions, then its terms. A try is [label, cfg] or, explained,
 // [label, cfg, {setup, see, shows}]; explained tries render as numbered cards. L.q = [[question, answer], …].
 function lessonBodyHTML(L, id) {
   const explained = L.tries.some(t => t[2]),
-    btn = j => `<button class="btn${(LEARN.tried[id] || []).includes(j) ? ' tried' : ''}" data-try="${id}:${j}">\u0002${j}\u0002</button>`; // labels are restored after marking
+    // A Try with a Predict has its button below the answers, "Run experiment <n>", dimmed (nudge) until the pick is made
+    // (predPick undims it); it still runs. The label is fixed text, so it needs no marking. Others: the lesson's label.
+    btn = (j, below) => {
+      const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '';
+      if (!below)
+        return `<button class="btn${tried}" data-try="${id}:${j}"${L.tries[j][1].show ? ` data-show="${L.tries[j][1].show}"` : ''}>\u0002${j}\u0002</button>`;
+      const nudge = LEARN.pred[`${id}:${j}`] == null;
+      return `<button class="btn${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
+    };
   // Predict first: an experiment with a `predict` question hides "What you will see" until the learner has picked an
   // answer (or opens it); the pick is remembered in this browser. Without a question the text shows as before.
   const tries = explained
@@ -226,13 +372,16 @@ function lessonBodyHTML(L, id) {
           const shows = x.shows ? `<p><b>What it shows.</b> ${x.shows}</p>` : '',
             see = (x.see ? `<p><b>What you will see.</b> ${x.see}</p>` : '') + shows;
           return (
-            `<li><div class="exp-head">${btn(j)}</div>` +
+            `<li><div class="exp-head">${pr ? '' : btn(j)}</div>` +
+            (x.look && !pr && whyTried(id, j) ? lookLineHTML(x.look, id, j) : '') +
             (t[1].saf ? `<div class="saf-embed" data-safk="${id}:${j}"></div>` : '') + // its search or argument (ui/safety.js)
+            (x.about ? `<p>${x.about}</p>` : '') +
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
-              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div><p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p></div>` +
+              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p>${x.look && whyTried(id, j) ? lookLineHTML(x.look, id, j) : ''}</div>` +
                 `<details class="see"${ch != null ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
+            (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
             `</li>`
           );
         })
@@ -327,6 +476,12 @@ function predPick(div, k) {
   div.querySelector('.pred-res').innerHTML = predResText(pr, k); // the options are the lesson's own HTML (MathML from its TeX)
   const d = div.nextElementSibling;
   if (d && d.classList.contains('see')) d.open = true;
+  const nb = div.querySelector('button.nudge[data-try]');
+  if (nb) {
+    nb.classList.remove('nudge');
+    nb.removeAttribute('aria-label');
+    nb.removeAttribute('title');
+  }
 }
 // The numeric self-check: right within the tolerance, or the working after a second miss. A worked answer need not be
 // exact: anything within SC_NEAR of it counts, with the exact value shown, unless the question asks for an exact
@@ -374,6 +529,8 @@ function learnPrevId(id) {
 }
 // Renders the Learn column: the list (Start here, progress, the groups, the chapters) or the open lesson, and wires every control.
 function renderLearn() {
+  tryBackHide();
+  showMeClose();
   const v = $('#learnview');
   v.classList.remove('chapter');
   if (chapterOpen) return renderChapter();
@@ -387,17 +544,18 @@ function renderLearn() {
   v.innerHTML =
     (cur
       ? // two rows when narrow (back, label, Copy link; then Previous and Next), one when wide: see .lhead in styles.css
-        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers and view come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${cur.i + 1} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
+        `<div class="learn-head lesson-head"><div class="lhead"><button class="btn small" id="learn-back" type="button" title="Back to the list; your map layers and view come back">← All lessons</button><span class="lbl" data-sys="${cur.G.id}">${cur.G.title} · ${lessonNum(cur.G, cur.i)} of ${cur.G.items.length}</span><span class="lnav">${prevId ? `<button class="linkbtn" id="learn-prev" type="button" title="${onPath(lessonOpen) && onPath(prevId) ? 'The previous lesson of the first pass' : 'The previous lesson in the list'}">${onPath(lessonOpen) && onPath(prevId) ? '← Previous<span class="lp-long"> in the first pass</span>' : '← Previous lesson'}</button>` : ''}${nextId ? `<button class="linkbtn" id="learn-next" type="button" title="${onPath(lessonOpen) && onPath(nextId) ? 'The next lesson of the first pass' : 'The next lesson in the list'}">${onPath(lessonOpen) && onPath(nextId) ? 'Next<span class="lp-long"> in the first pass</span> →' : 'Next lesson →'}</button>` : ''}</span><button class="btn small" id="learn-link" type="button" title="A link that opens this lesson">Copy link</button><span class="lbl" id="learn-msg"></span></div></div>`
       : `<div class="learn-head"><h2>Lessons</h2></div>`) +
     (cur ? '' : startHereHTML() + progressHTML()) +
     LESSON_GROUPS()
       .map(
         G =>
-          `<section class="lgroup${cur && cur.G.id === G.id ? ' cur' : ''}" data-sys="${G.id}"><h3>${G.title}</h3>${G.note ? `<p class="note">${G.note}</p>` : ''}` +
-          G.items
-            .map((L, i) => {
-              const id = `${G.id}:${i}`;
-              return `<details class="lesson" data-l="${id}" ${lessonOpen === id ? 'open' : ''}><summary title="${lessonStateText(id)}"><span class="lnum">${i + 1}</span><i class="ldot" data-st="${lessonState(id).st}" aria-hidden="true"></i><span class="ltitle">${L.t}<span class="sr-only">, ${lessonState(id).st === 'none' ? 'not started' : lessonState(id).st === 'done' ? 'done' : 'started'}</span>${L.level === 3 ? '<span class="llevel" title="Advanced: assumes the lessons before it in this group">advanced</span>' : ''}</span><span class="lmin">${lessonMinutes(L)} min</span></summary><div class="how-body">${lessonOpen === id ? `<div class="lprog" role="status">${lessonProgHTML(id)}</div>` : ''}${lessonBodyHTML(L, id)}</div></details>`;
+          `<section class="lgroup${cur && cur.G.id === G.id ? ' cur' : ''}" data-sys="${G.id}"><h3>${G.title}${lgProg(G)}</h3>${G.note ? `<p class="note">${G.note}</p>` : ''}` +
+          lessonOrder(G)
+            .map(i => {
+              const L = G.items[i],
+                id = `${G.id}:${i}`;
+              return `<details class="lesson" data-l="${id}" ${lessonOpen === id ? 'open' : ''}><summary title="${lessonStateText(id)}"><span class="lnum">${lessonNum(G, i)}</span><i class="ldot" data-st="${lessonState(id).st}" aria-hidden="true"></i><span class="ltitle">${L.t}<span class="sr-only">, ${lessonState(id).st === 'none' ? 'not started' : lessonState(id).st === 'done' ? 'done' : 'started'}</span>${L.level === 3 ? '<span class="llevel" title="Advanced: assumes the lessons before it in this group">advanced</span>' : ''}</span><span class="lmin">${lessonMinutes(L)} min</span></summary><div class="how-body">${lessonOpen === id ? `<div class="lprog" role="status">${lessonProgHTML(id)}</div>` : ''}${lessonBodyHTML(L, id)}</div></details>`;
             })
             .join('') +
           `</section>`
@@ -425,6 +583,7 @@ function renderLearn() {
     };
   wireLessonProg(v);
   v.querySelectorAll('.pred-opt').forEach(b => (b.onclick = () => predPick(b.closest('.predict'), +b.dataset.k)));
+  wireWhy(v);
   v.querySelectorAll('.selfcheck').forEach(d => {
     d.querySelector('.sc-go').onclick = () => selfCheck(d);
     d.querySelector('input').onkeydown = e => {
@@ -473,10 +632,24 @@ function renderLearn() {
           id = g + ':' + i;
         if (lessonOpen !== id) openLesson(id, {restore: true});
         const cfg = lessonItem(id).L.tries[+j][1];
+        lookClose(); // another Try's press, a new run: the last Look goes
+        const tok = lookToken;
         learnTried(id, +j);
         lessonProgRefresh(id);
-        if (cfg.sim) return tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}});
-        lessonGo(cfg);
+        const ex = lessonItem(id).L.tries[+j][2],
+          find = () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
+          back = ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson';
+        if (cfg.tour) return void tourStart({opener: find() || b}); // "Take the tour" (ui/tour.js): the eight steps in a row, nothing else runs
+        if (cfg.show) {
+          // "Show me": highlights an area in place (ui/showme.js); with "sim" it first runs the Try as well
+          const first = cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : Promise.resolve();
+          first.then(() => showMeStart(cfg.show, find(), find, back));
+          return;
+        }
+        Promise.resolve(cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : lessonGo(cfg)).then(() => {
+          tryJump(find, back);
+          if (ex && ex.look) lookStart(id, +j, false, tok); // the run has started: the Look (ui/look.js)
+        });
       })
   ); // loading the level must not undo the lesson's layers
   safEmbedFill(); // a safety Try's search or argument, back under its button
@@ -506,7 +679,8 @@ function renderLearn() {
       else msg.textContent = u;
     };
 }
-// #lesson=loc:3 opens Learn on that lesson (numbers as shown in the list)
+// #lesson=loc:3 opens Learn on that lesson: the number is the lesson's id plus one, its file position (in Foundations the
+// tour is listed first but is #lesson=intro:12, so every older link still opens the lesson it did)
 function lessonFromHash() {
   const m = /^lesson=(\w+):(\d+)$/.exec(location.hash.slice(1));
   if (!m) return false;

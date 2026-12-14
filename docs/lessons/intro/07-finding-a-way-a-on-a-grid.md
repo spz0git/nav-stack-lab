@@ -15,11 +15,17 @@ cfg: {"sim":true,"level":1,"set":{"eps":1},"tab":"plan","layers":{"search":true}
 Setup: L2 with A* and ε = 1, the search layer on and the Plan tab open. The search for goal 1 is ready to play.
 See: Play the search. The explored cells spread out from the robot, mostly towards the goal, but they also fill the aisles around it and spill into side aisles. The Search effort reads 1 258 expansions for the first path, 8.6 m long. After Run, the four searches expand 1 258, 3 199, 1 105 and 8 615 cells, each in a few milliseconds, and the mission completes at 78.3 s.
 Shows: A* has to look into every side aisle that might have been cheaper before it can be sure its path is the cheapest. That checking is what the extra expansions pay for.
+Look: map | Watch which cells the search layer colours on the map.
 Predict: On the long last leg, how much of the map will the search layer fill?
 - A thin line along the final path, nothing else
 - The aisles around the route, spilling into side aisles
 - Every free cell of the map
 Answer: 1
+Why: Why does the ε = 1 search spread into the side aisles around its route?
+- A* must rule out cheaper routes through the side aisles first. :: The search layer fills the aisles around the route, and Search effort counts over a thousand expansions even for the first, shortest path.
+- A* does not know the map, so it explores to find out. :: The true map is given on L2; the search spreads through known aisles to prove its path is cheapest, not to discover them.
+- A* closes every free cell of the map before it answers. :: Even the largest search, on the last leg, closes only about a quarter of the free cells on the search layer.
+Answer: 0
 
 ## Try: A*, ε = 3
 cfg: {"sim":true,"level":1,"set":{"eps":3},"tab":"plan","layers":{"search":true},"searchStep":true}
@@ -31,6 +37,11 @@ Predict: With ε = 3, how many cells will A* expand compared with ε = 1?
 - More: a larger weight means more work
 - The same: ε only changes the path, not the search
 Answer: 0
+Why: Why does the ε = 3 search spend so little effort on the last two goals?
+- ε = 3 stops early and returns a much worse path. :: Last plan stays within about 4 % of ε = 1's length on all four goals, so little is lost.
+- Heading straight for the goal is nearly always right on these legs. :: On the last two legs the search layer is a narrow strip along the route, and Search effort falls sharply.
+- ε = 3 searches a coarser grid, so there are fewer cells. :: The Setup changes only ε; the map and the cells the search works on are the same ones.
+Answer: 1
 
 ## Think about
 Q: When would A* expand every reachable cell of the map?

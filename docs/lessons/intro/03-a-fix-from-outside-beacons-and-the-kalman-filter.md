@@ -19,17 +19,28 @@ Predict: The odometry is as noisy and biased as before. Over two minutes with be
 - It stays near zero, at most about ten centimetres
 - It jumps by metres each time a beacon is seen
 Answer: 1
+Why: Why does the position error stay small here, when dead reckoning drifted to metres?
+- The odometry is more accurate than in the last lesson. :: The noise and bias sliders are unchanged, so the wheels are as bad as before; only the beacon corrections are new.
+- Beacon readings every 0.2 s keep pulling the estimate back. :: Lines to nearby beacons flicker on the map, and the Position error curve stays flat near the bottom of its plot.
+- The beacons are exact, so the estimate is exactly right. :: Beacon readings carry noise, so the error never reaches zero: the curve wobbles by a few centimetres.
+Answer: 1
 
 ## Try: Beacon reach 3 m
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true,"lmRange":3},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"sen","plot":"pos"}
 Setup: The same, with the beacon sensor's reach cut from 7 m to 3 m (Sensors tab, Beacons; the Sensors tab is in Advanced). On parts of the lap no beacon is in reach.
 See: The error now rises in stretches and falls back when a beacon comes into reach. Over two minutes it peaks at 1.1 m, with an RMS of 0.26 m. On seeds 1 to 4 the peak is 0.4 to 1.1 m: worse than with 7 m of reach, but far from the metres of dead reckoning.
 Shows: Between readings the filter is dead reckoning, and it drifts like dead reckoning. The reading is what stops the drift. How far the robot drifts depends on how long it goes without one, which is why a real robot's designers count landmarks along its route.
+Look: map | Watch the lines from the robot to the beacons on the map.
 Predict: With a 3 m reach, what does the error do?
 - It grows without bound, as with no beacons at all
 - It rises while no beacon is in reach and falls when one is seen again
 - It stays as small as with a 7 m reach
 Answer: 1
+Why: Why can the error grow now, when a 7 m reach kept it near zero?
+- The error grows at the corners, where the robot turns. :: In stretches with a beacon in reach the error stays flat through the corners; it grows only where none is in reach.
+- The wheels get noisier the farther the robot is from a beacon. :: The odometry sliders have not moved, and the error falls the moment a beacon line reappears.
+- With no beacon in reach, the filter is just dead reckoning. :: On the Position error plot the error climbs where the beam layer shows no line to a beacon and drops when a line returns.
+Answer: 2
 
 ## Think about
 Q: Why not use only the beacons and ignore the wheels?

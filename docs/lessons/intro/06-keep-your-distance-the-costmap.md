@@ -19,17 +19,28 @@ Predict: With no inflation band, where does the path run along an aisle?
 - Close along the shelves, just outside the dark lethal collars
 - It cannot be planned: the planner needs the band
 Answer: 1
+Why: Why does the path run so close along the shelves when the band is 0 m?
+- The planner does not know where the shelves are. :: The dark collars are the planner's own costmap, and the path stays outside them on every leg.
+- The cheapest path is the shortest one, and it hugs the collars. :: The cost layer shows only the dark collars, and the path runs right along their edge, with no collision.
+- The path started mid-aisle and the controller dragged it off. :: The path drawn on the map before the robot moves already runs along the collars, so the planner put it there.
+Answer: 1
 
 ## Try: The default band, 0.6 m
 cfg: {"sim":true,"level":1,"layers":{"cost":true},"tab":"per"}
 Setup: The same floor with the band back at its default, 0.6 m. The tint now fills most of each aisle, leaving a clear channel down the middle.
 See: The paths run down the clear channels and enter the tint only at corners. They are 8.6, 13.0, 12.9 and 26.1 m long, 3 % longer in total, and the mission takes 78.3 s instead of 76.0 s. The Wall clearance ends at 0.27 m, more than three times the gap without a band.
 Shows: The band buys distance from the shelves for a few extra metres of driving. It is a preference, not a rule: where a detour would cost more than the penalty, the path still cuts into the band, which is why the closest pass is at a corner.
+Look: map | Watch how close the planned path passes to the shelves on the map.
 Predict: With the default band, how does the closest pass to a shelf compare?
 - About the same, 8 cm: the lethal rule decides it
 - Clearly larger, because the path keeps to the middle of the aisles
 - Zero: the robot now touches a shelf
 Answer: 1
+Why: Why does the path still cut across the tint at some corners?
+- The tint is only drawn, and the planner ignores it. :: The mission takes 78.3 s against 76.0 s without a band, so the band changes the paths and costs driving time.
+- The controller pulls the robot off a clear-channel path. :: The planned path itself, drawn on the map, already crosses the tint, so the planner chose it, not the controller.
+- The band is a cost the planner can pay, not a wall. :: On the cost layer the path crosses the tint where a detour would cost more than the penalty, and never enters the dark collars.
+Answer: 2
 
 ## Think about
 Q: Why not make every cell within 1 m of a shelf lethal, to be safe?

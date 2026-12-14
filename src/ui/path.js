@@ -4,14 +4,17 @@
    What the reader has opened is remembered in this browser (localStorage, guarded).
    ============================================================ */
 const LEARN_KEY = 'nav-stack-lab.learn';
-// start: the Start here card is unfolded; pred: predictions picked; check: self-checks passed; seen: lessons opened;
+// start: the Start here card is unfolded; pred: predictions picked; why: why causes picked; check: self-checks passed; seen: lessons opened;
 // tried: the experiments pressed per lesson
-const LEARN = {start: true, pred: {}, check: {}, seen: {}, tried: {}};
+const LEARN = {start: true, pred: {}, why: {}, check: {}, seen: {}, tried: {}};
 try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
 } catch (_) {}
-for (const k of ['pred', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+for (const k of ['pred', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+// why: only picks 0-2 survive (a why block has three causes); tried: only arrays
+for (const k of Object.keys(LEARN.why)) if (!(LEARN.why[k] === 0 || LEARN.why[k] === 1 || LEARN.why[k] === 2)) delete LEARN.why[k];
+for (const k of Object.keys(LEARN.tried)) if (!Array.isArray(LEARN.tried[k])) delete LEARN.tried[k];
 // Progress: a lesson is started once opened, done once every experiment has been pressed and its self-check passed
 function lessonState(id) {
   const it = lessonItem(id);
@@ -47,9 +50,16 @@ function learnReset(id) {
     else delete LEARN[k][id];
   }
   for (const pk of Object.keys(LEARN.pred)) if (!keys || pk.startsWith(id + ':')) delete LEARN.pred[pk];
+  for (const wk of Object.keys(LEARN.why)) if (!keys || wk.startsWith(id + ':')) delete LEARN.why[wk];
   learnSave();
 }
-const allLessonIds = () => LESSON_GROUPS().flatMap(G => G.items.map((_, i) => `${G.id}:${i}`));
+// Every lesson id in the order the list shows them (a group's `first` lessons lead; ids stay the file positions)
+const allLessonIds = () => LESSON_GROUPS().flatMap(G => lessonOrder(G).map(i => `${G.id}:${i}`));
+// "n of m done" on a group's heading (s19)
+function lgProg(G) {
+  const done = G.items.filter((_, i) => lessonState(`${G.id}:${i}`).st === 'done').length;
+  return `<span class="lg-prog">${done} of ${G.items.length} done</span>`;
+}
 // Next: along the first pass while the open lesson is on it, otherwise the next lesson in the list
 function learnNextId(id) {
   const k = LEARN_PATH.findIndex(p => p[0] === id);
@@ -89,7 +99,11 @@ function learnSave() {
 }
 // The first pass: the Foundations group, one idea each, in the order the robot's loop runs (for an engineering
 // undergraduate); the graduate groups follow it.
+// The ids are positions among the group's lesson files and never change: the tour "Find your way around" is the last
+// file (intro:11) and is listed first (lesson.first, ui/learn.js lessonOrder), so stored progress and #lesson= links
+// to the other lessons still mean what they did.
 const LEARN_PATH = [
+  ['intro:11', 'what each part of the screen is for, one look at a time'],
   ['intro:0', 'sense, localize, perceive, plan, control, every 50 ms'],
   ['intro:1', 'why counting wheel turns slowly gets the robot lost'],
   ['intro:2', 'how a landmark reading stops the drift'],
@@ -115,7 +129,7 @@ function lessonMinutes(L) {
   const parts = [L.b.replace(/<details class="math">[\s\S]*?<\/details>/g, ' ')];
   for (const t of L.tries || []) {
     const x = t[2] || {};
-    parts.push(x.setup, x.see, x.shows);
+    parts.push(x.setup, x.see, x.shows, x.about);
     if (x.predict) parts.push(x.predict.q, ...x.predict.opts);
   }
   if (L.code) parts.push(L.code.note);
@@ -128,7 +142,10 @@ function lessonMinutes(L) {
     .replace(/<[^>]+>/g, ' ')
     .split(/\s+/)
     .filter(Boolean).length;
-  const m = Math.max(3, Math.round(words / LESSON_WPM + TRY_MIN * (L.tries || []).length));
+  // a Show me (a Try that highlights an area, with or without a run after it) is a few seconds, not a run to watch
+  const runs = (L.tries || []).filter(t => !t[1].show && !t[1].tour).length,
+    looks = (L.tries || []).length - runs;
+  const m = Math.max(3, Math.round(words / LESSON_WPM + TRY_MIN * runs + 0.2 * looks));
   lessonMinCache.set(L, m);
   return m;
 }
@@ -147,17 +164,24 @@ function startHereHTML() {
     return `<li class="${st}"><a class="lsref" href="#lesson=${g}:${+i + 1}" data-sys="${g}">${it.L.t}</a> <span class="note">${why} · ${lessonMinutes(it.L)} min</span>${st === 'done' ? ' <span class="ldone" title="done">✓</span>' : ''}</li>`;
   }).join('');
   const mins = firstPassMinutes();
-  return `<details class="starthere" id="starthere" ${LEARN.start ? 'open' : ''}><summary><h3>Start here</h3></summary><div class="sh-body">
-<p><b>Who this is for.</b> Anyone who wants to see localization, perception, planning and control work together on one robot, change one thing, and watch what happens. The first group, Foundations, is written for an engineering undergraduate. You know vectors, derivatives and what a probability distribution is. Nothing else is assumed.</p>
+  const first = `<p><b>Who this is for.</b> Anyone who wants to see localization, perception, planning and control work together on one robot, change one thing, and watch what happens. The first group, Foundations, is written for an engineering undergraduate. You know vectors, derivatives and what a probability distribution is. Nothing else is assumed.</p>
 <p><b>How the pieces fit.</b> A <b>lesson</b> is a short read with experiments: each button sets the lab up and runs it, and the numbers in the text were measured in this simulator. A <b>chapter</b> (the companion notes at the end of this list) derives the formulas a lesson uses; the <i>Derivation</i> links go there and Back returns. The <b>levels</b> L1 to L7 are the floors the robot drives on; each has quick one-click experiments in its own panel under Simulate. The <b>Symbols</b> tab under Reference lists every symbol with its meaning; dotted terms in a lesson show their definition on hover or tap.</p>
-<p><b>A first pass, about ${mins} minutes with the experiments.</b> ${NUM_WORDS[LEARN_PATH.length] || LEARN_PATH.length} lessons that visit every part of the stack once, one idea each. The math behind each one is folded away under <i>Show the math</i>; open it when you want the derivation.</p>
+<p><b>A first pass, about ${mins} minutes with the experiments.</b> ${NUM_WORDS[LEARN_PATH.length] || LEARN_PATH.length} lessons: a short tour of the screen, then ${(NUM_WORDS[LEARN_PATH.length - 1] || LEARN_PATH.length - 1).toLowerCase()} that visit every part of the stack once, one idea each. The math behind each one is folded away under <i>Show the math</i>; open it when you want the derivation.</p>
 <ol class="path">${steps}</ol>
+<p><b>After the first pass.</b> The groups below Foundations are written at graduate level: they use linear algebra, probability and differential equations, and the control group also assumes transfer functions and Bode plots (chapter 6 builds them). Lessons marked <i>advanced</i> assume the ones before them in their group. The chapters at the end of the list derive every formula the lessons use; the <i>Derivation</i> links in the lessons go there.</p>`;
+  // Basic's first look: three sentences and one button; everything else is folded under "More about Start here"
+  return `<details class="starthere" id="starthere" ${LEARN.start ? 'open' : ''}><summary><h3>Start here</h3></summary><div class="sh-body">
+<p>Lessons are short reads with experiments you run on the robot.</p>
+<p>Each takes a few minutes; together they visit every part of the stack once.</p>
+<p>Press the button to begin.</p>
 <button class="btn primary" type="button" id="path-start">${pathNextLabel()}</button>
-<p><b>After the first pass.</b> The groups below Foundations are written at graduate level: they use linear algebra, probability and differential equations, and the control group also assumes transfer functions and Bode plots (chapter 6 builds them). Lessons marked <i>advanced</i> assume the ones before them in their group. The chapters at the end of the list derive every formula the lessons use; the <i>Derivation</i> links in the lessons go there.</p></div></details>`;
+<details class="sh-more" id="sh-more"><summary>More about Start here</summary><div class="sh-more-body">${first}</div></details></div></details>`;
 }
 // the first lesson of the pass not yet done
+// A learner who is already past the tour (any other lesson of the pass started) resumes there, not at the tour
 const pathNext = () => {
-  const p = LEARN_PATH.find(([id]) => lessonState(id).st !== 'done');
+  const past = LEARN_PATH.slice(1).some(([id]) => lessonState(id).st !== 'none'),
+    p = (past ? LEARN_PATH.slice(1) : LEARN_PATH).find(([id]) => lessonState(id).st !== 'done');
   return p ? p[0] : null;
 };
 function pathNextLabel() {

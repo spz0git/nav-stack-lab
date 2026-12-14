@@ -256,16 +256,33 @@ $('#plotsel2').onchange = e => {
   plotCh2 = e.target.value;
   drawPlot();
 };
+// The first-run hint (think-first s6): "Got it", Run or starting a lesson hide it, and it stays hidden on later visits
+// (stored in this browser; without storage it shows each visit)
+const FIRSTRUN_KEY = 'nav-stack-lab.firstrun';
 let firstRun = true;
+try {
+  if (localStorage.getItem(FIRSTRUN_KEY) === '1') firstRun = false;
+} catch (_) {}
+if (!firstRun && $('#firstrun')) $('#firstrun').hidden = true;
 function firstRunDone() {
   if (!firstRun) return;
   firstRun = false;
+  try {
+    localStorage.setItem(FIRSTRUN_KEY, '1');
+  } catch (_) {}
   const h = $('#firstrun');
   if (h) h.hidden = true;
 }
 $('#firstrun-x').onclick = firstRunDone;
-if ($('#firstrun-min')) $('#firstrun-min').textContent = firstPassMinutes();
-if ($('#firstrun-n')) $('#firstrun-n').textContent = (NUM_WORDS[LEARN_PATH.length] || String(LEARN_PATH.length)).toLowerCase();
+// opening any lesson (learn.js sets .lesson-open on the layout) dismisses the hint too
+new MutationObserver(() => {
+  if ($('.layout').classList.contains('lesson-open')) firstRunDone();
+}).observe($('.layout'), {attributes: true, attributeFilter: ['class']});
+// "Start lesson 1" opens Learn at the first lesson of the pass, as Start here's button does
+$('#firstrun-start').onclick = () => {
+  setUIMode('learn');
+  openLesson(LEARN_PATH[0][0]);
+};
 $('#run').onclick = () => {
   exitReplay();
   running = !running;

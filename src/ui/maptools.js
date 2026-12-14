@@ -15,6 +15,7 @@ const ICON = {
     '<rect x="2.5" y="9" width="4.5" height="4.5" fill="currentColor" stroke="none"/><path d="M8.5 9.5l4.8-4.8a1.3 1.3 0 0 0-1.8-1.8L6.7 7.7z"/>',
   erase: '<path d="M6.2 13.5h7.3M2.8 10.1l6.4-6.4 3.6 3.6-6.2 6.2H5.4z"/><path d="M5.9 7l3.6 3.6"/>',
   clear: '<path d="M3 4.6h10M6.4 4.6V3h3.2v1.6M4.6 4.6l.7 8.6h5.4l.7-8.6"/>',
+  edit: '<path d="M2.6 13.4l.9-3.3 7.2-7.2a1.4 1.4 0 0 1 2 0l.6.6a1.4 1.4 0 0 1 0 2l-7.2 7.2z"/><path d="M9.6 4l2.4 2.4"/>',
   layers: '<path d="M8 2.4l5.8 2.9L8 8.2 2.2 5.3z"/><path d="M2.2 8.2L8 11.1l5.8-2.9M2.2 11L8 13.9l5.8-2.9"/>'
 };
 const svgI = k =>
@@ -33,6 +34,7 @@ const TOOLS = [
   ],
   ['erase', 'Erase obstacles', 'E', "Erase: press and drag over obstacles to remove them (the level's too); the outer walls stay"]
 ];
+const EDIT_TOOLS = ['kidnap', 'beacon', 'paint', 'erase'];
 const drawTool = () => tapMode === 'paint' || tapMode === 'erase';
 let toolBefore = 'wp',
   toolHintT = 0;
@@ -48,6 +50,7 @@ function setTool(id) {
   $('#maptools')
     .querySelectorAll('[data-tool]')
     .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === id)));
+  editMenuLabel(id);
   cv.style.touchAction = id === 'pose' || id === 'paint' || id === 'erase' ? 'none' : 'manipulation';
   cv.dataset.tool = id;
   const h = $('#toolhint'),
@@ -70,9 +73,9 @@ function setTool(id) {
   bar.innerHTML =
     TOOLS.map(
       ([id, name, key]) =>
-        `<button type="button" data-tool="${id}" aria-pressed="false" aria-label="${name}" title="${name} (${key})">${svgI(id)}</button>`
+        `<button type="button" data-tool="${id}" aria-pressed="false" aria-label="${name}" title="${name} (${key})">${svgI(id)}<span class="mt-lbl">${name}<kbd>${key}</kbd></span></button>`
     ).join('') +
-    `<span class="mt-sep"></span><button type="button" id="clearwp" aria-label="Clear goals and trails" title="Remove every goal and the trails driven so far (the previous run has its own Forget, bottom right)">${svgI('clear')}</button>`;
+    `<span class="mt-sep"></span><button type="button" id="clearwp" aria-label="Clear goals and trails" title="Remove every goal and the trails driven so far (the previous run has its own Forget, bottom right)">${svgI('clear')}<span class="mt-lbl">Clear goals and trails</span></button>`;
   const hint = document.createElement('div');
   hint.className = 'toolhint';
   hint.id = 'toolhint';
@@ -93,6 +96,107 @@ function setTool(id) {
   bar
     .querySelectorAll('[data-tool]')
     .forEach(b => (b.onclick = () => setTool(b.dataset.tool === tapMode && b.dataset.tool !== 'wp' ? 'wp' : b.dataset.tool)));
+  // think-first s9: in Basic, Kidnap, Beacon, Paint, Erase and Clear sit in one "Edit map" menu. The same buttons (ids,
+  // data-tool, keys) are wrapped, not rebuilt; in Advanced the wrapper is display: contents, so the toolbar is as it was.
+  const menu = document.createElement('div');
+  menu.id = 'mt-menu';
+  menu.className = 'mt-menu';
+  const first = bar.querySelector('[data-tool="kidnap"]');
+  bar.insertBefore(menu, first);
+  [...EDIT_TOOLS.map(id => bar.querySelector(`[data-tool="${id}"]`)), bar.querySelector('.mt-sep'), bar.querySelector('#clearwp')].forEach(
+    el => menu.appendChild(el)
+  );
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.id = 'mt-edit';
+  edit.setAttribute('aria-haspopup', 'menu');
+  edit.setAttribute('aria-expanded', 'false');
+  edit.setAttribute('aria-controls', 'mt-menu');
+  edit.setAttribute('aria-pressed', 'false');
+  bar.insertBefore(edit, menu);
+  edit.onclick = () => editMenu(!menu.classList.contains('open'));
+  edit.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      editMenu(true, e.key === 'ArrowUp' ? -1 : 0);
+    }
+  };
+  menu.onkeydown = e => {
+    const items = [...menu.querySelectorAll('button')],
+      i = items.indexOf(document.activeElement),
+      go = n => {
+        e.preventDefault();
+        items[(n + items.length) % items.length].focus();
+      };
+    if (e.key === 'ArrowDown') go(i + 1);
+    else if (e.key === 'ArrowUp') go(i - 1);
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(items.length - 1);
+    else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      editMenu(false, null, true);
+    } else if (e.key === 'Tab') editMenu(false);
+  };
+  // choosing an item closes the menu and returns to Edit map (the item's own handler has run: it is on the button)
+  menu.addEventListener('click', e => {
+    if (e.target.closest('button')) editMenu(false, null, true);
+  });
+  addEventListener('resize', () => editMenu(false));
+  addEventListener('scroll', () => editMenu(false), true);
+  document.addEventListener('pointerdown', e => {
+    if (menu.classList.contains('open') && !e.target.closest('#mt-edit, #mt-menu')) editMenu(false);
+  });
+  editMenuLabel('wp');
+}
+// open or close the Edit map menu; `at` -1 focuses the last item, 0 the pressed one (or the first); `back` returns focus to Edit map
+function editMenu(open, at = 0, back = false) {
+  const menu = $('#mt-menu'),
+    edit = $('#mt-edit');
+  if (!menu || !edit || menu.classList.contains('open') === open) return;
+  menu.classList.toggle('open', open);
+  $('.mapwrap').classList.toggle('mt-open', open); // lifts the map over the sticky status strip while the menu is open
+  edit.setAttribute('aria-expanded', String(open));
+  if (open) {
+    // fixed, so the map's frame does not clip it: beside the toolbar on a wide page, under it on a phone, inside the viewport
+    const bar = $('#maptools').getBoundingClientRect(),
+      w = menu.offsetWidth,
+      h = menu.offsetHeight,
+      wide = innerWidth > 760;
+    menu.style.left = Math.max(8, Math.min(wide ? bar.right + 6 : bar.left, innerWidth - w - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(wide ? bar.top : bar.bottom + 6, innerHeight - h - 8)) + 'px';
+    const items = [...menu.querySelectorAll('button')];
+    (at === -1 ? items[items.length - 1] : items.find(b => b.getAttribute('aria-pressed') === 'true') || items[0]).focus({
+      preventScroll: true
+    });
+  } else if (back) edit.focus();
+}
+// Edit map shows the active edit tool's icon and name, pressed (Kidnap, Beacon, Paint, Erase), else its own
+function editMenuLabel(id) {
+  const edit = $('#mt-edit');
+  if (!edit) return;
+  const on = EDIT_TOOLS.includes(id),
+    T = TOOLS.find(t => t[0] === id),
+    name = on ? T[1] : 'Edit map';
+  edit.setAttribute('aria-pressed', String(on));
+  edit.setAttribute('aria-label', on ? `Edit map: ${name} is on` : 'Edit map');
+  edit.title = on
+    ? `Edit map: ${name} is on. Open the menu to change it.`
+    : 'Edit map: kidnap the robot, switch beacons, paint or erase obstacles, clear goals';
+  edit.innerHTML = `${svgI(on ? id : 'edit')}<span class="mt-lbl">${name}</span><svg class="mt-car" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4.5 6.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+// The menu's items carry menu roles only in Basic, where they are a menu; in Advanced they are toolbar buttons as before
+// (called from wsApply, ui/workspace.js, when the level changes)
+function editMenuSync() {
+  const menu = $('#mt-menu');
+  if (!menu) return;
+  const basic = levelBasic();
+  if (!basic) editMenu(false);
+  if (basic) menu.setAttribute('role', 'menu');
+  else menu.removeAttribute('role');
+  if (basic) menu.setAttribute('aria-label', 'Edit map');
+  else menu.removeAttribute('aria-label');
+  menu.querySelectorAll('button').forEach(b => (basic ? b.setAttribute('role', 'menuitem') : b.removeAttribute('role')));
 }
 $('#clearwp').onclick = () => {
   WPS = [];

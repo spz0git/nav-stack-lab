@@ -4,6 +4,49 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## v88 · 2026-12-14
+
+- A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again.
+  Take it again from Learn → Find your way around or the View menu.
+- In the first lessons, a ring now shows where to look when an experiment starts, with Show again to bring it back.
+- A new first lesson, **Find your way around**, takes about four minutes: eight short looks at the map, Run and Step, the
+  status strip, the plots, the tabs, Simulate and Learn, the Learn column, and Layers. Each has a **Show me** button that
+  dims the page, outlines that area and says in one line what it is for (click or press Esc to close). **Start lesson 1**
+  and Start here open it. Your progress and links in the other lessons are unchanged; they now count from lesson 2.
+- In the lesson list each group (Foundations, Localization, and so on) now has a large heading in its colour, with how
+  many of its lessons you have finished.
+- In the 3D view the robot now glides smoothly while a run plays, instead of stepping a few times a second; paused, stepped
+  or replayed it shows exactly where it is.
+- The simulation speed menu now shows next to Run in the basic view, so you can slow a run down or speed it up without
+  opening the full simulator.
+- The robot now looks like a robot, in 2D and 3D: a round base with two wheels, a lit bumper at the front and the lidar puck on
+  top, and the car with a windshield, four wheels (the front pair turned by the steering angle) and headlights. The shape on
+  the map is still the footprint it collides with, and small on a phone it falls back to a simple dot with a heading mark.
+- On a phone or tablet, pressing a lesson's or chapter's experiment button now scrolls up to the map so you see it run,
+  and a **Back to experiment** button at the bottom takes you back to the experiment and its question.
+- The first-run hint under the map is now a **Start lesson 1** button and one line saying the full simulator stays open
+  to play with, with **Open full simulator** and Got it beside it. Once you dismiss it, or press Run or start a lesson,
+  it stays away on later visits.
+- The **Advanced** switch in the header now reads **Full simulator**, and on a phone it stays in the top bar beside
+  Simulate and Learn instead of hiding in the panel. Links and search results that need something Basic leaves out say
+  "Switched to the full simulator (Advanced) to show ...".
+- In Basic, the map's toolbar keeps Select, Goal and Goal with heading; Kidnap, Beacon, Paint, Erase and Clear goals
+  are in one **Edit map** menu (the keys K, B, W and E work as before). Advanced keeps the full toolbar.
+- In Basic, Localize offers Ground truth, Dead reckoning, EKF and Particle filter; the SLAM and your-code estimators
+  are in the full simulator, and show up pressed if an experiment or a link has chosen one.
+- In Basic with no lesson open, the speed menu, the recording bar with Pause on contact, and the event log are out of
+  the way; they return with a lesson or in the full simulator.
+- **Start here** is shorter: three sentences and one button, "Start with lesson 1" (or the next lesson once you have
+  begun). Who it is for, how the pieces fit and the list of lessons are under "More about Start here".
+- On a phone, Basic no longer shows the four health lights above the map until a lesson is open; Advanced shows them
+  as before.
+- In the lessons, an experiment that asks for a prediction has its button, **Run experiment 1**, right
+  under the answers, dimmed until you pick one; you can still press it to just run. Your pick is remembered, and the
+  lesson's Reset brings the nudge back.
+- After you run an experiment in the Foundations lessons, the lesson asks **why** it came out that way: choose the
+  cause from three, each one you can check on the plots or the map. The answer says whether you were right and why,
+  and your pick is remembered until you reset the lesson.
+
 ## v87 · 2026-12-13
 
 - On a phone, the 3D view's note under the map ("The simulation is flat (2D)…") stays within two lines in every

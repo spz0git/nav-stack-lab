@@ -22,3 +22,48 @@ test('unknown views and cameras are refused', () => {
   assert.throws(() => parse({sim: true, level: 0, view: '4d'}), /view is "2d" or "3d"/);
   assert.throws(() => parse({sim: true, level: 0, view: '3d', cam: 'top'}), /cam is "orbit", "chase" or "eye"/);
 });
+
+// The why block (spec think-first s3 r1, r2): three "cause :: reason" lines and one Answer, checked at build time
+const whyLesson = why =>
+  `group: intro\ntitle: A test lesson\n\n<p>Body.</p>\n\n## Try: One\ncfg: {"sim":true,"level":0}\nPredict: Which?\n- a\n- b\nAnswer: 1\n${why}\n`;
+const GOOD =
+  'Why: Why did it happen?\n- First cause :: Because of this.\n- Second cause :: Because of that.\n- Third cause :: Not this one.\nAnswer: 2';
+const parseWhy = why => parseLesson(whyLesson(why), 'test.md').L.tries[0][2];
+
+test("a Why block parses into the Try, and its Answer is not the Predict's", () => {
+  const x = parseWhy(GOOD);
+  assert.equal(x.predict.a, 1);
+  assert.deepEqual(x.why, {
+    q: 'Why did it happen?',
+    opts: [
+      {t: 'First cause', r: 'Because of this.'},
+      {t: 'Second cause', r: 'Because of that.'},
+      {t: 'Third cause', r: 'Not this one.'}
+    ],
+    a: 2
+  });
+});
+
+test('a Try without a Why parses as before', () => {
+  assert.equal(parseLesson(whyLesson(''), 'test.md').L.tries[0][2].why, undefined);
+});
+
+test('a Why block with other than three causes, or not one Answer, fails the build', () => {
+  const two = 'Why: Q?\n- A :: a.\n- B :: b.\nAnswer: 0';
+  const four = GOOD.replace('Answer: 2', '- Fourth :: d.\nAnswer: 2');
+  assert.throws(() => parseWhy(two), /exactly three causes, has 2/);
+  assert.throws(() => parseWhy(four), /exactly three causes, has 4/);
+  assert.throws(() => parseWhy(GOOD.replace('\nAnswer: 2', '')), /one Answer/);
+  assert.throws(() => parseWhy(GOOD + '\nAnswer: 1'), /one Answer/);
+  assert.throws(() => parseWhy(GOOD.replace('Answer: 2', 'Answer: 3')), /one Answer/);
+  assert.throws(() => parseWhy(GOOD.replace('First cause :: Because of this.', 'First cause')), /cause :: reason/);
+});
+
+test('causes and reasons are short, and never "all of the above"', () => {
+  const long = n => Array(n).fill('word').join(' ');
+  assert.throws(() => parseWhy(GOOD.replace('First cause', long(13))), /at most 12 words/);
+  assert.throws(() => parseWhy(GOOD.replace('Because of this.', long(26))), /at most 25 words/);
+  assert.throws(() => parseWhy(GOOD.replace('Third cause', 'All of the above')), /all of the above/);
+  assert.throws(() => parseWhy(GOOD.replace('Third cause', 'None')), /none/);
+  assert.doesNotThrow(() => parseWhy(GOOD.replace('First cause', long(12)).replace('Because of this.', long(25))));
+});

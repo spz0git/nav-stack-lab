@@ -82,3 +82,35 @@ test('the Foundations lessons carry Looks in at least eight lessons, none on les
   assert.ok(lessons >= 8, `${lessons} lessons with a Look`);
   assert.equal(new Set(labels).size, labels.length);
 });
+
+// The page's areas (src/ui/showme.js, spec s22 r8-r12): read from the source; the eight keep their names and order, the four are new
+const areas = () => {
+  const src = fs.readFileSync(new URL('../../src/ui/showme.js', import.meta.url), 'utf8'),
+    m = /const SHOW_AREAS = (\{[\s\S]*?\n\});\nlet showMeOn/.exec(src);
+  return new Function(`return (${m[1]})`)();
+};
+const GONE_DOCK =
+  'is in the telemetry dock, which is hidden. Turn it on with “Telemetry dock” at the top right, or “Telemetry” in the bar at the bottom of a phone.';
+
+test('showme.js and tools/lessons.mjs name the same areas, the eight first', () => {
+  assert.deepEqual(Object.keys(areas()), SHOW_AREAS);
+});
+
+test('the four Look areas have the selectors and the words of the spec', () => {
+  const A = areas();
+  assert.deepEqual(A.log.sel, ['.tele-log']);
+  assert.equal(A.log.gone, 'The event log ' + GONE_DOCK);
+  assert.deepEqual(A.metrics.sel, ['.tele-met']);
+  assert.equal(A.metrics.gone, 'The Metrics list ' + GONE_DOCK);
+  assert.deepEqual(A.health.sel, ['#health']);
+  assert.equal(
+    A.health.gone,
+    'The four health lights sit beside the status strip; they show while a lesson is open on a phone, and in the full simulator.'
+  );
+  assert.deepEqual(A.settings.sel, ['#tabs', '#panes']);
+  assert.deepEqual(A.settings.via, ['#mode-sim']);
+  assert.equal(
+    A.settings.gone,
+    'The settings are on the Simulate side: press Simulate to see the tabs and the settings of the one that is open.'
+  );
+});

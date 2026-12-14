@@ -27,6 +27,11 @@ const RES = 0.1,
 // the learned people detector (core/agents.js): the channels per beam a detector trained now sees, the probability
 // above which a beam is a person's and the fewest beams of a detection, for a model that does not carry its own (a
 // model of six channels, trained without the map, keeps its old 0.6 and two beams)
+// the consistency test (core/localization.js neesMean): NEES is sampled every 0.2 s (4 ticks of DT) into S.nees, which keeps
+// the last NEES_WIN of them (20 s); the status strip, the Runs record and the Health "Consistency" check flag a mean above
+// NEES_FLAG, the 95 % point of χ² with 3 degrees of freedom (7.81). NEES is dimensionless; simulation only.
+const NEES_WIN = 100,
+  NEES_FLAG = 7.8;
 const DET_CH = 7,
   DET_THR = 0.8,
   DET_MIN = 1;
@@ -1870,6 +1875,8 @@ function recFrame() {
       mpcIt: S.mpcStats ? S.mpcStats.it : null,
       mpcJ: S.mpcStats ? S.mpcStats.J : null,
       nees: S.nees.length ? S.nees[S.nees.length - 1] : null,
+      neesN: S.nees.length,
+      neesM: neesMean(S.nees), // the 20 s mean the Health light tests (the single sample above is what the plot shows)
       sm: S.sm ? S.sm.rms : null,
       loops: S.pg ? S.pg.loops : null,
       mapAcc: P.per === 'mapping' ? mapAgree() : null,
@@ -3617,6 +3624,15 @@ function gnssApply(fix) {
 /* ============================================================
    Localization: truth / dead reckoning / EKF / particle filter
    ============================================================ */
+// The mean NEES over the last NEES_WIN samples of a (20 s at one per 0.2 s), or over those present when fewer; null when
+// there are none. The one number the status strip, the Runs record and Health's Consistency check test against NEES_FLAG.
+function neesMean(a) {
+  if (!a || !a.length) return null;
+  const n = Math.min(NEES_WIN, a.length);
+  let s = 0;
+  for (let i = a.length - n; i < a.length; i++) s += a[i];
+  return s / n;
+}
 function initLoc(fromStart) {
   const base = fromStart ? {x: S.robot.x, y: S.robot.y, th: S.robot.th} : {...S.est};
   S.est = {...base};
@@ -12438,7 +12454,8 @@ function healthNow(f) {
 // sensors switched off. C(k, name, on, lvl, msg) records a check; V is the live state S or the frame f.
 function healthLoc(C, V, f, sig, st, drive) {
   const sp = V.Pc ? Math.sqrt(Math.max(0, V.Pc[0] + V.Pc[4])) : null,
-    nees = sig ? sig.nees : S.nees.length ? S.nees.slice(-25).reduce((a, b) => a + b, 0) / Math.min(25, S.nees.length) : null,
+    // in a replay the frame's own 20 s mean (sig.neesM); a frame recorded without it gives no flag, never its single sample
+    nees = f ? (sig.neesM != null ? sig.neesM : null) : neesMean(S.nees),
     neff = neffAvg(V.t),
     N = S.pf ? S.pf.N : P.npart,
     usesB = ['ekf', 'pf', 'slam'].includes(P.loc),
@@ -12450,9 +12467,9 @@ function healthLoc(C, V, f, sig, st, drive) {
     C(
       'loc',
       'Consistency',
-      nees != null && nees > 9,
+      nees != null && nees > NEES_FLAG,
       'warn',
-      `overconfident: NEES ${nees != null ? nees.toFixed(1) : '—'} (3 is consistent)`
+      `overconfident: NEES ${nees != null ? nees.toFixed(1) : '—'}, mean of the last ${Math.round(((f ? sig.neesN : Math.min(NEES_WIN, S.nees.length)) || NEES_WIN) * 0.2)} s (flag above 7.8; 3 is consistent)`
     );
     if (P.loc === 'pf')
       C(
@@ -13253,7 +13270,7 @@ function metrics() {
       let q = 0;
       for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) q += v[a] * Pi[a * 3 + b] * v[b];
       S.nees.push(q);
-      if (S.nees.length > 100) S.nees.shift();
+      if (S.nees.length > NEES_WIN) S.nees.shift();
     }
   }
   if (S.tick % 2 === 0) {
@@ -13378,7 +13395,7 @@ function runSummary() {
   const r = S.robot,
     e = S.est,
     F = S.fsm;
-  const nees = S.nees.length ? S.nees.reduce((a, b) => a + b, 0) / S.nees.length : null;
+  const nees = neesMean(S.nees);
   return {
     t: +S.t.toFixed(2),
     state: F.state,
@@ -13424,6 +13441,11 @@ self.__core = {
   pgOptimize,
   scanMatch,
   initLoc,
+  neesMean,
+  NEES_WIN,
+  NEES_FLAG,
+  healthNow,
+  recFrame,
   advance,
   REC, // the replay recording and its view, for tests/node/view3d.test.mjs (the worker itself records nothing)
   frameView,

@@ -140,8 +140,15 @@ async def basicux(b,watch):
     g2=await pg.evaluate("document.querySelector('#firstrun').hidden")
     check(g1 and g2,f's6 r3: Got it hides the hint, and it stays hidden after a reload ({g1}, {g2})')
     await ctx.close()
-    ctx,pg=await new(); await pg.click('#run'); await pg.wait_for_timeout(200); await pg.reload(); await pg.wait_for_timeout(700)
-    check(await pg.evaluate("document.querySelector('#firstrun').hidden"),'s6 r3: Run hides the hint for later visits too')
+    # fonts loaded and two frames drawn first, so the layout no longer moves under the click; then the stored flag, then a reload
+    ctx,pg=await new(); await pg.evaluate("document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))")
+    await pg.click('#run')
+    try: await pg.wait_for_function("localStorage.getItem('nav-stack-lab.firstrun')==='1'",timeout=3000)
+    except Exception: pass
+    r0=await pg.evaluate("[document.querySelector('#run').textContent, localStorage.getItem('nav-stack-lab.firstrun'), document.querySelector('#firstrun').hidden]")
+    await pg.reload(); await pg.wait_for_timeout(700)
+    r1=await pg.evaluate("document.querySelector('#firstrun').hidden")
+    check(r0[1]=='1' and r1,f's6 r3: Run hides the hint for later visits too (after the click: button, stored, hidden {r0}; after a reload hidden {r1})')
     await ctx.close()
     # s6 r5, s14 r2: Advanced hides the hint; Open full simulator switches to Advanced
     ctx,pg=await new(); await pg.click('#firstrun-adv'); await pg.wait_for_timeout(200)

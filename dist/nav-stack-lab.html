@@ -30535,7 +30535,22 @@ function tryJump(find, label, at) {
     if (!ok) tryScroll(scrollY + r.top - top - 8, true);
   } else {
     const t = stageTopEl();
-    if (t) tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+    if (t) {
+      tryScroll(scrollY + t.getBoundingClientRect().top - 4); // 4 px of margin: the status line above may still change height
+      // what is above may change height during the scroll (the first-run hint goes when a run starts): once it ends, put
+      // the stage's top back at 4 px if it moved more than 2 px
+      let done = false;
+      const fix = () => {
+        if (done) return;
+        done = true;
+        removeEventListener('scrollend', fix);
+        const e = stageTopEl(),
+          y = e && e.getBoundingClientRect().top;
+        if (e && Math.abs(y - 4) > 2) tryScroll(scrollY + y - 4, true);
+      };
+      addEventListener('scrollend', fix);
+      setTimeout(fix, 900);
+    }
   }
   const b = find();
   if (!b) return;

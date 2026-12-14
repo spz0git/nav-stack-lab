@@ -68,7 +68,7 @@ Simulate and Learn (32 high), Full simulator, Step, Reset and the speed menu (36
 Edit map (36 high), Layers, the map key, zoom in, zoom out, Fit and Follow (36 × 36), 2D and 3D (30 high), the dock's fold button (24 × 24),
 the plot-channel buttons (20 high) and the getting-started links (32 high). At 768 and 1440 px
 every first-screen control is under 44 px, the largest being Run at 76 × 40 and Start lesson 1 at 120 × 40. Screenshots:
-`first-375-light.png`, `first-768-light.png`, `first-1440-light.png`.
+[`first-375-light.png`](screenshots/assessment-2026-12-14/first-375-light.png), [`first-768-light.png`](screenshots/assessment-2026-12-14/first-768-light.png), [`first-1440-light.png`](screenshots/assessment-2026-12-14/first-1440-light.png).
 
 The contrast check covers text on flat backgrounds only (the first opaque ancestor background, text alpha taken into account). It found no
 text under 4.5 : 1 in either theme. Text on gradients, the plots and the map canvas was not checked.
@@ -100,7 +100,7 @@ Learn, the whole lesson, which starts 208 px below the fold because the 496 px T
 With a lesson open and the page scrolled to 1 500 px, the map is 1 327 px above the top of the screen and the lesson column is 267 px above
 it: the map and the lesson's text are never on the screen together at this width. No region is pinned: the computed `position` of the
 header, status row, dock and panel is `static`, and of the map `relative` (a layout anchor, not `sticky`). Whether pinning the map above
-the lesson would work at 768 px was not tried (unmeasured). Screenshots: `first-768-light.png`, `lesson-768-scrolled-light.png`.
+the lesson would work at 768 px was not tried (unmeasured). Screenshots: [`first-768-light.png`](screenshots/assessment-2026-12-14/first-768-light.png), [`lesson-768-scrolled-light.png`](screenshots/assessment-2026-12-14/lesson-768-scrolled-light.png).
 
 ### Focus when a dialog opens and on Escape (r33)
 
@@ -139,7 +139,7 @@ numbers. Controls are counted inside the named element or pane; "page overflow" 
 | Tools → Safety pane | 375 | 41 | 38 | 13 × 13 (checkboxes) | none; 122 elements lie past the viewport edge, all inside a horizontally scrolling container |
 | Tools → Safety pane | 1440 | 41 | 38 | 13 × 13 | none; 76 such elements, same |
 
-The 3D view's switch, camera segment, note and key fit at 375 px with the key open. Screenshot: `3d-key-open-375-light.png`. A Train with a
+The 3D view's switch, camera segment, note and key fit at 375 px with the key open. Screenshot: [`3d-key-open-375-light.png`](screenshots/assessment-2026-12-14/3d-key-open-375-light.png). A Train with a
 trained model and a Safety fault schedule running were not set up (see "What was not checked").
 
 ### Findings, most important first (r35)
@@ -150,18 +150,18 @@ that passed, *unmeasured* was not measured.
 
 | # | Finding | Evidence | Width, theme | Severity | Status |
 | --- | --- | --- | --- | --- | --- |
-| U1 | 768 px gets the desktop rules in one column: the map and a lesson's text are never on the screen together, and in Learn the lesson starts 208 px below the fold, under a 496 px dock. | Region table above; `lesson-768-scrolled-light.png` | 768, both | medium | own run (C10: recorded as measured, no tablet breakpoint now); whether pinning the map would help: unmeasured |
-| U2 | 29 of 34 first-screen controls are under 44 px; the map's tools and zoom buttons are 36 × 36, the plot-channel buttons 20 high; only Run, Start lesson 1 and the bottom bar reach 44. | First-screen table; `first-375-light.png` | 375, both | medium | left by the owner's call (C7) |
-| U3 | A lesson opens with a completion strip of 11 items in lesson 1 (9 experiments, "Check yourself", Reset), 135 px tall at 375 px. | `lesson-375-light.png`; `src/ui/learn.js:204` | 375, light (dark measured only in the first-screen table) | low | left by the owner's call (C7). The "Check yourself" item goes with s4, so the strip has 10 items. |
+| U1 | 768 px gets the desktop rules in one column: the map and a lesson's text are never on the screen together, and in Learn the lesson starts 208 px below the fold, under a 496 px dock. | Region table above; [`lesson-768-scrolled-light.png`](screenshots/assessment-2026-12-14/lesson-768-scrolled-light.png) | 768, both | medium | own run (C10: recorded as measured, no tablet breakpoint now); whether pinning the map would help: unmeasured |
+| U2 | 29 of 34 first-screen controls are under 44 px; the map's tools and zoom buttons are 36 × 36, the plot-channel buttons 20 high; only Run, Start lesson 1 and the bottom bar reach 44. | First-screen table; [`first-375-light.png`](screenshots/assessment-2026-12-14/first-375-light.png) | 375, both | medium | left by the owner's call (C7) |
+| U3 | A lesson opens with a completion strip of 11 items in lesson 1 (9 experiments, "Check yourself", Reset), 135 px tall at 375 px. | [`lesson-375-light.png`](screenshots/assessment-2026-12-14/lesson-375-light.png); `src/ui/learn.js:204` | 375, light (dark measured only in the first-screen table) | low | left by the owner's call (C7). The "Check yourself" item goes with s4, so the strip has 10 items. |
 | U4 | On the phone the level menu is below Telemetry, at 1 002 px on an 812 px screen, so it is not on the first screen. Reaching it takes a scroll that the page does not suggest. | `lvl-btn` top 1 002, 343 × 36; page height 1 166 | 375, both | medium | own run |
-| U5 | Phone Learn loses Settings from the bottom bar: the bar shows Telemetry and Simulate only; the Settings button is in the page with `visibility: hidden` (it is shown in Simulate). | computed style of `#sheetbtn`: visible in Simulate, hidden in Learn; `learn-list-375-light.png` | 375, light (not compared in dark) | medium | own run |
-| U6 | Phone Learn: the map is 252 px tall (375 × 252), and in an open lesson the health chips are cut with an ellipsis ("ground truth:…", "Straight · 12.8 m · …"). In the lessons list the chips are not shown at all (0 × 0), which differs from the lead's "cut". | `lesson-375-light.png`, `learn-list-375-light.png` | 375, light | low | own run |
+| U5 | Phone Learn loses Settings from the bottom bar: the bar shows Telemetry and Simulate only; the Settings button is in the page with `visibility: hidden` (it is shown in Simulate). | computed style of `#sheetbtn`: visible in Simulate, hidden in Learn; [`learn-list-375-light.png`](screenshots/assessment-2026-12-14/learn-list-375-light.png) | 375, light (not compared in dark) | medium | own run |
+| U6 | Phone Learn: the map is 252 px tall (375 × 252), and in an open lesson the health chips are cut with an ellipsis ("ground truth:…", "Straight · 12.8 m · …"). In the lessons list the chips are not shown at all (0 × 0), which differs from the lead's "cut". | [`lesson-375-light.png`](screenshots/assessment-2026-12-14/lesson-375-light.png), [`learn-list-375-light.png`](screenshots/assessment-2026-12-14/learn-list-375-light.png) | 375, light | low | own run |
 | U7 | Focus returns to the opener on Escape for the palette, What's new, the level menu and Layers; the map key keeps focus on its opener and closes. | Focus table | 375 and 1440, both | none | working |
-| U8 | The 3D view's switch, camera segment, note and key fit at 375 px with no overflow; their controls are 20 to 30 px high. | 3D rows of the table; `3d-key-open-375-light.png` | 375 and 1440, both | low (sizes) | working; sizes left by the owner's call (C7) |
+| U8 | The 3D view's switch, camera segment, note and key fit at 375 px with no overflow; their controls are 20 to 30 px high. | 3D rows of the table; [`3d-key-open-375-light.png`](screenshots/assessment-2026-12-14/3d-key-open-375-light.png) | 375 and 1440, both | low (sizes) | working; sizes left by the owner's call (C7) |
 | U9 | Train and Safety: no page overflow at 375 or 1440 px; 42 of 43 controls (Train) and 38 of 41 (Safety) are under 44 px, the Safety checkboxes 13 × 13. | Train and Safety rows | 375 and 1440, both | low | left by the owner's call (C7) |
 | U10 | 20 text elements in view at 1440 px are set under 11 px (4 at 768 px, 0 at 375 px). | first-screen table | 1440, both | low | own run |
-| U11 | Advanced tab row at 1440 px: the "1 Sensors" and "2 Localize" tabs sit edge to edge (boxes at 934–1 000 and 1 000–1 067), 0 px between hit areas. The labels themselves are 10 px apart, so "touch" as the lead put it is **not reproduced**; the crowding is in the hit areas. | `tabrow-1440-light.png`, range measurements of the tab text | 1440, light | low | own run |
-| U12 | With the key open in 3D at 375 px, the key panel opens with the same sentence as the note above it ("The simulation is flat (2D). Heights are drawn, not sensed…"): the text twice on a 812 px screen. Not in the leads' lists; found here. Not checked at 1440 px. | `3d-key-open-375-light.png` | 375, light | low | own run |
+| U11 | Advanced tab row at 1440 px: the "1 Sensors" and "2 Localize" tabs sit edge to edge (boxes at 934–1 000 and 1 000–1 067), 0 px between hit areas. The labels themselves are 10 px apart, so "touch" as the lead put it is **not reproduced**; the crowding is in the hit areas. | [`tabrow-1440-light.png`](screenshots/assessment-2026-12-14/tabrow-1440-light.png), range measurements of the tab text | 1440, light | low | own run |
+| U12 | With the key open in 3D at 375 px, the key panel opens with the same sentence as the note above it ("The simulation is flat (2D). Heights are drawn, not sensed…"): the text twice on a 812 px screen. Not in the leads' lists; found here. Not checked at 1440 px. | [`3d-key-open-375-light.png`](screenshots/assessment-2026-12-14/3d-key-open-375-light.png) | 375, light | low | own run |
 | U13 | Text contrast on flat backgrounds: 0 elements under 4.5 : 1 in either theme at the three widths (the lowest ratio was not recorded; the check lists only elements below 4.5). | First-screen table | all six states | none | working. Gradients, plots and the map canvas: unmeasured |
 
 ## 2. Learning content

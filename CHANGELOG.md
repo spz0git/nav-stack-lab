@@ -4,6 +4,11 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## v89 · 2026-12-14
+
+- On a phone, pressing an experiment in a chapter now lands with the map fully in view; it could stop a few pixels too
+  high when the first-run hint went away during the scroll.
+
 ## v88 · 2026-12-14
 
 - A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again.

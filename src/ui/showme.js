@@ -117,7 +117,7 @@ function smPlace(label, r, v = {top: 0, bottom: 0}) {
 }
 // find: the opener's lookup, for s15's back button on the stacked layout
 // opts (the tour, ui/tour.js; without it everything is as above): keep: click, scroll and resize do not close it, and Esc is
-// the caller's; closing: the label's last line; live: (say) => the announcement; view: (pass) => {top, bottom} strips the
+// the caller's; closing: the label's last line; extra: [[class, text]] paragraphs between the text and that line; live: (say) => the announcement; view: (pass) => {top, bottom} strips the
 // outline and label stay out of; onPlace(boxes, label, pass): after each placement, 'again' on pass 0 places once more;
 // onClose: when it closes; the open highlight's place() puts it again (scroll) without a jump
 function showMeStart(name, opener, find, backLabel, opts) {
@@ -179,7 +179,7 @@ function showMeStart(name, opener, find, backLabel, opts) {
       label.className = 'showme-label';
       label.setAttribute('aria-hidden', 'true');
       label.dataset.area = name;
-      label.innerHTML = `<p>${esc(say)}</p><p class="sm-close">${esc((opts && opts.closing) || 'Click anywhere or press Esc to close.')}</p>`;
+      label.innerHTML = `<p>${esc(say)}</p>${((opts && opts.extra) || []).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('')}<p class="sm-close">${esc((opts && opts.closing) || 'Click anywhere or press Esc to close.')}</p>`;
       label.style.width = Math.min(340, innerWidth - 16) + 'px';
       document.body.append(svg, label);
       place();

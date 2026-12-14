@@ -3,27 +3,27 @@ title: Find your way around
 level: 1
 first: true
 
-<p><b>Why this matters.</b> The lab puts a lot on one screen. Eight quick looks, one area each, show what everything is for. Press <i>Show me</i>: the page dims, the area stays lit and a line says what it does. Click anywhere, or press Esc, to close. Nothing changes, except that the last one also starts the robot on L1. Or take all eight in a row with <i>Take the tour</i> at the end.</p>
+<p><b>Why this matters.</b> The lab puts a lot on one screen. Press <i>Show me</i>: the page dims, one area stays lit and a line says what it does. Click anywhere, or press Esc, to close. Nothing changes, except that the last one also starts the robot on L1. Or take all eight in a row with <i>Take the tour</i> at the end.</p>
 
 ## Try: Show me the map
 cfg: {"show": "map"}
-About: The robot's floor, seen from above. On its left, <i>Select</i>, <i>Goal</i>, <i>Goal with heading</i> and <i>Edit map</i>: pick <i>Goal</i>, then tap the floor to send the robot there. On its right, 2D and 3D, zoom, <i>Fit the whole world</i> and <i>Follow the robot</i>.
+About: The robot's floor, seen from above. Pick <i>Goal</i> on its left, then tap the floor to send the robot there. On its right, 2D and 3D, zoom, <i>Fit the whole world</i> and <i>Follow the robot</i>.
 
 ## Try: Show me Run, Step and Reset
 cfg: {"show": "transport"}
-About: <i>Run</i> starts and pauses the robot. <i>Step</i> moves it half a second. <i>Reset</i> puts it back at the start. The speed menu beside them plays the run faster or slower.
+About: <i>Run</i> starts and pauses the robot, <i>Step</i> moves it half a second and <i>Reset</i> puts it back at the start. The speed menu beside them plays the run faster or slower.
 
 ## Try: Show me the status strip
 cfg: {"show": "status"}
-About: READY before the run, DRIVE while driving, DONE at the end, then the time, the goals reached, the pose and the collisions. Beside it, one health light per step of the loop (on a phone they show while a lesson is open, and in the full simulator).
+About: READY before the run, DRIVE while driving, DONE at the end, then the time, the goals reached, the pose and the collisions. Beside it, one health light per step of the loop.
 
 ## Try: Show me the plots
 cfg: {"show": "plots"}
-About: Telemetry draws one signal against time while the robot runs. <i>Position error</i>, <i>θ error</i>, <i>Cross-track</i>, <i>Speed</i>, <i>Steering</i> and <i>ST graph</i> pick which. Press Run, then watch the line.
+About: Telemetry draws one signal against time while the robot runs. The buttons above the plot pick which. Press Run, then watch the line.
 
 ## Try: Show me the tabs
 cfg: {"show": "tabs"}
-About: Under <i>Simulate</i>, the tabs <i>Localize</i>, <i>Perceive</i>, <i>Plan</i> and <i>Control</i> hold each step's settings. A lesson replaces them in this column, so press <i>Simulate</i> to change one.
+About: Under <i>Simulate</i>, the tabs <i>Localize</i>, <i>Perceive</i>, <i>Plan</i> and <i>Control</i> hold each step's settings. Press <i>Simulate</i> to change one.
 
 ## Try: Show me Simulate, Learn and Full simulator
 cfg: {"show": "modes"}
@@ -31,7 +31,7 @@ About: <i>Simulate</i> and <i>Learn</i> switch what sits beside the map: the tab
 
 ## Try: Show me the Learn column
 cfg: {"show": "learn"}
-About: This column is Learn. <i>← All lessons</i> goes back to the list. In a lesson you answer <i>Before you press</i>, press <i>Run experiment</i>, then answer <i>After the run</i>.
+About: This column is Learn. <i>← All lessons</i> goes back to the list. In a lesson you answer a question, press <i>Run experiment</i>, then answer again.
 
 ## Try: Show me Layers and ?, and run L1
 cfg: {"sim": true, "level": 0, "show": "layers"}

@@ -6295,11 +6295,6 @@ article.chapter .notes-table td button.try {
   margin-right: auto;
   font-weight: 600;
 }
-#tour-bar .tb-q {
-  order: 2;
-  flex: 1 1 220px;
-  min-width: 0;
-}
 #tour-bar .tb-btns {
   order: 3;
   display: flex;
@@ -6308,9 +6303,12 @@ article.chapter .notes-table td button.try {
 #tour-bar .tb-skip {
   order: 4;
 }
-#tour-bar .tb-note {
-  order: 5;
-  flex: 1 1 100%;
+.showme-label .tb-q {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.showme-label .tb-note {
+  margin-top: 4px;
   font-size: var(--fs-small);
   color: var(--muted);
 }
@@ -6328,16 +6326,8 @@ article.chapter .notes-table td button.try {
     min-width: 44px;
     min-height: 44px;
   }
-  #tour-bar .tb-q {
-    order: 3;
-    flex: 1 1 100%;
-    padding: 2px 0;
-  }
   #tour-bar .tb-skip {
     order: 2;
-  }
-  #tour-bar .tb-note {
-    order: 4;
   }
   #tour-bar .tb-btns {
     order: 5;

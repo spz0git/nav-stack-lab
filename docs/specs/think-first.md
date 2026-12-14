@@ -1,5 +1,5 @@
 # Think first: a simpler Basic, and a nudge to predict before pressing
-Status: build
+Status: qa
 Org: nav-learning
 
 ## Purpose

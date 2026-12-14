@@ -26,10 +26,11 @@ test('unknown views and cameras are refused', () => {
 // The why block (spec think-first s3 r1, r2): three "cause :: reason" lines and one Answer, checked at build time
 const whyLesson = why =>
   `group: intro\ntitle: A test lesson\n\n<p>Body.</p>\n\n## Try: One\ncfg: {"sim":true,"level":0}\nPredict: Which?\n- a\n- b\nAnswer: 1\n${why}\n`;
-const GOOD = 'Why: Why did it happen?\n- First cause :: Because of this.\n- Second cause :: Because of that.\n- Third cause :: Not this one.\nAnswer: 2';
+const GOOD =
+  'Why: Why did it happen?\n- First cause :: Because of this.\n- Second cause :: Because of that.\n- Third cause :: Not this one.\nAnswer: 2';
 const parseWhy = why => parseLesson(whyLesson(why), 'test.md').L.tries[0][2];
 
-test('a Why block parses into the Try, and its Answer is not the Predict\'s', () => {
+test("a Why block parses into the Try, and its Answer is not the Predict's", () => {
   const x = parseWhy(GOOD);
   assert.equal(x.predict.a, 1);
   assert.deepEqual(x.why, {

@@ -638,8 +638,14 @@ function fieldHTML(f) {
     return `<p class="note" data-info="${infoFns.length - 1}">${f.text()}</p>`;
   }
   if (f.type === 'seg')
-    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${optsShown(f)
-        .map(([v, l, off]) => `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`).join('')}</div></div>`;
+    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${optsShown(
+      f
+    )
+      .map(
+        ([v, l, off]) =>
+          `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`
+      )
+      .join('')}</div></div>`;
   if (f.type === 'bool')
     return `<label class="check${chgMark(f) ? ' chg' : ''}" title="${TIPS[f.k] || ''}"><input type="checkbox" id="p-${f.k}" data-k="${f.k}" ${P[f.k] ? 'checked' : ''}><span>${f.label}${chgMark(f)}</span></label>`;
   if (f.type === 'beacons') {

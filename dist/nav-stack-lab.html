@@ -24303,8 +24303,14 @@ function fieldHTML(f) {
     return `<p class="note" data-info="${infoFns.length - 1}">${f.text()}</p>`;
   }
   if (f.type === 'seg')
-    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${optsShown(f)
-        .map(([v, l, off]) => `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`).join('')}</div></div>`;
+    return `<div class="field${chgMark(f) ? ' chg' : ''}"><span class="lbl" title="${TIPS[f.k] || ''}">${f.label}${chgMark(f)}</span><div class="seg" data-k="${f.k}">${optsShown(
+      f
+    )
+      .map(
+        ([v, l, off]) =>
+          `<button data-v="${v}" aria-pressed="${P[f.k] === v}"${off ? ` aria-disabled="true" title="${off.replace(/"/g, '&quot;')}"` : ''}>${l}</button>`
+      )
+      .join('')}</div></div>`;
   if (f.type === 'bool')
     return `<label class="check${chgMark(f) ? ' chg' : ''}" title="${TIPS[f.k] || ''}"><input type="checkbox" id="p-${f.k}" data-k="${f.k}" ${P[f.k] ? 'checked' : ''}><span>${f.label}${chgMark(f)}</span></label>`;
   if (f.type === 'beacons') {
@@ -36939,8 +36945,8 @@ function setTool(id) {
   menu.className = 'mt-menu';
   const first = bar.querySelector('[data-tool="kidnap"]');
   bar.insertBefore(menu, first);
-  [...EDIT_TOOLS.map(id => bar.querySelector(`[data-tool="${id}"]`)), bar.querySelector('.mt-sep'), bar.querySelector('#clearwp')].forEach(el =>
-    menu.appendChild(el)
+  [...EDIT_TOOLS.map(id => bar.querySelector(`[data-tool="${id}"]`)), bar.querySelector('.mt-sep'), bar.querySelector('#clearwp')].forEach(
+    el => menu.appendChild(el)
   );
   const edit = document.createElement('button');
   edit.type = 'button';
@@ -37002,7 +37008,9 @@ function editMenu(open, at = 0, back = false) {
     menu.style.left = Math.max(8, Math.min(wide ? bar.right + 6 : bar.left, innerWidth - w - 8)) + 'px';
     menu.style.top = Math.max(8, Math.min(wide ? bar.top : bar.bottom + 6, innerHeight - h - 8)) + 'px';
     const items = [...menu.querySelectorAll('button')];
-    (at === -1 ? items[items.length - 1] : items.find(b => b.getAttribute('aria-pressed') === 'true') || items[0]).focus({preventScroll: true});
+    (at === -1 ? items[items.length - 1] : items.find(b => b.getAttribute('aria-pressed') === 'true') || items[0]).focus({
+      preventScroll: true
+    });
   } else if (back) edit.focus();
 }
 // Edit map shows the active edit tool's icon and name, pressed (Kidnap, Beacon, Paint, Erase), else its own
@@ -37014,7 +37022,9 @@ function editMenuLabel(id) {
     name = on ? T[1] : 'Edit map';
   edit.setAttribute('aria-pressed', String(on));
   edit.setAttribute('aria-label', on ? `Edit map: ${name} is on` : 'Edit map');
-  edit.title = on ? `Edit map: ${name} is on. Open the menu to change it.` : 'Edit map: kidnap the robot, switch beacons, paint or erase obstacles, clear goals';
+  edit.title = on
+    ? `Edit map: ${name} is on. Open the menu to change it.`
+    : 'Edit map: kidnap the robot, switch beacons, paint or erase obstacles, clear goals';
   edit.innerHTML = `${svgI(on ? id : 'edit')}<span class="mt-lbl">${name}</span><svg class="mt-car" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4.5 6.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 // The menu's items carry menu roles only in Basic, where they are a menu; in Advanced they are toolbar buttons as before

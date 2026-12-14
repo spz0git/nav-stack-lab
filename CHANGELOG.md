@@ -4,6 +4,13 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- A prediction is now a real commitment. Picking an answer before you run an experiment no longer shows whether it is right,
+  and "What you will see" stays closed; the verdict and that text appear once you press Run. You can change your pick as
+  often as you like before the run. A run without a pick says so, and a pick made after the run shows its verdict but is
+  marked as not counting.
+
 ## v89 · 2026-12-14
 
 - On a phone, pressing an experiment in a chapter now lands with the map fully in view; it could stop a few pixels too

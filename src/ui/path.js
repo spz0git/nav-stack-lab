@@ -5,13 +5,13 @@
    ============================================================ */
 const LEARN_KEY = 'nav-stack-lab.learn';
 // start: the Start here card is unfolded; pred: predictions picked; why: why causes picked; check: self-checks passed; seen: lessons opened;
-// tried: the experiments pressed per lesson
-const LEARN = {start: true, pred: {}, why: {}, check: {}, seen: {}, tried: {}};
+// tried: the experiments pressed per lesson; pre: predictions picked before their experiment's first run ("g:i:j": true)
+const LEARN = {start: true, pred: {}, pre: {}, why: {}, check: {}, seen: {}, tried: {}};
 try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
 } catch (_) {}
-for (const k of ['pred', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+for (const k of ['pred', 'pre', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
 // why: only picks 0-2 survive (a why block has three causes); tried: only arrays
 for (const k of Object.keys(LEARN.why)) if (!(LEARN.why[k] === 0 || LEARN.why[k] === 1 || LEARN.why[k] === 2)) delete LEARN.why[k];
 for (const k of Object.keys(LEARN.tried)) if (!Array.isArray(LEARN.tried[k])) delete LEARN.tried[k];
@@ -50,6 +50,7 @@ function learnReset(id) {
     else delete LEARN[k][id];
   }
   for (const pk of Object.keys(LEARN.pred)) if (!keys || pk.startsWith(id + ':')) delete LEARN.pred[pk];
+  for (const pk of Object.keys(LEARN.pre)) if (!keys || pk.startsWith(id + ':')) delete LEARN.pre[pk];
   for (const wk of Object.keys(LEARN.why)) if (!keys || wk.startsWith(id + ':')) delete LEARN.why[wk];
   learnSave();
 }

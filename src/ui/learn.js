@@ -228,6 +228,7 @@ function lessonProgRefresh(id) {
     b.classList.toggle('tried', whyTried(id, j));
     if (whyTried(id, j)) whyShow(id, j);
   });
+  d.querySelectorAll('.predict').forEach(p => predApply(p, false));
 }
 // After a Try: on the stacked layout (phones and tablets, where the map sits above the lesson) the page scrolls to the
 // map, and a fixed "Back to experiment <n>" button returns to the Try, where its why question waits. Where the map is
@@ -370,7 +371,7 @@ function lessonBodyHTML(L, id) {
       const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '';
       if (!below)
         return `<button class="btn${tried}" data-try="${id}:${j}"${L.tries[j][1].show ? ` data-show="${L.tries[j][1].show}"` : ''}>\u0002${j}\u0002</button>`;
-      const nudge = LEARN.pred[`${id}:${j}`] == null;
+      const nudge = LEARN.pred[`${id}:${j}`] == null && !tried;
       return `<button class="btn${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
     };
   // Predict first: an experiment with a `predict` question hides "What you will see" until the learner has picked an
@@ -382,7 +383,8 @@ function lessonBodyHTML(L, id) {
           const x = t[2] || {},
             pr = x.predict,
             pk = `${id}:${j}`,
-            ch = pr ? LEARN.pred[pk] : undefined;
+            ch = pr ? LEARN.pred[pk] : undefined,
+            ran = whyTried(id, j);
           const shows = x.shows ? `<p><b>What it shows.</b> ${x.shows}</p>` : '',
             see = (x.see ? `<p><b>What you will see.</b> ${x.see}</p>` : '') + shows;
           return (
@@ -392,8 +394,8 @@ function lessonBodyHTML(L, id) {
             (x.about ? `<p>${x.about}</p>` : '') +
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
-              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ch == null ? '' : k === pr.a ? ' ok' : k === ch ? ' no' : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${ch == null ? '' : predResText(pr, ch)}</p>${x.look && whyTried(id, j) ? lookLineHTML(x.look, id, j) : ''}</div>` +
-                `<details class="see"${ch != null ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
+              ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ran && ch != null ? (k === pr.a ? ' ok' : k === ch ? ' no' : '') : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${predResText(pr, ch, ran, !!LEARN.pre[pk], j)}</p>${x.look && whyTried(id, j) ? lookLineHTML(x.look, id, j) : ''}</div>` +
+                `<details class="see"${ran ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
             (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
             `</li>`
@@ -468,11 +470,42 @@ function codeOpen(exId, lessonId) {
   renderAllPanes();
   refreshAll();
 }
-const predResText = (pr, k) =>
-  k === pr.a
-    ? `You predicted right: ${pr.opts[k]}. Press the button and watch for it.`
-    : `You predicted "${pr.opts[k]}". The measurement says: ${pr.opts[pr.a]}. Press the button and see why.`;
-// A prediction picked: mark the pick and the measured answer, say which, open "What you will see", remember it
+// The Predict's line under its options, by state: no pick and not run: nothing (the prompt above stands); picked, not
+// run: the pick and what to press; run: the verdict (or "ran without a pick") and the measurement; a pick made after the
+// run says it does not count. The options are the lesson's own HTML (MathML from its TeX).
+function predResText(pr, k, ran, pre, j) {
+  if (k == null) return ran ? `You ran this without a pick. The measurement says: ${pr.opts[pr.a]}.` : '';
+  if (!ran) return `Picked: "${pr.opts[k]}". Press Run experiment ${j + 1}; the answer comes after the run.`;
+  const v = k === pr.a ? `You predicted right: ${pr.opts[k]}.` : `You predicted "${pr.opts[k]}". The measurement says: ${pr.opts[pr.a]}.`;
+  return pre ? v : `${v} This pick came after the run and does not count towards the lesson.`;
+}
+// A Predict block in the state LEARN gives it: the marks, the line, the Run button's nudge; open = also open "What you will see"
+function predApply(div, open) {
+  const pk = div.dataset.pk,
+    [g, i, j] = pk.split(':'),
+    it = lessonItem(g + ':' + i),
+    pr = it && it.L.tries[+j][2] && it.L.tries[+j][2].predict;
+  if (!pr) return;
+  const k = LEARN.pred[pk] >= 0 && LEARN.pred[pk] < pr.opts.length ? LEARN.pred[pk] : null,
+    ran = whyTried(g + ':' + i, +j);
+  div.querySelectorAll('.pred-opt').forEach(b => {
+    const kk = +b.dataset.k;
+    b.setAttribute('aria-pressed', String(kk === k));
+    b.classList.toggle('ok', ran && k != null && kk === pr.a);
+    b.classList.toggle('no', ran && kk === k && k !== pr.a);
+  });
+  div.querySelector('.pred-res').innerHTML = predResText(pr, k, ran, !!LEARN.pre[pk], +j);
+  const d = div.nextElementSibling;
+  if (open && ran && d && d.classList.contains('see')) d.open = true;
+  const nb = div.querySelector('button[data-try]');
+  if (nb && (k != null || ran)) {
+    nb.classList.remove('nudge');
+    nb.removeAttribute('aria-label');
+    nb.removeAttribute('title');
+  }
+}
+// A prediction picked: remember it (and, before the run, that it came first), show its state. Before the run nothing
+// is marked and "What you will see" stays closed; after it the verdict shows at once.
 function predPick(div, k) {
   const pk = div.dataset.pk,
     [g, i, j] = pk.split(':'),
@@ -480,22 +513,9 @@ function predPick(div, k) {
     pr = it && it.L.tries[+j][2] && it.L.tries[+j][2].predict;
   if (!pr) return;
   LEARN.pred[pk] = k;
+  if (!whyTried(g + ':' + i, +j)) LEARN.pre[pk] = true;
   learnSave();
-  div.querySelectorAll('.pred-opt').forEach(b => {
-    const kk = +b.dataset.k;
-    b.setAttribute('aria-pressed', String(kk === k));
-    b.classList.toggle('ok', kk === pr.a);
-    b.classList.toggle('no', kk === k && k !== pr.a);
-  });
-  div.querySelector('.pred-res').innerHTML = predResText(pr, k); // the options are the lesson's own HTML (MathML from its TeX)
-  const d = div.nextElementSibling;
-  if (d && d.classList.contains('see')) d.open = true;
-  const nb = div.querySelector('button.nudge[data-try]');
-  if (nb) {
-    nb.classList.remove('nudge');
-    nb.removeAttribute('aria-label');
-    nb.removeAttribute('title');
-  }
+  predApply(div, true);
 }
 // The numeric self-check: right within the tolerance, or the working after a second miss. A worked answer need not be
 // exact: anything within SC_NEAR of it counts, with the exact value shown, unless the question asks for an exact
@@ -650,6 +670,8 @@ function renderLearn() {
         const tok = lookToken;
         learnTried(id, +j);
         lessonProgRefresh(id);
+        const pd = $('#learnview').querySelector(`.predict[data-pk="${id}:${j}"]`);
+        if (pd) predApply(pd, true); // the verdict and "What you will see" open with the run
         const ex = lessonItem(id).L.tries[+j][2],
           find = () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
           back = ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson';

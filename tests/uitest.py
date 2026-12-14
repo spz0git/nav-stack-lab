@@ -691,6 +691,10 @@ ON_RAISE=r'''([boxes, txts]) => { const rgba=s=>{const m=s.match(/[\d.]+/g)||[0,
 # think-first s15 (C27, C28): a Try brings the simulator into view where the map sits above the lesson (every viewport
 # but the desktop grid), and "Back to experiment <n>" returns to it. The stage's rendered top is .stage itself on tablets;
 # on phones .stage is display: contents, so it is the map's top (the same rule as stageTopEl in src/ui/learn.js).
+# s15: a Try's jump is a smooth scroll of up to several thousand px that ends with a correction; wait until the page has
+# stopped scrolling (the same scrollY over 4 frames, at most 3 s) before measuring where the stage landed
+SETTLED="""() => new Promise(res => { let y=scrollY, n=0, t0=performance.now(); const f=()=>{ if(scrollY===y) n++; else { n=0; y=scrollY; }
+    if(n>=4 || performance.now()-t0>3000) res(scrollY); else requestAnimationFrame(f); }; requestAnimationFrame(f); })"""
 STAGE_TOP="""() => { const st=document.querySelector('.stage');
   const e=st.getBoundingClientRect().height>0?st:document.querySelector('#simview:not([hidden]) > .mapwrap'); return e.getBoundingClientRect().top; }"""
 TRYB="""() => { const k=document.querySelector('#try-back'), cs=k&&getComputedStyle(k);
@@ -1105,7 +1109,7 @@ async def tryjump(b,watch):
             btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed()
             # r4: the press (by keyboard) does not move focus; r1: no pick made (the button is dimmed), the stage top at the viewport top
             await btn.focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(1300)
-            top=await pg.evaluate(STAGE_TOP); foc=await pg.evaluate("document.activeElement.dataset.try||document.activeElement.tagName")
+            await pg.evaluate(SETTLED); top=await pg.evaluate(STAGE_TOP); foc=await pg.evaluate("document.activeElement.dataset.try||document.activeElement.tagName")
             check(0<=top<=8 and foc=='intro:1:0',f's15 r1, r4: at {w}x{h} {scheme}, a Try pressed with no pick puts the stage top at {top:.1f} px and leaves focus on the button ({foc})')
             bk=await pg.evaluate(TRYB)
             check(bk['shown'] and bk['txt']=='Back to experiment 1' and bk['pos']=='fixed',f's15 r3: the back button shows, fixed, reading {bk["txt"]!r}')
@@ -1148,13 +1152,13 @@ async def tryjump(b,watch):
     ctx,pg=await new(375,812)
     await pg.locator('.pred-opt:visible').first.click(timeout=5000); await pg.wait_for_timeout(100)
     await pg.locator(TRY).first.click(); await pg.wait_for_timeout(1300)
-    top=await pg.evaluate(STAGE_TOP); check(0<=top<=8,f's15 r1: a Try pressed after a pick puts the stage top at {top:.1f} px at 375'); await ctx.close()
+    await pg.evaluate(SETTLED); top=await pg.evaluate(STAGE_TOP); check(0<=top<=8,f's15 r1: a Try pressed after a pick puts the stage top at {top:.1f} px at 375'); await ctx.close()
     for w,h in [(375,812),(760,900)]:
         ctx,pg=await new(w,h,hash='#notes=ch1'); btn=pg.locator('button.try:visible').first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(1300)
-        top=await pg.evaluate(STAGE_TOP); bk=await pg.evaluate(TRYB)
+        await pg.evaluate(SETTLED); top=await pg.evaluate(STAGE_TOP); bk=await pg.evaluate(TRYB)
         check(0<=top<=8 and bk['shown'] and bk['txt']=='Back to the lesson',f's15 r1, r3: a chapter Try at {w} px puts the stage top at {top:.1f} px and offers {bk["txt"]!r}'); await ctx.close()
         ctx,pg=await new(w,h,hash='#lesson=ctl:2'); btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(1300)
-        r=await pg.evaluate("() => { const a=document.querySelector('#anview'), m=a.querySelector('.an-main').getBoundingClientRect(); return {an:!a.hidden, top:m.top}; }")
+        await pg.evaluate(SETTLED); r=await pg.evaluate("() => { const a=document.querySelector('#anview'), m=a.querySelector('.an-main').getBoundingClientRect(); return {an:!a.hidden, top:m.top}; }")
         check(r['an'] and 0<=r['top']<=8,f's15 r1: a Try that opens Analyze scrolls to its response plots at {w} px ({r})'); await ctx.close()
     # r1: instant under prefers-reduced-motion (the jump has landed 150 ms after the press)
     ctx,pg=await new(375,812,rm=True); btn=pg.locator(TRY).first; await btn.scroll_into_view_if_needed(); await btn.click(); await pg.wait_for_timeout(150)

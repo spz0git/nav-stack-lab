@@ -79,7 +79,7 @@ function renderMetrics() {
   const r = S.robot,
     e = S.est,
     ep = hyp(r.x - e.x, r.y - e.y);
-  const nees = S.nees.length ? S.nees.reduce((a, b) => a + b, 0) / S.nees.length : null;
+  const nees = neesMean(S.nees);
   const ps = S.planStats;
   const items = [
     ['Distance', `${S.dist.toFixed(1)} m`],
@@ -98,7 +98,7 @@ function renderMetrics() {
       : [
           ['Pose error', `${ep.toFixed(2)} m · ${deg(Math.abs(wrap(r.th - e.th))).toFixed(1)}°`, 'loc'],
           ['Pose RMS', S.errN ? `${Math.sqrt(S.errSq / S.errN).toFixed(2)} m` : '—', 'loc'],
-          ['NEES (3 = consistent)', nees == null ? '—' : `${nees.toFixed(1)}${nees > 7.8 ? ' · overconfident' : ''}`, 'loc']
+          ['NEES (3 = consistent)', nees == null ? '—' : `${nees.toFixed(1)}${nees > NEES_FLAG ? ' · overconfident' : ''}`, 'loc']
         ]),
     ['Cross-track RMS', S.cteN ? `${Math.sqrt(S.cteSq / S.cteN).toFixed(3)} m` : '—', 'ctl'],
     ['Last plan', ps ? `${ps.name} · ${ps.len.toFixed(1)} m${ps.extra ? ' · ' + ps.extra : ''} · ${ps.ms.toFixed(0)} ms` : '—', 'plan'],

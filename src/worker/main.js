@@ -12,7 +12,7 @@ function runSummary() {
   const r = S.robot,
     e = S.est,
     F = S.fsm;
-  const nees = S.nees.length ? S.nees.reduce((a, b) => a + b, 0) / S.nees.length : null;
+  const nees = neesMean(S.nees);
   return {
     t: +S.t.toFixed(2),
     state: F.state,
@@ -58,6 +58,11 @@ self.__core = {
   pgOptimize,
   scanMatch,
   initLoc,
+  neesMean,
+  NEES_WIN,
+  NEES_FLAG,
+  healthNow,
+  recFrame,
   advance,
   REC, // the replay recording and its view, for tests/node/view3d.test.mjs (the worker itself records nothing)
   frameView,

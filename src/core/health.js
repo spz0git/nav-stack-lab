@@ -33,7 +33,8 @@ function healthNow(f) {
 // sensors switched off. C(k, name, on, lvl, msg) records a check; V is the live state S or the frame f.
 function healthLoc(C, V, f, sig, st, drive) {
   const sp = V.Pc ? Math.sqrt(Math.max(0, V.Pc[0] + V.Pc[4])) : null,
-    nees = sig ? sig.nees : S.nees.length ? S.nees.slice(-25).reduce((a, b) => a + b, 0) / Math.min(25, S.nees.length) : null,
+    // in a replay the frame's own 20 s mean (sig.neesM); a frame recorded without it gives no flag, never its single sample
+    nees = f ? (sig.neesM != null ? sig.neesM : null) : neesMean(S.nees),
     neff = neffAvg(V.t),
     N = S.pf ? S.pf.N : P.npart,
     usesB = ['ekf', 'pf', 'slam'].includes(P.loc),
@@ -45,9 +46,9 @@ function healthLoc(C, V, f, sig, st, drive) {
     C(
       'loc',
       'Consistency',
-      nees != null && nees > 9,
+      nees != null && nees > NEES_FLAG,
       'warn',
-      `overconfident: NEES ${nees != null ? nees.toFixed(1) : '—'} (3 is consistent)`
+      `overconfident: NEES ${nees != null ? nees.toFixed(1) : '—'}, mean of the last ${Math.round(((f ? sig.neesN : Math.min(NEES_WIN, S.nees.length)) || NEES_WIN) * 0.2)} s (flag above 7.8; 3 is consistent)`
     );
     if (P.loc === 'pf')
       C(

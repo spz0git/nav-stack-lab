@@ -1,6 +1,15 @@
 /* ============================================================
    Localization: truth / dead reckoning / EKF / particle filter
    ============================================================ */
+// The mean NEES over the last NEES_WIN samples of a (20 s at one per 0.2 s), or over those present when fewer; null when
+// there are none. The one number the status strip, the Runs record and Health's Consistency check test against NEES_FLAG.
+function neesMean(a) {
+  if (!a || !a.length) return null;
+  const n = Math.min(NEES_WIN, a.length);
+  let s = 0;
+  for (let i = a.length - n; i < a.length; i++) s += a[i];
+  return s / n;
+}
 function initLoc(fromStart) {
   const base = fromStart ? {x: S.robot.x, y: S.robot.y, th: S.robot.th} : {...S.est};
   S.est = {...base};

@@ -178,6 +178,8 @@ window.__nav = {
   dynInfo,
   dynSlip,
   health: () => healthNow(null),
+  healthNow, // healthNow(frame): the lights of a replayed frame (tests/uitest.py)
+  REC,
   SENSORS,
   sensorOn,
   setSensor,

@@ -83,6 +83,7 @@ if (linkCfg) {
 requestAnimationFrame(loop);
 window.__an = {
   AN,
+  LEARN,
   anCompute,
   GLOSS,
   LESSON_TERMS,

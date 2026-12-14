@@ -183,6 +183,39 @@ async def main():
             if x['g']=='intro' and x['i'] in (10,11): errs.append(f'LOOK on lesson 11 or the tour {at}')
         if len(lessons)<8: errs.append(f'LOOK in {len(lessons)} lessons, want 8 or more')
         print('LOOKS',len(lk),'in',len(lessons),'lessons:',[f"{x['g']}:{x['i']+1}.{x['j']+1} {x['look']['area']}" for x in lk])
+        # s2 r1-r4 on every Predict (the lesson bodies are all in the DOM): a pick before the run marks nothing, leaves "What you
+        # will see" closed, says "Picked:", undims the button, can be changed (the last is stored, LEARN.pre set)
+        pk=await pg.evaluate("""()=>{const bad=[];let n=0;
+          document.querySelectorAll('#learnview .predict').forEach(div=>{n++;const pk=div.dataset.pk,o=[...div.querySelectorAll('.pred-opt')],see=div.nextElementSibling,b=div.querySelector('button[data-try]');
+            if(!see||see.tagName!=='DETAILS'||see.open)bad.push('see open before '+pk);
+            o[o.length-1].click();o[0].click();
+            const k=pk.split(':'),pr=window.__an.LESSON_GROUPS().find(g=>g.id===k[0]).items[+k[1]].tries[+k[2]][2].predict;
+            if(o.some(x=>x.classList.contains('ok')||x.classList.contains('no')))bad.push('mark before run '+pk);
+            if(o.map(x=>x.getAttribute('aria-pressed')).join()!==o.map((_,i)=>String(i===0)).join())bad.push('pressed '+pk);
+            if(see.open)bad.push('see opened by a pick '+pk);
+            if(!div.querySelector('.pred-res').textContent.startsWith('Picked: "'))bad.push('picked line '+pk+': '+div.querySelector('.pred-res').textContent.slice(0,30));
+            if(b.classList.contains('nudge')||b.hasAttribute('aria-label')||b.hasAttribute('title'))bad.push('nudge kept '+pk);
+            if(window.__an.LEARN.pred[pk]!==0||window.__an.LEARN.pre[pk]!==true)bad.push('stored '+pk);});
+          return {n,bad};}""")
+        print('PICK no mark',pk['n'],'predicts',pk['bad'][:3]); errs+=['PICK '+x for x in pk['bad']]
+        if pk['n']<200: errs.append(f"PICK count {pk['n']}")
+        # s3 r5-r7: pressing Run puts the verdict on the stored pick and opens "What you will see"; no pick: "ran without a pick"
+        rv=await pg.evaluate("""async()=>{const bad=[];const A=window.__an;
+          for(const G of A.LESSON_GROUPS()){const i=G.items.findIndex(L=>L.tries.some(t=>t[2]&&t[2].predict));if(i<0)continue;const j=G.items[i].tries.findIndex(t=>t[2]&&t[2].predict),pk=`${G.id}:${i}:${j}`,pr=G.items[i].tries[j][2].predict;
+            let div=document.querySelector(`.predict[data-pk="${pk}"]`);const b=div.querySelector('button[data-try]');
+            const right=pr.a, wrong=(pr.a+1)%pr.opts.length;
+            div.querySelectorAll('.pred-opt')[wrong].click();
+            b.click();await new Promise(r=>setTimeout(r,400));
+            div=document.querySelector(`.predict[data-pk="${pk}"]`); // opening the lesson re-renders it
+            const o=[...div.querySelectorAll('.pred-opt')],t=div.querySelector('.pred-res').textContent;
+            if(!o[right].classList.contains('ok')||!o[wrong].classList.contains('no'))bad.push('marks '+pk);
+            if(!t.startsWith('You predicted "')||!t.includes('The measurement says:')||t.includes('does not count'))bad.push('verdict '+pk+': '+t.slice(0,60));
+            if(!div.nextElementSibling.open)bad.push('see closed after run '+pk);
+            div.querySelectorAll('.pred-opt')[right].click();
+            if(!div.querySelector('.pred-res').textContent.startsWith('You predicted right: ')||div.querySelector('.pred-res').textContent.includes('does not count')||!A.LEARN.pre[pk])bad.push('re-pick after run, first pick was before it '+pk+': '+div.querySelector('.pred-res').textContent.slice(-60));
+          }
+          return {bad};}""")
+        print('RUN verdict',rv['bad'][:3]); errs+=['RUN '+x for x in rv['bad']]
         print('ERR',errs[:5])
         await b.close()
 asyncio.run(main())

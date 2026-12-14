@@ -86,12 +86,19 @@ async def main():
         await fp.evaluate("window.__li=document.querySelector('#learnview button[data-try=\"intro:0:0\"]').closest('li')")
         await fp.click(T0); await fp.wait_for_timeout(500)            # pressed before any pick: it still runs (s1 r3)
         st=await fp.evaluate("window.__nav.S.fsm.state"); lv=await fp.evaluate("window.__nav.LV.name")
-        chk('press before pick runs',st!='IDLE',st); f=await facts(T0); chk('press marks tried',f['tried'] and f['nudge'],f)
+        chk('press before pick runs',st!='IDLE',st); f=await facts(T0); chk('press marks tried',f['tried'] ,f)
+        P0='.predict[data-pk="intro:0:0"]'
+        async def pstate(P):
+            return await fp.evaluate("""P=>{const d=document.querySelector(P),o=[...d.querySelectorAll('.pred-opt')];return {res:d.querySelector('.pred-res').textContent,marks:o.map(x=>x.classList.contains('ok')?'ok':x.classList.contains('no')?'no':'').join(','),see:d.nextElementSibling.open,pressed:o.map(x=>x.getAttribute('aria-pressed')).join(),nudge:d.querySelector('button[data-try]').classList.contains('nudge')}}""",P)
+        ps=await pstate(P0); chk('RUN no pick: verdict',ps['res'].startswith('You ran this without a pick. The measurement says: ') and ps['see'] and ps['marks'].replace(',','')=='' and not ps['nudge'],ps)
+        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('run without pick: no pre',not sv.get('pre'),sv)
         chk('why appears after the press',await fp.locator('#learnview .why[data-wk="intro:0:0"] .why-opt').count()==3)
         chk('why of the other Try absent',await fp.locator('#learnview .why[data-wk="intro:0:1"]').count()==0)
         chk('why result empty',(await fp.locator('.why[data-wk="intro:0:0"] .why-res').inner_text()).strip()=='')
         # the pick (right answer is option 1): label back at once, same card (s2 r1)
         await fp.locator('.predict[data-pk="intro:0:0"] .pred-opt').nth(1).click()
+        ps=await pstate(P0); chk('pick after run: verdict at once',ps['res'].startswith('You predicted right: ') and ps['res'].endswith('This pick came after the run and does not count towards the lesson.') and ps['marks']==',ok,' and ps['see'],ps)
+        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('pick after run does not set pre',sv['pred'].get('intro:0:0')==1 and not sv.get('pre'),sv)
         f=await facts(T0); chk('label after pick',not f['nudge'] and f['t']=='Run experiment 1' and f['op']=='1',f)
         chk('no re-render',await fp.evaluate("window.__li.isConnected"))
         chk('other Try still nudged',(await facts(T1))['nudge'])
@@ -115,14 +122,32 @@ async def main():
         await fp.click('.lp-reset'); await fp.wait_for_timeout(300); await opn()
         f=await facts(T0); chk('reset: nudge back',f['nudge'] and f['t']=='Run experiment 1' and not f['tried'],f)
         chk('reset: why gone',await fp.locator('#learnview .why').count()==0)
-        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('reset: stored',not sv['why'] and not sv['pred'],sv)
+        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('reset: stored',not sv['why'] and not sv['pred'] and not sv['pre'],sv)
         # Reset all progress: pick again, then clear everything from the list
         await fp.click(T0); await fp.wait_for_timeout(300); await fp.locator('.predict[data-pk="intro:0:0"] .pred-opt').nth(0).click(); await fp.locator('.why[data-wk="intro:0:0"] .why-opt').nth(2).click()
         sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('picked again',sv['why'].get('intro:0:0')==2 and sv['pred'].get('intro:0:0')==0,sv)
         await fp.evaluate("document.querySelector('#learn-back').click()"); await fp.wait_for_timeout(200)
         await fp.click('#learn-reset'); await fp.click('#learn-reset'); await fp.wait_for_timeout(300)
-        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('reset all: stored',not sv['why'] and not sv['pred'],sv)
+        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('reset all: stored',not sv['why'] and not sv['pred'] and not sv['pre'],sv)
         await opn(); f=await facts(T0); chk('reset all: nudge back',f['nudge'],f)
+        # s2/s3: a pick BEFORE the run (the right answer of intro:0:1 is not option 0): nothing marked, "What you will see" closed,
+        # the picked line, the button undimmed; changeable, the last stored with pre; the same after a reload; the run gives the verdict
+        P1='.predict[data-pk="intro:0:1"]'
+        a1=await fp.evaluate("window.__an.LESSON_GROUPS()[0].items[0].tries[1][2].predict.a"); w1=(a1+1)%3
+        await fp.locator(P1+' .pred-opt').nth(a1).click(); await fp.locator(P1+' .pred-opt').nth(w1).click()
+        ps=await pstate(P1); f=await facts(T1)
+        chk('pre-run pick: no ok/no, see closed',ps['marks'].replace(',','')=='' and not ps['see'] and ps['res'].startswith('Picked: "') and 'Press Run experiment 2' in ps['res'] and not f['nudge'] and f['op']=='1',(ps,f))
+        chk('pre-run pick changeable',ps['pressed'].split(',')[w1]=='true' and ps['pressed'].count('true')==1,ps)
+        sv=await fp.evaluate("JSON.parse(localStorage.getItem('nav-stack-lab.learn'))"); chk('pre-run pick stored with pre',sv['pred'].get('intro:0:1')==w1 and sv['pre'].get('intro:0:1')==True and not sv['tried'].get('intro:0'),sv)
+        await opn(); ps=await pstate(P1); chk('reload: picked state',ps['res'].startswith('Picked: "') and not ps['see'] and ps['marks'].replace(',','')=='' and ps['pressed'].split(',')[w1]=='true',ps)
+        await fp.click(T1); await fp.wait_for_timeout(500); ps=await pstate(P1)
+        chk('RUN verdict after a pre-run pick',ps['res'].startswith('You predicted "') and 'The measurement says: ' in ps['res'] and 'does not count' not in ps['res'] and ps['see'] and ps['marks'].split(',')[a1]=='ok' and ps['marks'].split(',')[w1]=='no',ps)
+        await opn(); ps=await pstate(P1); chk('reload: verdict kept',ps['res'].startswith('You predicted "') and ps['see'] and ps['marks'].split(',')[a1]=='ok',ps)
+        # no pick before the run, reload: still "ran without a pick"
+        await fp.evaluate("document.querySelector('#learn-back').click()"); await fp.wait_for_timeout(200)
+        await fp.click('#learn-reset'); await fp.click('#learn-reset'); await fp.wait_for_timeout(300); await opn()
+        await fp.click(T1); await fp.wait_for_timeout(500); await opn(); ps=await pstate(P1)
+        chk('reload: ran without a pick',ps['res'].startswith('You ran this without a pick.') and ps['see'],ps)
         print('PREDICT FIRST + WHY',flow or 'ok'); bad+=[('flow',flow)] if flow else []
         # The Look (think-first s22 r15-r26, r29): a ring and a label when a Try's run starts, with a line and "Show again"
         # in its card; never before the press, no dimming, no focus, no scroll, no click caught; its exits; every Look Try

@@ -29,6 +29,7 @@
 // field it stays on that line). The build turns it into MathML (tools/tex.mjs); the page never sees the TeX.
 // "show": in a Try's cfg names an area of the page that its button highlights ("Show me", ui/showme.js); the names are
 // SHOW_AREAS below, and an unknown one fails the build. With "sim": true the Try runs as well, then highlights.
+// "tour": true in a Try's cfg starts the tour on open's eight steps (ui/tour.js); it runs and changes nothing else.
 // first: true in the front matter lists the lesson first in its group while its id (the position among the files, which
 // stored progress and #lesson= links use) stays where its file sorts: the files are never renumbered.
 // Optional front matter: level: 1 | 2 | 3 (1 the Foundations lessons, 2 the default, 3 shows "advanced" in the list);
@@ -164,6 +165,7 @@ export function parseLesson(md, file) {
       if (!cfg) throw new Error(`${file}: Try "${label}" has no cfg`);
       if (cfg.show != null && !SHOW_AREAS.includes(cfg.show))
         throw new Error(`${file}: Try "${label}": show is one of ${SHOW_AREAS.join(', ')}, not ${JSON.stringify(cfg.show)}`);
+      if (cfg.tour != null && cfg.tour !== true) throw new Error(`${file}: Try "${label}": tour is true, not ${JSON.stringify(cfg.tour)}`);
       const vw = tryViewError(cfg);
       if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;

@@ -143,7 +143,7 @@ function lessonMinutes(L) {
     .split(/\s+/)
     .filter(Boolean).length;
   // a Show me (a Try that highlights an area, with or without a run after it) is a few seconds, not a run to watch
-  const runs = (L.tries || []).filter(t => !t[1].show).length,
+  const runs = (L.tries || []).filter(t => !t[1].show && !t[1].tour).length,
     looks = (L.tries || []).length - runs;
   const m = Math.max(3, Math.round(words / LESSON_WPM + TRY_MIN * runs + 0.2 * looks));
   lessonMinCache.set(L, m);

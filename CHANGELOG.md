@@ -6,6 +6,8 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again.
+  Take it again from Learn → Find your way around or the View menu.
 - A new first lesson, **Find your way around**, takes about three minutes: eight short looks at the map, Run and Step, the
   status strip, the plots, the tabs, Simulate and Learn, the Learn column, and Layers. Each has a **Show me** button that
   dims the page, outlines that area and says in one line what it is for (click or press Esc to close). **Start lesson 1**

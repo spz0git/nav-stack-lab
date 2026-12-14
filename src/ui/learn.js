@@ -631,6 +631,7 @@ function renderLearn() {
         const ex = lessonItem(id).L.tries[+j][2],
           find = () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
           back = ex ? `Back to experiment ${+j + 1}` : 'Back to the lesson';
+        if (cfg.tour) return void tourStart({opener: find() || b}); // "Take the tour" (ui/tour.js): the eight steps in a row, nothing else runs
         if (cfg.show) {
           // "Show me": highlights an area in place (ui/showme.js); with "sim" it first runs the Try as well
           const first = cfg.sim ? tryGo({...cfg, layers: {...lessonLayers(id), ...(cfg.layers || {})}}) : Promise.resolve();

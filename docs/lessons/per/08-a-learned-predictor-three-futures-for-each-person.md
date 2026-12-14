@@ -102,8 +102,3 @@ Q: The rays read free space in the robot's map, and the network was trained on t
 A: The rays let it anticipate a turn at the end of an aisle. An aisle on another floor looks the same to the rays, so some of that should carry over. But on these levels' open floors, where a walker's path ends has nothing to do with the walls. The network may have learned there that "an open floor ahead" means "keep walking" only because that is what happened on these levels, and on another map it need not hold. The lab has not measured this on other maps. Tools → Train can collect data on a painted map and test the built-in model there, and that is the experiment to run before trusting it.
 Q: What would it take to predict people who react to the robot's plan, not only to its current position?
 A: Give the predictor the robot's intended path (the planned trajectory for the next few seconds) as an input, and train it on runs where that path varies. The planner and the predictor then depend on each other. Either they take turns (plan, predict given the plan, replan) or they are solved together. Interactive prediction and game-theoretic planning start from this coupling, and the lab does not model it.
-
-## Check yourself
-Q: The first layer maps 24 inputs to 64 hidden units. How many parameters does it have, weights and biases?
-Answer: 1600
-How: There are 64 × 24 = 1 536 weights and 64 biases, which makes 1 600.

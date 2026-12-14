@@ -187,21 +187,23 @@ function lessonLink(id) {
   const [g, i] = id.split(':');
   return location.href.split('#')[0] + `#lesson=${g}:${+i + 1}`;
 }
-// The open lesson's progress strip: the same circle as in the list, what fills it (each experiment, the self-check)
-// and a reset. Pressing an experiment or passing the check updates it in place (lessonProgRefresh).
+// The open lesson's progress strip: the same circle as in the list, what fills it (each experiment: run, and for one with a
+// Predict, picked first) and a reset. Pressing an experiment updates it in place (lessonProgRefresh).
 function lessonProgHTML(id) {
   const s = lessonState(id),
     it = lessonItem(id),
     tried = LEARN.tried[id] || [];
   if (!it) return '';
   const steps = it.L.tries
-    .map(
-      (t, j) =>
-        `<span class="lp-step${tried.includes(j) ? ' ok' : ''}" title="${tried.includes(j) ? 'Run' : 'Not run yet'}: ${t[0].replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${tried.includes(j) ? '✓' : '○'} Experiment ${j + 1}</span>`
-    )
-    .concat(it.L.check ? [`<span class="lp-step${s.chk ? ' ok' : ''}">${s.chk ? '✓' : '○'} Check yourself</span>`] : [])
+    .map((t, j) => {
+      const lab = t[0].replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
+      if (!tried.includes(j)) return `<span class="lp-step" title="Not run yet: ${lab}">○ Experiment ${j + 1}</span>`;
+      if (s.missed.includes(j))
+        return `<span class="lp-step miss" title="Pick an answer first, then run. Reset the lesson to redo it.">○ Experiment ${j + 1}: run, but no pick before it</span>`;
+      return `<span class="lp-step ok" title="Run: ${lab}">✓ Experiment ${j + 1}</span>`;
+    })
     .join('');
-  return `<i class="ldot" data-st="${s.st}" aria-hidden="true"></i><span class="lp-txt">${s.st === 'done' ? 'Lesson done' : 'To complete this lesson:'}</span>${steps}<button type="button" class="btn small lp-reset" title="Clear this lesson's experiments, predictions and self-check in this browser, so its circle is empty again">Reset</button>`;
+  return `<i class="ldot" data-st="${s.st}" aria-hidden="true"></i><span class="lp-txt">${s.st === 'done' ? 'Lesson done' : 'To complete this lesson:'}</span>${steps}<button type="button" class="btn small lp-reset" title="Clear this lesson's experiments and predictions in this browser, so its circle is empty again">Reset</button>`;
 }
 function wireLessonProg(v) {
   const b = v.querySelector('.lp-reset');
@@ -395,7 +397,7 @@ function lessonBodyHTML(L, id) {
             (x.setup ? `<p><b>Setup.</b> ${x.setup}</p>` : '') +
             (pr
               ? `<div class="predict" data-pk="${pk}"><p><b>Before you press.</b> ${pr.q}</p><div class="pred-opts">${pr.opts.map((o, k) => `<button type="button" class="pred-opt${ran && ch != null ? (k === pr.a ? ' ok' : k === ch ? ' no' : '') : ''}" data-k="${k}" aria-pressed="${ch === k}">${o}</button>`).join('')}</div>${btn(j, true)}<p class="pred-res">${predResText(pr, ch, ran, !!LEARN.pre[pk], j)}</p>${x.look && whyTried(id, j) ? lookLineHTML(x.look, id, j) : ''}</div>` +
-                `<details class="see"${ran ? ' open' : ''}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
+                `<details class="see"${ran ? ' open' : ' hidden'}><summary>What you will see</summary>${x.see ? `<p>${x.see}</p>` : ''}${shows}</details>`
               : see) +
             (x.why && whyTried(id, j) ? whyHTML(x.why, id, j) : '') +
             `</li>`
@@ -406,17 +408,12 @@ function lessonBodyHTML(L, id) {
     : `<div class="tries">${L.tries.map((t, j) => btn(j)).join('')}</div>`;
   const triesAndCode = tries + '\u0003'; // the code block is inserted after the glossary marking (it must not be marked)
   const code = lessonCodeHTML(L, id);
-  const c = L.check,
-    done = c && LEARN.check[id];
-  const check = c
-    ? `<h4 class="exph">Check yourself</h4><div class="selfcheck" data-ck="${id}"><p>${c.q}</p><div class="sc-row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer"${done ? ` value="${c.a}"` : ''}>${c.unit ? `<span class="unit">${c.unit}</span>` : ''}<button type="button" class="btn sc-go">Check</button></div><p class="sc-res${done ? ' ok' : ''}">${done ? `Right. ${c.how}` : ''}</p></div>`
-    : '';
   const q =
     L.q && L.q.length
       ? `<h4 class="exph">Think about</h4><div class="questions">${L.q.map(([qq, a]) => `<details class="q"><summary>${qq}</summary><p>${a}</p></details>`).join('')}</div>`
       : '';
   return (
-    glossMarkFor(L, L.b + triesAndCode + check + q)
+    glossMarkFor(L, L.b + triesAndCode + q)
       .replace(/\u0002(\d+)\u0002/g, (_, j) => L.tries[+j][0])
       .replace('\u0003', () => code) + glossTermsHTML(L)
   );
@@ -496,7 +493,11 @@ function predApply(div, open) {
   });
   div.querySelector('.pred-res').innerHTML = predResText(pr, k, ran, !!LEARN.pre[pk], +j);
   const d = div.nextElementSibling;
-  if (open && ran && d && d.classList.contains('see')) d.open = true;
+  // "What you will see" is hidden until the experiment has been run (C15); the run removes it and opens it
+  if (d && d.classList.contains('see')) {
+    d.hidden = !ran;
+    if (open && ran) d.open = true;
+  }
   const nb = div.querySelector('button[data-try]');
   if (nb && (k != null || ran)) {
     nb.classList.remove('nudge');
@@ -516,42 +517,6 @@ function predPick(div, k) {
   if (!whyTried(g + ':' + i, +j)) LEARN.pre[pk] = true;
   learnSave();
   predApply(div, true);
-}
-// The numeric self-check: right within the tolerance, or the working after a second miss. A worked answer need not be
-// exact: anything within SC_NEAR of it counts, with the exact value shown, unless the question asks for an exact
-// count (Tolerance 0).
-const SC_NEAR = 0.05;
-const scTries = {};
-function selfCheck(div) {
-  const id = div.dataset.ck,
-    it = lessonItem(id),
-    c = it && it.L.check,
-    inp = div.querySelector('input'),
-    res = div.querySelector('.sc-res');
-  if (!c) return;
-  const x = parseFloat(
-    String(inp.value)
-      .replace(',', '.')
-      .replace(/[^\d.eE+-]/g, '')
-  );
-  if (!isFinite(x)) {
-    res.className = 'sc-res';
-    res.textContent = 'Type a number.';
-    return;
-  }
-  const err = Math.abs(x - c.a);
-  if (err <= (c.tol ? Math.max(c.tol, SC_NEAR * Math.abs(c.a)) : 0)) {
-    res.className = 'sc-res ok';
-    // c.how is the lesson's own HTML (MathML from its TeX)
-    res.innerHTML = err <= c.tol ? `Right. ${c.how}` : `Close enough: the exact answer is ${c.a}${c.unit ? ` ${c.unit}` : ''}. ${c.how}`;
-    LEARN.check[id] = true;
-    learnSave();
-    lessonProgRefresh(id);
-    return;
-  }
-  scTries[id] = (scTries[id] || 0) + 1;
-  res.className = 'sc-res no';
-  res.innerHTML = scTries[id] < 2 ? 'Not quite. Check the units and try once more.' : `Not quite. ${c.how}`;
 }
 // Previous: back along the first pass while the open lesson is on it (and not its first), otherwise the previous lesson in the list
 function learnPrevId(id) {
@@ -618,15 +583,6 @@ function renderLearn() {
   wireLessonProg(v);
   v.querySelectorAll('.pred-opt').forEach(b => (b.onclick = () => predPick(b.closest('.predict'), +b.dataset.k)));
   wireWhy(v);
-  v.querySelectorAll('.selfcheck').forEach(d => {
-    d.querySelector('.sc-go').onclick = () => selfCheck(d);
-    d.querySelector('input').onkeydown = e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        selfCheck(d);
-      }
-    };
-  });
   v.querySelectorAll('.chapter-open').forEach(b => (b.onclick = () => openChapter(b.dataset.ch)));
   v.querySelectorAll('[data-ex]').forEach(b => (b.onclick = () => codeOpen(b.dataset.ex, b.dataset.exl)));
   v.querySelectorAll('[data-src]').forEach(b => (b.onclick = () => showSource(b.dataset.src)));

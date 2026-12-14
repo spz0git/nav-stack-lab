@@ -67,3 +67,10 @@ test('causes and reasons are short, and never "all of the above"', () => {
   assert.throws(() => parseWhy(GOOD.replace('Third cause', 'None')), /none/);
   assert.doesNotThrow(() => parseWhy(GOOD.replace('First cause', long(12)).replace('Because of this.', long(25))));
 });
+
+// A lesson with a "## Check yourself" section fails the build, naming its file (spec ux-edu-review s4 r9)
+test('a "## Check yourself" section is a build error that names the file', () => {
+  const md = lesson({sim: true, level: 0}) + '\n## Check yourself\nQ: How many?\nAnswer: 3\nHow: Count.\n';
+  assert.throws(() => parseLesson(md, 'docs/lessons/intro/99-test.md'), /docs\/lessons\/intro\/99-test\.md: a "## Check yourself" section/);
+  assert.equal(parseLesson(lesson({sim: true, level: 0}), 'x.md').L.check, undefined);
+});

@@ -57,10 +57,3 @@ Q: Why does $\varepsilon = 3$ sometimes return a path shorter in metres than $\v
 A: $\varepsilon = 1$ minimizes cost, and the cost includes the surcharge in the inflation band. The 12.5 m path at $\varepsilon = 3$ passes through the band, where the 13.0 m path at $\varepsilon = 1$ goes around it. So the shorter path costs more by the costmap's measure. A path is optimal only with respect to the cost you defined, and the inflation band is part of that definition.
 Q: A* expands 8 615 cells on the 26 m leg. The grid has 38 400. When would it expand all of them?
 A: When the goal is unreachable. A* has to expand every reachable cell before it can report that there is no path. In the costmap lesson, with an unknown map and unknown cells treated as lethal, this happens three times per goal. Real stacks put a limit on the search, or check first that the goal can be reached.
-
-## Check yourself
-Q: The goal is 30 cells away in x and 10 cells in y on the 0.1 m grid. What is the octile heuristic $h$, in metres?
-Answer: 3.414
-Tolerance: 0.05
-Unit: m
-How: $h = \bigl(\max(30, 10) + (\sqrt{2} - 1)\min(30, 10)\bigr) \times 0.1 = (30 + 4.14) \times 0.1 = 3.41$ m

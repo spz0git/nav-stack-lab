@@ -74,10 +74,3 @@ Q: The learned predictor fixed the 51 s contact and a new contact appeared near 
 A: It may or may not have been. With the old predictor the robot was somewhere else at 100 s, because the two runs had already gone different ways at 51 s. Either way, the new contact was unknown before and is known now. So after a change you rerun the whole set of known situations, and the search for unknown ones is never finished.
 Q: Which of the triggering conditions could the stack be taught to notice, and with what?
 A: Fog could be noticed from the share of lidar beams that come back, or from the radar and the lidar disagreeing. A turn at the end of a walk could be noticed from a person slowing down near the end of their route. A person inside the sonar's dead zone cannot be noticed by the sonar at all; that takes another sensor. A condition the stack notices can be answered with a degraded mode, slower or stopped. One it does not notice can be handled only in the design, or by keeping the robot out of it.
-
-## Check yourself
-Q: In fog the lidar sees 4 m. A person walks straight at the robot at 0.9 m/s while the robot drives at 0.8 m/s towards them. How many seconds pass between the person entering the lidar's reach and contact, ignoring the bodies' size?
-Answer: 2.35
-Tolerance: 0.05
-Unit: s
-How: They close at $0.9 + 0.8 = 1.7$ m/s, so 4 m takes $4 / 1.7 = 2.35$ s. In clear air the 8 m reach gives $8 / 1.7 = 4.7$ s. The fog halves the time the stack has to confirm a track, predict the person's path and slow down.

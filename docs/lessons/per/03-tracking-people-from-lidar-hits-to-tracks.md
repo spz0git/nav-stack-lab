@@ -57,10 +57,3 @@ Q: What does raising $\sigma_a$ do, and what would you set it to for a sprinting
 A: It tells the filter that the velocity can change a lot between updates, so the filter trusts recent innovations more. The track follows a turn faster and jitters more in between. For a child you could raise it until the lag is acceptable and live with the jitter. A better option is to grow the predicted radius faster, so that the prediction covers the uncertainty instead of chasing it.
 Q: A track is confirmed after three hits and coasts for one second. Why those numbers?
 A: Three hits at 10 Hz take 0.3 s. That is long enough that a single stray cluster or a wall corner never becomes a person, and short enough that a person stepping out from behind a pillar is tracked before they reach the path. One second of coasting is about the time a walking person spends hidden behind one pillar. With a longer coast, a person who has really left would keep blocking the planner.
-
-## Check yourself
-Q: A track's predicted position variance $P_{pp}$ is 0.03 m² and the measurement noise is $\sigma_z = 0.1$ m. What is the position gain $k_p$?
-Answer: 0.75
-Tolerance: 0.02
-Unit: 
-How: $k_p = P_{pp}/(P_{pp} + \sigma_z^2) = 0.03/(0.03 + 0.01) = 0.75$, so three quarters of the innovation goes into the position.

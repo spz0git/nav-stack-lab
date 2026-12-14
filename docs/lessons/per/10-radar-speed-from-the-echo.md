@@ -122,10 +122,3 @@ Q: A person stands still half a metre from a shelf, 6 m ahead. Does the radar tr
 A: Probably not. A person standing still has the same Doppler as the static world, so their echo is a candidate only if the map does not explain it. At 6 m a 3° bearing smears the echo over ±0.6 m, and the shelf is within that distance, so the echo is filed as shelf. This is the well-known blind spot of Doppler processing: stationary targets near structures. It is also the reason the lab's fused tracker still confirms a track from six lidar hits without the radar.
 Q: Where would the lidar still win if the radar were perfect in range and Doppler?
 A: In shape and in angle. A radar gives one point per target and a coarse bearing. It cannot build a map, tell a person from a post that is equally still, see the gap between two people, or measure velocity across its line of sight. A lidar gives the outline, centimetre positions all round the robot, and a map. The radar gives the speed at once and sees through weather. Vehicles carry both for these reasons.
-
-## Check yourself
-Q: A radar detection 8 m away at bearing 0 reads a radial velocity of −1.0 m/s while the robot drives straight ahead at 0.6 m/s. How fast is the target itself moving along the line of sight, in m/s (negative: toward the robot)?
-Answer: -0.4
-Tolerance: 0.02
-Unit: m/s
-How: The static world would read $-0.6\cos 0 = -0.6$ m/s. The target's own radial speed is the reading minus that, $-1.0 - (-0.6) = -0.4$ m/s, so the target walks toward the robot at 0.4 m/s.

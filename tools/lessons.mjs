@@ -29,8 +29,7 @@
 //     example: <slot>/<id>     the slot example "Edit and run" loads (src/examples/<slot>/<nn>-<id>.js)
 //     Note: …                  what to look at, what to change
 //   ## Think about           "Q: …" and "A: …" pairs
-//   ## Check yourself        Q: … / Answer: <number> / Tolerance: <number> (optional, 0 = exact; the page also takes
-//                            anything within 5 % of a non-exact answer, ui/learn.js SC_NEAR) / Unit: … / How: …
+//   (no "## Check yourself": the end-of-lesson type-a-number question was removed; a lesson that has one fails the build)
 // Math is TeX, as in the companion notes: $ … $ inline, $$ … $$ display (in the body it may span lines; in a one-line
 // field it stays on that line). The build turns it into MathML (tools/tex.mjs); the page never sees the TeX.
 // "show": in a Try's cfg names an area of the page that its button highlights ("Show me", ui/showme.js); the names are
@@ -48,7 +47,7 @@
 // <!-- math --> … <!-- /math --> around blocks in the body sets the folds by hand: the heuristic is then off for
 // that lesson, and only the marked blocks fold. "math: keep" in the front matter folds nothing.
 // The output has the same shape as the objects the JS files used to hold: {t, b, tries:[[label, cfg, {setup, see,
-// shows, predict:{q, opts, a}, why:{q, opts:[{t, r}], a}}]], q:[[question, answer]], check:{q, a, tol, unit, how}}.
+// shows, predict:{q, opts, a}, why:{q, opts:[{t, r}], a}}]], q:[[question, answer]]}.
 import fs from 'node:fs';
 import path from 'node:path';
 import {texText} from './tex.mjs';
@@ -258,20 +257,7 @@ export function parseLesson(md, file) {
         }
       }
     } else if (sec === 'Check yourself') {
-      const c = {};
-      for (const l of items) {
-        const p = kv(l);
-        if (!p) continue;
-        const [k, v] = p;
-        if (k === 'Q') c.q = v;
-        else if (k === 'Answer') c.a = +v;
-        else if (k === 'Tolerance') c.tol = +v;
-        else if (k === 'Unit') c.unit = v;
-        else if (k === 'How') c.how = v;
-      }
-      // no Tolerance line: the answer must match exactly (an undefined tol would reject every answer)
-      if (!isFinite(c.a)) console.warn(`WARNING ${file}: Check yourself has no numeric Answer`);
-      L.check = {q: c.q, a: c.a, tol: isFinite(c.tol) ? c.tol : 0, unit: c.unit || '', how: c.how};
+      throw new Error(`${file}: a "## Check yourself" section: the type-a-number question is gone; delete the section`);
     } else throw new Error(`${file}: unknown section "${sec}"`);
   }
   if (/class="eq"/.test(L.b)) throw new Error(`${file}: a <div class="eq"> block: write the formula in TeX ($$ … $$)`);
@@ -451,7 +437,6 @@ function texLesson(L, file) {
   }
   if (L.code && L.code.note) L.code.note = t(L.code.note);
   if (L.q) L.q = L.q.map(([q, a]) => [t(q), t(a)]);
-  if (L.check) for (const k of ['q', 'how']) if (L.check[k]) L.check[k] = t(L.check[k]);
 }
 export function buildLessons(dir = 'docs/lessons', {report} = {}) {
   const out = {};

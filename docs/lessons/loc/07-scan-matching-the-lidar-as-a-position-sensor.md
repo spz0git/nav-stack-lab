@@ -82,10 +82,3 @@ Q: In a long featureless corridor the Hessian $H$ has one small eigenvalue. What
 A: Pushing the scan along the corridor hardly changes the cost, so in that direction $H$ says the fit is undetermined. $H^{-1}$ makes the fix's covariance long in that direction. The matcher is reporting that it knows where the robot is across the corridor, but not where along it. The EKF then trusts the odometry along the corridor and the lidar across it, which is right. The ellipse on the map stretches along the aisle until a shelf end comes into view.
 Q: The kidnapped run never recovered with the lidar alone, and the gate never fired. Could a better gate have caught it?
 A: No, because there was nothing to gate. From the wrong estimate the scan fitted no walls at all, so the matcher fused nothing and the filter dead-reckoned with its small $\sigma$. A watch on the matcher's silence could have caught it. A run of failed or poor matches while the robot moves is as clear a sign of being lost as a run of rejected beacon readings. Where the matcher does find a good fit at the wrong place, as in the last experiment, the fit itself looks fine, so no gate on the fit alone can catch that either. Recovery needs a second hypothesis. The particle filter's injection provides one, and a smoother tests one with loop closures.
-
-## Check yourself
-Q: Sixty hits each lie 3 cm beyond their wall with the same gradient (1, 0), so each contributes $J\,d = 0.03$ to $b_x$ and 1 to $H_{xx}$. How far, in centimetres, does the Gauss–Newton step move x?
-Answer: 3
-Tolerance: 0.1
-Unit: cm
-How: $\delta x = -b_x / H_{xx} = -(60 \times 0.03) / 60 = -0.03$ m. One step puts all sixty hits back on the wall.

@@ -46,10 +46,3 @@ Answer: 2
 ## Think about
 Q: A camera upgrade adds 0.1 s of processing delay to a robot that was tuned with a very short lookahead. What would you check first?
 A: Its delay margin. If the old margin was less than the old delay plus 0.1 s, the robot will start to wobble. The cure is to lengthen the lookahead (or otherwise slow the loop) until the margin covers the new delay with some room to spare, and to accept slightly rounder corners.
-
-## Check yourself
-Q: In the first experiment, at what time does the event log report Mission complete?
-Answer: 98.8
-Tolerance: 2
-Unit: s
-How: 98.8 s, against 58.2 s for the same lookahead without delay: the weaving costs 40 s on a 45 m mission.

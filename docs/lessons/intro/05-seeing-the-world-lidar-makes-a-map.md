@@ -45,10 +45,3 @@ Answer: 0
 ## Think about
 Q: Why does a wall look slightly thicker in places the robot saw it from several angles?
 A: The cells are 0.1 m, and a beam's end is rounded to the cell it falls in. Beams that hit the same wall from different angles end in slightly different cells, so the dark line is one or two cells thick. That comes from cutting the floor into cells, not from the lidar's noise, which is only about 2 cm.
-
-## Check yourself
-Q: In the first experiment, what does Floor seen in the Metrics list read when the mission completes?
-Answer: 96
-Tolerance: 2
-Unit: %
-How: Floor seen reaches 96 % at 67 s, when the last goal is reached. The 4 % left is floor no beam has reached.

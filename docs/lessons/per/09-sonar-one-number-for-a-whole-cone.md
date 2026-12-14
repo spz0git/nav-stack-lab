@@ -103,10 +103,3 @@ Q: A glass door in a corridor. What would each sensor see on a real robot, and w
 A: The laser would mostly pass through the glass and report the corridor beyond it. The sonar would hear the door as a wall. A stop that reads both (Control → The safety stop reads → Both) stops for the door, and one that reads the lidar alone drives into it. The lab models no materials, so its glass would reflect both, and Both behaves like the lidar alone. Surfaces like glass are the main reason to fit a sonar ring, and this lesson cannot show them.
 Q: Why is the sonar-only filter overconfident (inside its 2σ band only 77 % of the time)?
 A: There are two reasons. Its expected reading ignores the specular rule, because the map stores no surface normals, so every specular miss is scored by the 0.3 term instead of being predicted. And successive readings of the same wall are not independent, which the tempering by 0.5 only partly accounts for. Both make the weights sharper than the evidence justifies, so the particles cluster more tightly than the error warrants.
-
-## Check yourself
-Q: A sonar reading at 2 m puts 15 cells on its arc, none of them known to be free. What log-odds does each of them get from this reading?
-Answer: 0.13
-Tolerance: 0.01
-Unit: 
-How: $l_\text{arc} = \ln\frac{n + 1}{n - 1} = \ln\frac{16}{14} = 0.134$. It takes four such readings to pass the occupied threshold of 0.5, where a single lidar hit adds 0.85.

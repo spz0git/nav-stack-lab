@@ -45,10 +45,3 @@ Answer: 0
 ## Think about
 Q: Why does the robot with the long lookahead follow the straight legs just as well as the short one?
 A: On a straight path the carrot lies on the same line as the robot, so the angle to it is zero and the robot drives straight. The lookahead only matters when there is something to correct: an error, or a bend in the path. Then it sets how hard the robot turns.
-
-## Check yourself
-Q: In the second experiment (2 m lookahead), what does Cross-track RMS read in the Metrics list when the mission completes?
-Answer: 0.257
-Tolerance: 0.02
-Unit: m
-How: 0.257 m, against 0.018 m with the 0.2 m lookahead. Almost all of it comes from the wide swings after the corners.

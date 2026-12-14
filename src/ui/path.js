@@ -4,36 +4,62 @@
    What the reader has opened is remembered in this browser (localStorage, guarded).
    ============================================================ */
 const LEARN_KEY = 'nav-stack-lab.learn';
-// start: the Start here card is unfolded; pred: predictions picked; why: why causes picked; check: self-checks passed; seen: lessons opened;
-// tried: the experiments pressed per lesson; pre: predictions picked before their experiment's first run ("g:i:j": true)
-const LEARN = {start: true, pred: {}, pre: {}, why: {}, check: {}, seen: {}, tried: {}};
+// start: the Start here card is unfolded; pred: the latest pick per experiment; pre: picks made before their experiment's first run
+// ("g:i:j": true; only these count towards a lesson); why: why causes picked; check: the old self-check passes (read by the
+// migration only, never written); done: lessons that were done under the old rule stay done ({id: 1}); seen: lessons opened;
+// tried: the experiments pressed per lesson; v: the state's version (2: pre and done exist)
+const LEARN = {start: true, pred: {}, pre: {}, why: {}, check: {}, seen: {}, tried: {}, done: {}, v: 0};
 try {
   const s = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
   if (s && typeof s === 'object') Object.assign(LEARN, s);
 } catch (_) {}
-for (const k of ['pred', 'pre', 'why', 'check', 'seen', 'tried']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
+for (const k of ['pred', 'pre', 'why', 'check', 'seen', 'tried', 'done']) if (!LEARN[k] || typeof LEARN[k] !== 'object') LEARN[k] = {};
 // why: only picks 0-2 survive (a why block has three causes); tried: only arrays
 for (const k of Object.keys(LEARN.why)) if (!(LEARN.why[k] === 0 || LEARN.why[k] === 1 || LEARN.why[k] === 2)) delete LEARN.why[k];
 for (const k of Object.keys(LEARN.tried)) if (!Array.isArray(LEARN.tried[k])) delete LEARN.tried[k];
-// Progress: a lesson is started once opened, done once every experiment has been pressed and its self-check passed
+// State version 2 (completion needs a pick before the run). State stored before it: a lesson that met the old rule (every
+// experiment pressed and its Check yourself passed; every lesson had one) is done for good, and a pick stored for an
+// experiment that was run counts as made first. Runs once, on the first lessonState call after the load.
+function learnMigrate() {
+  if (LEARN.v === 2) return;
+  for (const id of Object.keys(LEARN.tried)) {
+    const it = lessonItem(id);
+    if (!it) continue;
+    const n = it.L.tries.length,
+      ran = LEARN.tried[id].filter(j => j < n);
+    if (n > 0 && new Set(ran).size >= n && LEARN.check[id]) LEARN.done[id] = 1;
+    for (const j of ran) if (LEARN.pred[`${id}:${j}`] != null) LEARN.pre[`${id}:${j}`] = true;
+  }
+  LEARN.v = 2;
+  learnSave();
+}
+// Progress: a lesson is started once opened, done once every experiment has been run and every experiment that has a Predict
+// had a pick stored before its run (or it was done under the old rule: LEARN.done)
+const hasPredict = (it, j) => !!(it.L.tries[j][2] && it.L.tries[j][2].predict);
 function lessonState(id) {
+  learnMigrate();
   const it = lessonItem(id);
   if (!it) return {st: 'none'};
   const n = it.L.tries.length,
-    tried = (LEARN.tried[id] || []).filter(j => j < n).length,
-    chk = !it.L.check || !!LEARN.check[id];
-  const done = n > 0 && tried >= n && chk,
-    started = !!LEARN.seen[id] || tried > 0;
-  return {st: done ? 'done' : started ? 'part' : 'none', n, tried, chk};
+    ran = new Set((LEARN.tried[id] || []).filter(j => j < n)),
+    legacy = !!LEARN.done[id],
+    js = [...Array(n).keys()],
+    pj = js.filter(j => hasPredict(it, j)),
+    firstPick = j => legacy || !!LEARN.pre[`${id}:${j}`],
+    p = pj.filter(j => ran.has(j) && firstPick(j)).length,
+    missed = pj.filter(j => ran.has(j) && !firstPick(j)); // run without a counted pick
+  const done = legacy || (n > 0 && ran.size >= n && missed.length === 0),
+    started = !!LEARN.seen[id] || ran.size > 0;
+  return {st: done ? 'done' : started ? 'part' : 'none', n, tried: ran.size, p, q: pj.length, missed};
 }
 // What the circle in front of a lesson means, in words: its tooltip in the list and the strip in the open lesson
 function lessonStateText(id) {
   const s = lessonState(id);
   if (s.st === 'none') return 'Not started: open the lesson to start it';
   const exp = `${s.tried} of ${s.n} experiment${s.n === 1 ? '' : 's'} run`,
-    it = lessonItem(id),
-    chk = it && it.L.check ? (s.chk ? 'Check yourself passed' : 'Check yourself not passed yet') : '';
-  return `${s.st === 'done' ? 'Done' : 'Started'}: ${exp}${chk ? ', ' + chk : ''}`;
+    pre = s.q ? `, ${s.p} of ${s.q} prediction${s.q === 1 ? '' : 's'} made first` : '',
+    miss = s.missed.length ? `; no pick before the run: experiment ${s.missed.map(j => j + 1).join(', ')}` : '';
+  return `${s.st === 'done' ? 'Done' : 'Started'}: ${exp}${pre}${miss}`;
 }
 function learnTried(id, j) {
   const a = LEARN.tried[id] || (LEARN.tried[id] = []);
@@ -42,10 +68,10 @@ function learnTried(id, j) {
     learnSave();
   }
 }
-// Reset: one lesson back to not started (its experiments, its self-check, its predictions), or every lesson
+// Reset: one lesson back to not started (its experiments, its predictions, its done mark), or every lesson
 function learnReset(id) {
   const keys = id ? [id] : null;
-  for (const k of ['seen', 'tried', 'check']) {
+  for (const k of ['seen', 'tried', 'check', 'done']) {
     if (!keys) LEARN[k] = {};
     else delete LEARN[k][id];
   }
@@ -80,7 +106,7 @@ function progressHTML() {
     done = groups.reduce((a, g) => a + g.done, 0),
     part = groups.reduce((a, g) => a + g.part, 0);
   const path = LEARN_PATH.filter(([id]) => lessonState(id).st === 'done').length;
-  const key = `<p class="note pkey"><span><i class="ldot" data-st="none" aria-hidden="true"></i>not started</span><span><i class="ldot" data-st="part" aria-hidden="true"></i>started</span><span><i class="ldot" data-st="done" aria-hidden="true"></i>done</span> A lesson's circle fills once you have pressed each of its experiment buttons and passed its Check yourself.${done || part ? ' <button type="button" class="btn small" id="learn-reset" title="Clear every lesson\'s progress, predictions and self-checks in this browser">Reset all progress</button>' : ''}</p>`;
+  const key = `<p class="note pkey"><span><i class="ldot" data-st="none" aria-hidden="true"></i>not started</span><span><i class="ldot" data-st="part" aria-hidden="true"></i>started</span><span><i class="ldot" data-st="done" aria-hidden="true"></i>done</span> A lesson's circle fills once you have run each of its experiments, with a pick made before the run wherever the experiment asks for a prediction.${done || part ? ' <button type="button" class="btn small" id="learn-reset" title="Clear every lesson\'s progress and predictions in this browser">Reset all progress</button>' : ''}</p>`;
   if (!done && !part) return `<div class="progress" role="group" aria-label="Your progress">${key}</div>`;
   return (
     `<div class="progress" role="group" aria-label="Your progress"><p class="note">${done} of ${n} lessons done${part ? `, ${part} started` : ''} · first pass ${path} of ${LEARN_PATH.length}</p>${key}<div class="pbars">` +
@@ -119,7 +145,7 @@ const LEARN_PATH = [
 ];
 const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 // Minutes for a lesson: all its prose read at 170 words a minute (the body, each experiment's setup, what to see, what
-// it shows and its prediction, the code note, Think about and Check yourself; a formula counts as one word), plus a
+// it shows and its prediction, the code note and Think about; a formula counts as one word), plus a
 // minute per experiment for pressing it and watching the run. The math folded under Show the math is not counted: the
 // time is the read without it. Cached per lesson object.
 const LESSON_WPM = 170,
@@ -135,7 +161,6 @@ function lessonMinutes(L) {
   }
   if (L.code) parts.push(L.code.note);
   for (const [q, a] of L.q || []) parts.push(q, a);
-  if (L.check) parts.push(L.check.q, L.check.how);
   const words = parts
     .filter(Boolean)
     .join(' ')

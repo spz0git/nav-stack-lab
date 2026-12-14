@@ -75,10 +75,3 @@ Q: The fault tolerant time interval was 21 s for the lidar on this route. Is it 
 A: No. It is the time from this fault, at this moment, to this harm. If the lidar fails at 48 s, the window is three seconds. If it fails on an empty floor, there may be no harm at all. A design has to allow for the worst case it can find over the domain, and finding that worst case is one reason for the search in the next lesson.
 Q: The crawl removed the strikes and then got the robot lost. What would a better safe state be?
 A: It could stop where it is and call for help, if stopping there blocks nobody. Or it could first crawl to the nearest place out of the aisles. What counts as a safe state depends on the situation, so a robot that may need one should know where its safe places are.
-
-## Check yourself
-Q: The lidar fails at 30.0 s and the first contact would come at 51.3 s. Detection takes 0.5 s, and slowing from 0.8 to 0.3 m/s at 0.5 m/s² takes the rest of the reaction. How many seconds of the window are left?
-Answer: 19.8
-Tolerance: 0.1
-Unit: s
-How: The window is $51.3 - 30.0 = 21.3$ s. Detection uses 0.5 s, and slowing takes $(0.8 - 0.3)/0.5 = 1$ s. That leaves $21.3 - 0.5 - 1 = 19.8$ s.

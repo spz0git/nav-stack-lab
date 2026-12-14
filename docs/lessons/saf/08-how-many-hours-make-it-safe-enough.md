@@ -88,10 +88,3 @@ Q: Why does the Risk table leave out the refined runs?
 A: They were chosen for being bad. The refinement perturbs the worst runs so far, so their contact rate reflects how the search chose them. Only the random half samples the domain as the sheet describes it. Mixing the refined runs in would overstate the rate by an amount nobody could correct for. Importance sampling is biased too, but its bias is known, and the weights undo it.
 Q: The rate is per hour of operation in the sheet's even mix of worlds. What if real floors are mostly quiet?
 A: Then the domain's mix is wrong, and so is the rate. A robot that spends most of its hours on empty floors has a lower rate per hour than this one, and the same rate per hour spent among people. The exposure, how much time is spent in each kind of world, is part of the estimate. A real safety case measures the exposure in operation and weights the scenario rates by it, in the same way importance sampling weights its runs.
-
-## Check yourself
-Q: No contact in 1.5 hours of operation. Below what rate per hour does the rule of three put the contacts, at 95 %?
-Answer: 2
-Tolerance: 0.05
-Unit: per hour
-How: $3 / 1.5 = 2$ per hour (more exactly $-\ln 0.05 / 1.5 = 2.0$). To bring the bound down to one per thousand hours, you would need about 3 000 hours without a contact.

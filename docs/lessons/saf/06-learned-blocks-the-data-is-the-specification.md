@@ -124,10 +124,3 @@ Q: The fog monitor came on in half a second. What should the robot do when it do
 A: Something that does not depend on the block it no longer trusts. It could slow down, switch the people tracker to the radar, or stop at a safe place and call for help. Lesson 7 measures one such mitigation, an emergency brake that uses the radar alone. A monitor without a reaction repeats the lidar fault of lesson 4, where the stack detected the fault and then did nothing.
 Q: How would you make the policy's monitor see the people it was never trained with?
 A: Describe the input by something that people change. That could be how well the scan agrees with the map (a person is a return the map does not explain), the number of moving returns, or the detector's own output. Each added number lets the monitor see more, and also widens the grey zone around its threshold. The better fix is in the data: runs with people, which the Train tab can collect.
-
-## Check yourself
-Q: In one slice the scan hits 182 people, and the detector finds 164 of them. What is its recall on that slice, in percent?
-Answer: 90
-Tolerance: 0.5
-Unit: %
-How: Recall is $TP / (TP + FN)$ per slice. Here TP = 164 people found and FN = 182 − 164 = 18 missed, so $164 / 182 = 0.901$, about 90 %. People the scan never hits are in neither count, since no detector could find them.

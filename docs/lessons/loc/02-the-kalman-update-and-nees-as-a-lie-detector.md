@@ -60,10 +60,3 @@ Q: Overconfident and underconfident are both inconsistent. Which is more dangero
 A: Overconfident. An overconfident filter rejects or discounts the measurements that would correct it, so the error grows while the reported uncertainty does not. The planner then plans with margins that are too small, around a pose that is wrong. An underconfident filter wastes information and makes the planner over-cautious. That costs performance, but it does not make the robot less safe. For this reason most practitioners tune towards slight underconfidence.
 Q: In the second experiment the error stayed around 30 cm at worst. Why worry about NEES at all if the pose is that good?
 A: The pose is good only because there is a beacon fix every 0.2 s, and that will not always be so. NEES measures the filter itself, in any scenario. Put the same filter where fixes are sparser, where an outage lasts longer, or where a reading is matched to the wrong beacon, and it will fail. A high NEES on an easy log warns you before that happens.
-
-## Check yourself
-Q: The true error is 0.3 m in x, 0.4 m in y and zero in heading, and the filter reports $\Sigma = \operatorname{diag}(0.1^2, 0.1^2, \sigma_\theta^2)$ with no correlations. What is NEES?
-Answer: 25
-Tolerance: 0.5
-Unit: 
-How: $\text{NEES} = e^\top\Sigma^{-1}e = (0.3/0.1)^2 + (0.4/0.1)^2 + 0 = 9 + 16 = 25$. That is far above the 7.8 flag.

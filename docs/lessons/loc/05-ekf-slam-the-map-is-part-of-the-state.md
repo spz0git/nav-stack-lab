@@ -62,10 +62,3 @@ Q: The covariance $P$ becomes dense: every landmark correlated with every other.
 A: No. The correlations carry the information that passes a correction on one landmark to the others. Dropping them (keeping only the diagonal) is known to make EKF-SLAM inconsistent and eventually wrong. The cost is $O(n^2)$ per update. Systems with thousands of features moved to sparse graph formulations for this reason; these keep the same information in a different form.
 Q: What breaks if the beacons were unlabeled in SLAM?
 A: Association breaks, because the map it matches readings against is itself uncertain. A reading from a new beacon can look like a reading from a mapped beacon that has drifted, and the other way round. The level's own Try list under the level bar has an "EKF-SLAM, unlabeled" button that shows the result. Wrong associations do more harm in SLAM than in localization. They corrupt the map, and the map then corrupts every later pose.
-
-## Check yourself
-Q: The robot is at (2, 3) with heading $\theta = 20°$ and sees a new beacon at range 4 m, bearing 40°. What y coordinate does the filter give the new landmark?
-Answer: 6.464
-Tolerance: 0.13
-Unit: m
-How: $m_y = y + r\sin(\theta + b) = 3 + 4 \times \sin 60° = 3 + 3.464 = 6.46$ m. The same reading gives $m_x = 2 + 4\cos 60° = 4$ m.

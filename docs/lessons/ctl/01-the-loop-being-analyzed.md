@@ -44,10 +44,3 @@ Q: The hold delay is half a tick, 25 ms. Why half and not a whole tick?
 A: A zero-order hold applies each command for the whole tick, so while it acts the command is on average 25 ms old. In the frequency domain that is a phase lag of $\omega T/2$, and the analysis uses that. The full tick shows up elsewhere. The controller sees a measurement that is already up to one tick old, which the latency slider adds on top.
 Q: The gains are read by finite differences rather than from formulas. What does that buy?
 A: It works the same way for every built-in tracker, including MPC and Stanley's arctangent. (A controller of your own from the Code tab runs as a black box in a worker, and the Analyze view does not linearize it.) It also reads the gains the code really has, saturations included, at the operating point the robot is at, which may be on a curve. The formulas in the chapters help you understand the loop. The chips report what the code does.
-
-## Check yourself
-Q: On a straight path at $v_0 = 10$ m/s the heading error is $\theta_e = 2°$ (use the small-angle model $\dot e = v_0\,\theta_e$ with $\theta_e$ in radians). How fast is the lateral error growing, in m/s?
-Answer: 0.349
-Tolerance: 0.01
-Unit: m/s
-How: $\theta_e = 2° = 0.0349$ rad; $\dot e = v_0\,\theta_e = 10 \times 0.0349 = 0.349$ m/s.

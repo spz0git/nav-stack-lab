@@ -75,10 +75,3 @@ Q: The search closes poses in 0.2 m × 5° cells. What does a finer heading reso
 A: Finer cells let the search hold more headings for each place. Arrival headings are then more accurate, and fewer feasible routes are thrown away as duplicates. The cost is a larger state space (72 headings now, 360 at 1°) and a larger closed set to search before the shot lands. Cells of 5° are enough here because of the analytic expansion: the shot is continuous and fixes the last few degrees.
 Q: Reverse costs double and a gear change costs 2. What would change if reverse were free?
 A: The planner would reverse whenever that saved a few centimetres, and its plans would have many cusps. Each cusp is a stop and a gear change, which the tracker executes slowly and passengers dislike. The penalties state a preference for smooth forward motion. With them set to zero, the search still finds feasible paths, but unpleasant ones.
-
-## Check yourself
-Q: Wheelbase $L = 0.6$ m, steering lock 32°, and the planner uses 85 % of the lock. What turning radius $1/\kappa = L / \tan\delta$ does it plan with, in metres?
-Answer: 1.167
-Tolerance: 0.025
-Unit: m
-How: $\delta_p = 0.85 \times 32^\circ = 27.2^\circ$; $\tan 27.2^\circ = 0.514$; $0.6 / 0.514 = 1.17$ m

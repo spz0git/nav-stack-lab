@@ -56,10 +56,3 @@ Q: Why does the known-ID EKF recover geometrically rather than in one update?
 A: The gain is $\Sigma H^\top S^{-1}$, and $\Sigma$ is a few centimetres while the innovation is metres. The filter trusts itself more than any one reading, so each update moves a fixed fraction of the remaining error. It would recover in one step only if $\Sigma$ were large. It is not, because nothing told the filter that its uncertainty had changed.
 Q: Could an EKF detect its own kidnapping?
 A: Yes, from the statistics of its innovations. A run of consecutive rejections, or a normalized innovation squared that stays far above its $\chi^2$ expectation, is the same signal the particle filter's fast and slow averages read. A practical EKF stack watches for it and, when it trips, re-initializes from the readings. That amounts to global localization, finding the pose from scratch.
-
-## Check yourself
-Q: A candidate beacon gives an innovation of 0.24 m in range and 0.06 rad in bearing; $S$ is diagonal with $\sigma_r = 0.08$ m and $\sigma_b = 0.03$ rad. What is $d^2$?
-Answer: 13
-Tolerance: 0.3
-Unit: 
-How: $d^2 = (0.24/0.08)^2 + (0.06/0.03)^2 = 9 + 4 = 13$. That is above 9.21, so the reading is rejected.

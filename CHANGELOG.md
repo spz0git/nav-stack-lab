@@ -10,6 +10,14 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
   and "What you will see" stays closed; the verdict and that text appear once you press Run. You can change your pick as
   often as you like before the run. A run without a pick says so, and a pick made after the run shows its verdict but is
   marked as not counting.
+- Until you have run an experiment that asks for a prediction, its "What you will see" text is hidden entirely, so the
+  answer is no longer one click below the question. Experiments without a prediction show it as before.
+- The "Check yourself" question at the end of each lesson, where you typed a number, is gone from all 66 lessons, and so is
+  its step in the list of what to do to finish a lesson.
+- A lesson now counts as done when you have run every experiment and, for each experiment that asks for a prediction, picked
+  an answer before running it. Running first and picking afterwards still shows the verdict but does not count. The checklist
+  at the top of the lesson and the lesson's tooltip name any experiment that was run without a pick; Reset the lesson to redo
+  it. Lessons you had already finished stay finished.
 
 ## v89 · 2026-12-14
 

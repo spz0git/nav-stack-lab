@@ -55,10 +55,3 @@ Q: The 1 m response is normalized per metre and looks "better". Is a saturated l
 A: No. It is slower, so on a curve it strays further before the correction catches up. While it is saturated, the controller also has no steering left for anything else that happens. A planner that leaves the tracker some steering margin, such as Hybrid A* with its 85 % rule, keeps the tracker in the linear regime.
 Q: What does a describing function assume, and when does it fail?
 A: It assumes that the loop filters out the harmonics the nonlinearity creates, so that only the fundamental frequency matters. It fails when the loop passes harmonics, which is rare for these low-pass vehicle loops. It also says nothing about behaviour that is not sinusoidal, such as the first swerve after a step. The time-domain simulation shows that directly.
-
-## Check yourself
-Q: An actuator saturates at $u_\text{max} = 1$ and is driven by a sine of amplitude $A = 2$. What is the describing-function gain $N(A)$ of the saturation?
-Answer: 0.609
-Tolerance: 0.012
-Unit: 
-How: $u_\text{max}/A = 0.5$; $N = \frac{2}{\pi}\bigl[\arcsin 0.5 + 0.5\sqrt{1 - 0.25}\bigr] = \frac{2}{\pi}(0.5236 + 0.4330) = 0.609$.

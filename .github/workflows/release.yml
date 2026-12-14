@@ -51,7 +51,7 @@ jobs:
             [ -n "$SHA" ] || { echo "::error::No commit on main has version $N in src/version.json"; exit 1; }
           fi
           DATE=$(git show "$SHA:src/version.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).date))')
-          git show "$SHA:CHANGELOG.md" | awk -v h="## $TAG · " 'index($0, h) == 1 {on = 1; next} on && /^## / {exit} on' > notes.md
+          git show "$SHA:CHANGELOG.md" | awk -v h="## $TAG · " 'index($0, h) == 1 {on = 1; next} on && /^## / {on = 0} on' > notes.md
           [ -s notes.md ] || { echo "::error::CHANGELOG.md at ${SHA:0:7} has no section for $TAG"; exit 1; }
           mkdir -p asset
           git show "$SHA:dist/nav-stack-lab.html" > asset/nav-stack-lab.html

@@ -64,10 +64,3 @@ Q: Where does the slow tail at $k_i = 0.4$ come from?
 A: The integrator adds a new closed-loop pole near $s \approx -k_i/k_p$, here −0.2. The integral state must reach the value that cancels the bias, and it fills at a rate set by $k_i$ times the error, so a small $k_i$ fills it slowly. The pole is real and slow, so it adds a creep and no ringing.
 Q: The car's loop leaves a standing residual of 28 %. How many metres is that for a 2° misalignment at 0.6 m/s?
 A: The bias unit is the lateral error per radian of actuator bias, with the loop's gains. A misalignment of 2° is 0.035 rad, so for this car and these gains the standing offset is $0.28 \times 0.035 \approx 0.01$ m, roughly 1 cm. The chip "Left over from a 2° misalignment" reads 1.0 cm. The offset is small, but it never goes away. At highway speed the same misalignment would leave tens of centimetres, so every production lane-keeping loop has integral action or an explicit estimate of the bias.
-
-## Check yourself
-Q: A PD tracker with lateral gain $K_e = 2.5$ rad/s per metre faces a constant turn-rate bias $d = 0.1$ rad/s. What standing error does it settle at, in cm?
-Answer: 4
-Tolerance: 0.1
-Unit: cm
-How: $e_\text{ss} = d/K_e = 0.1/2.5 = 0.04$ m = 4 cm.

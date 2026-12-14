@@ -52,10 +52,3 @@ Q: Why is the low-frequency part of the curve compressed?
 A: Two integrators make $|L|$ infinite as $\omega \to 0$, so the true curve runs off to infinity along the negative real axis. The display maps the radius through $\log_2(1 + |L|)$. That leaves the unit circle and −1 in place and brings the tail back onto the screen. The linear switch shows the raw curve for comparison.
 Q: Delay rotates the curve but leaves the magnitude alone. Why can it still make $M_s$ huge?
 A: $M_s$ is one over the smallest distance to −1. A rotation moves each point of the curve along a circle of fixed radius $|L|$. If that circle passes through −1, enough rotation brings the distance to zero while the magnitude stays the same. In vehicle loops, delay is therefore a bigger robustness problem than gain.
-
-## Check yourself
-Q: An extra delay of 0.08 s is added to a loop. By how many degrees does the Nyquist point at $\omega = 6$ rad/s rotate clockwise?
-Answer: 27.5
-Tolerance: 0.6
-Unit: °
-How: $\omega\,\Delta T = 6 \times 0.08 = 0.48$ rad $= 0.48 \times 180/\pi = 27.5°$.

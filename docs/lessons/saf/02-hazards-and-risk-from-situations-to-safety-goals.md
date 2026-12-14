@@ -117,10 +117,3 @@ Q: Why does the speed planner's exposure go up while its severity goes down?
 A: It gets the lower speeds by waiting near people. It slows behind a walker, or holds at an aisle end while someone crosses, and each wait is time within 2 m. A design that drove round people at a distance would lower both. The planning lessons try this with answers at the level of the route, and the routes get longer.
 Q: The integrity level falls one step for each step down on any scale. If a hazardous event is rated at the top of all three scales, what single change gives the largest reduction?
 A: Any one step down on any scale lowers the level by one, so on paper no single change does more than another. In practice a design can usually change severity and controllability, while exposure is set mostly by the domain and the mission. Lowering the speed limit near people moves severity. A warning light or sound that makes people look up moves controllability.
-
-## Check yourself
-Q: On the busy floor with the speed planner, a person was within 2 m for 33.4 s of the 121.1 s the mission ran. What is the exposure to that situation, in percent?
-Answer: 27.6
-Tolerance: 0.3
-Unit: %
-How: $E = T_s / T_{op} = 33.4 / 121.1 = 0.276$, which is 27.6 %.

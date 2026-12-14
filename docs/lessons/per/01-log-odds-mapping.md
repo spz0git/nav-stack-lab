@@ -53,10 +53,3 @@ Q: A person stands still in a corridor for ten seconds. What happens to the map 
 A: Their hits land in the same cells for a hundred scans, and the cells saturate at +4, so the person becomes a wall in the map. The people detector looks only at hits the map cannot explain, so it drops the track. When the person walks away, each of those cells needs about ten free beams to be erased. Until then the planner routes around an obstacle that has left. Real stacks keep moving obstacles in a separate layer with a short memory to avoid this.
 Q: Could the map be built in the true frame instead?
 A: Only in a simulator. A real robot has only its estimate of the pose, and the map inherits whatever error the estimate has. There are two options. One is to make the estimate good, with beacons or loop closure. The other is to estimate the pose against the map while the map is built (SLAM). Then the map and the pose at least agree with each other, even when both are off.
-
-## Check yourself
-Q: A cell starts at $l = 0$, is the end point of 3 returned beams (+0.85 each) and is then crossed by 5 beams (−0.4 each). What is its log-odds afterwards?
-Answer: 0.55
-Tolerance: 0.01
-Unit: 
-How: $l = 3 \times 0.85 - 5 \times 0.4 = 2.55 - 2.0 = 0.55$. That is just above the 0.5 threshold, so the cell is still occupied.

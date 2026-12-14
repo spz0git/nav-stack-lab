@@ -45,10 +45,3 @@ Answer: 2
 ## Think about
 Q: Why not make every cell within 1 m of a shelf lethal, to be safe?
 A: Many aisles are less than 2 m wide, so no cell in them would be allowed and the planner would find no path. Lethal cells are a hard rule for what the robot's body cannot do; the band is a soft preference that gives way when it has to. Keeping the two separate lets the robot use narrow aisles and still prefer wide ones.
-
-## Check yourself
-Q: In the first experiment (no band), what does Wall clearance read at the end of the mission?
-Answer: 0.08
-Tolerance: 0.02
-Unit: m
-How: 0.08 m: the robot's body came within 8 cm of a shelf. With the default band it was 0.27 m.

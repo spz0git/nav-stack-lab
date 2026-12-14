@@ -58,10 +58,3 @@ Q: The MPC's speed loop and the open chain reach the reference in the same time.
 A: It bought two things. The first is disturbance rejection. A slope, a load or a weak battery would slow the open chain, and the loop would make up for it. The second is consistency between speed and steering. The MPC plans both together, so the speed it predicts is the speed its lateral plan assumes. The step response alone shows neither; you would need a disturbance to see them.
 Q: How would you identify $\tau$ on a real vehicle?
 A: As in the first experiment. Command a small speed step, log the measured speed, and fit $1 - e^{-t/\tau}$. For a quick estimate, divide the 10–90 % rise time by 2.2. Repeat this at several speeds and loads. If $\tau$ varies, give the MPC's model the slowest value and use the fastest in the margin analysis.
-
-## Check yourself
-Q: The speed actuator is a first-order lag with $\tau = 0.45$ s and no delay. What is the 10–90 % rise time of its step response, in seconds?
-Answer: 0.99
-Tolerance: 0.02
-Unit: s
-How: Rise time $\approx 2.2\tau = 2.2 \times 0.45 = 0.99$ s.

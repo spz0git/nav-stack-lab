@@ -56,10 +56,3 @@ Q: Could the controller be tuned to be less sensitive to the estimate's jumps?
 A: Yes. A lower crossover filters out more of the high-frequency noise in the estimate, but tracking becomes slower. This is the usual trade-off on a real vehicle, where the bandwidth of the lateral loop is often limited by localization noise more than by delay. The better fix is upstream, in the estimate. It can be made smoother with a filter that spreads each beacon correction over several ticks, or more accurate with a better sensor.
 Q: With dead reckoning the true error grows while the estimated error stays zero. Which one should a safety monitor watch?
 A: On a real vehicle it can watch neither. The truth is unknown, and the estimated error is zero by construction. A monitor watches the estimator's own consistency instead, through NEES or the statistics of its innovations (the differences between each reading and what the filter expected). It also watches the loop's commands. If the loop holds a steady steering angle on a path it believes is straight, the estimate and the world have drifted apart.
-
-## Check yourself
-Q: Pure pursuit tracks a straight path through an estimator whose lateral estimate carries a constant +3 cm bias ($e_\text{est} = e + 3$ cm). Once the loop has settled, how far is the true vehicle from the path, in cm?
-Answer: 3
-Tolerance: 0.1
-Unit: cm
-How: A constant (zero-frequency) estimate error is tracked. The loop drives $e_\text{est} = e + 3$ cm to zero, so $e = -3$ cm, which is 3 cm off the path.

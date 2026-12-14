@@ -68,10 +68,3 @@ Q: The Grippy preset is kinematic to within 3 % below 2 m/s. When would the lab 
 A: When $K_{us}v^2$ is no longer small against $L$. With $K_{us} = 0.0046$ rad/(m/s²) the gain falls by 10 % at about 3.8 m/s, and the characteristic speed is 11.5 m/s. The kinematic model serves small, slow robots on good floors. Road cars, racing robots and anything on a slippery surface need the dynamic one.
 Q: The tracker steers harder in a turn to make up for the slip. Why does it still lag?
 A: It only reacts to the error that the slip has already caused. A feedforward that knew the car understeers would add $K_{us}a_y$ of steering in advance, as production lane-keeping controllers do. The trackers here feed forward only the path curvature, through the kinematic $L/R$.
-
-## Check yourself
-Q: A car with $m = 1500$ kg, $L = 2.7$ m, $l_f = 1.2$ m, $l_r = 1.5$ m, $C_f = 80\,000$ N/rad, $C_r = 100\,000$ N/rad: what is its characteristic speed $v_{ch} = \sqrt{L/K_{us}}$, in m/s?
-Answer: 26.83
-Tolerance: 0.5
-Unit: m/s
-How: $K_{us} = (m/L)(l_r/C_f - l_f/C_r) = 555.6 \times (1.875 \times 10^{-5} - 1.2 \times 10^{-5}) = 0.00375$ rad/(m/s²), so $v_{ch} = \sqrt{2.7/0.00375} = \sqrt{720} = 26.8$ m/s.

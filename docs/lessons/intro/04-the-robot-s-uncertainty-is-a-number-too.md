@@ -46,10 +46,3 @@ Answer: 1
 ## Think about
 Q: A filter that reports a 2σ band of ±10 m is almost always consistent. Why is that not good enough?
 A: Consistency only says that the band is honest, not that it is small. A robot that knows it is somewhere within 10 m cannot plan through a 2 m aisle. You want both: a small error and a band that matches it. In lesson 2, dead reckoning's position error stayed inside its band most of the time (for the first two minutes: 78 to 100 % on seeds 7, 2, 3, 4 and 5), and that band was metres wide.
-
-## Check yourself
-Q: In the first experiment, how wide is the 2σ band on the Position error plot, measured from zero to its top edge?
-Answer: 5
-Tolerance: 1
-Unit: cm
-How: The band's top edge stays at about 0.05 m, 5 cm, for the whole run: with a beacon reading every fifth of a second, the filter's uncertainty never has time to grow.

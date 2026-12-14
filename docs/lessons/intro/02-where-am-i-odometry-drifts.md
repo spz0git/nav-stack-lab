@@ -46,10 +46,3 @@ Answer: 0
 ## Think about
 Q: The robot reports the same rectangle lap after lap. If you were standing on the floor, how could you tell that it is lost?
 A: Only by comparing it with something outside the robot: a mark on the floor, a wall it should be next to, or a sensor that measures position directly. The robot's own numbers agree with each other perfectly; that is exactly why dead reckoning cannot detect its own drift.
-
-## Check yourself
-Q: In the first experiment, read the Position error plot. What is the largest position error in the first two minutes?
-Answer: 5.5
-Tolerance: 0.5
-Unit: m
-How: The curve peaks at about 5.5 m between 90 and 100 s, then falls as the lap brings the robot back towards the middle. Seeds other than 7 peak elsewhere, between 3.4 and 5.9 m.

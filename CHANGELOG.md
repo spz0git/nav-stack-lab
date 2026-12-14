@@ -21,6 +21,14 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
   how often the planner replans, how the paths meet the cost band, which legs of the A* search stay narrow, the long
   lookahead's error on straight legs and the yields and contacts with people. Lesson 9 calls delay "a frequent reason" for
   a wobble, not the most common one.
+- Until you have run an experiment that asks for a prediction, its "What you will see" text is hidden entirely, so the
+  answer is no longer one click below the question. Experiments without a prediction show it as before.
+- The "Check yourself" question at the end of each lesson, where you typed a number, is gone from all 66 lessons, and so is
+  its step in the list of what to do to finish a lesson.
+- A lesson now counts as done when you have run every experiment and, for each experiment that asks for a prediction, picked
+  an answer before running it. Running first and picking afterwards still shows the verdict but does not count. The checklist
+  at the top of the lesson and the lesson's tooltip name any experiment that was run without a pick; Reset the lesson to redo
+  it. Lessons you had already finished stay finished.
 
 ## v89 · 2026-12-14
 

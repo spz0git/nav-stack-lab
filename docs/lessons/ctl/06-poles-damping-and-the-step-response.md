@@ -54,10 +54,3 @@ Q: Why does the root locus use a gain scale of ×0.06 to ×16 rather than the ga
 A: The locus shows how the poles move if the whole controller is scaled. An unknown plant gain, from the tyres or a different speed, has the same effect. The point where the locus crosses into the right half plane gives the gain margin as a factor. Scaling $k_e$ and $k_\theta$ separately would need two loci, each answering a different question.
 Q: On the car, what plays the role of $v_0^2 k_e$?
 A: The same spring, multiplied by the plant gain $g = v_0/L$, so $\omega_n = v_0\sqrt{g\,k_e}$. The car's loop stiffens with speed faster than the diff-drive's. The gain-scheduling lesson deals with that, and chapter 1 covers the other ways speed changes the vehicle.
-
-## Check yourself
-Q: Rear-wheel feedback runs on the diff-drive at $v_0 = 1$ m/s with $k_e = 4$ and $k_\theta = 2$. What is the 2 % settling time $t_s \approx 4/(\zeta\,\omega_n)$, in seconds?
-Answer: 4
-Tolerance: 0.1
-Unit: s
-How: $\omega_n = v_0\sqrt{k_e} = 1 \times 2 = 2$ rad/s; $\zeta = k_\theta/(2\sqrt{k_e}) = 2/4 = 0.5$; $t_s = 4/(0.5 \times 2) = 4$ s.

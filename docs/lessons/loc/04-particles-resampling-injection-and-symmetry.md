@@ -68,10 +68,3 @@ Q: Why is the lidar likelihood multiplied by 0.4 before it enters the weights?
 A: Twenty-four beams treated as independent evidence give a likelihood so sharply peaked that one particle wins every update, and the set collapses onto its sampling noise. The beams are not independent, because neighbouring beams hit the same wall. Tempering is a crude correction for counting the same evidence more than once. In the particle filter it plays the part that keeping $\Sigma$ consistent plays in the EKF.
 Q: When the set holds two clusters, the mean lies between them. What should the planner do with that?
 A: Nothing, because the mean is in a place where the robot certainly is not. The reported $\Sigma$ is enormous in that case, which is the right signal. The lost guard reads it, stops the mission and turns the robot in place until one cluster wins. An estimator that reported the biggest cluster instead would give the planner a pose to use, but it would hide that the robot may be in the other cluster.
-
-## Check yourself
-Q: In a set of 400 particles, 10 particles each hold weight 0.05 and the other 390 share the remaining 0.5 equally. What is $N_\text{eff}$?
-Answer: 39
-Tolerance: 0.8
-Unit: 
-How: $\sum w^2 = 10 \times 0.05^2 + 390 \times (0.5/390)^2 = 0.025 + 0.00064 = 0.02564$. Then $N_\text{eff} = 1/0.02564 = 39$. That is below $N/2 = 200$, so the filter resamples.

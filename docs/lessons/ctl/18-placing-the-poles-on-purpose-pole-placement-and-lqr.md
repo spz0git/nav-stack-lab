@@ -83,10 +83,3 @@ Q: Both methods ignore the hold, the latency and the actuator lag. Where do the 
 A: They show in the gap between the textbook gains and the gains the what-if needs, which grows with the pair's speed. They also show in the margins the chips compute. A designer can keep the pair slow compared with the delay; a rule of thumb is $\omega_n$ below about a fifth of $1/T_\text{delay}$. Or the designer can put the delay in the model, with a Padé approximation or a discrete-time design, and place the poles or optimize with the delay included.
 Q: Rear-wheel feedback's defaults sit at $\zeta$ 0.61 with 9 % overshoot. Which of the designs here would you apply, and what would you check before trusting it?
 A: The first LQR design ($\zeta$ 1, no overshoot, settled in 3.6 s, $k_e$ 3.8, $k_\theta$ 3.8) is a reasonable choice for a straight path. Before trusting it, check the step test in the simulator, the delay margin in the chips, a curve (lesson 13) and a higher speed (lesson 10). None of these is in the two-integrator model the design came from.
-
-## Check yourself
-Q: LQR on the diff-drive at $v_0 = 0.8$ m/s ($g = 1$) with $q_e = 1$, $q_\theta = 0.5$, $r = 0.1$. What is $K_\theta = \sqrt{q_\theta/r + 2v_0\sqrt{q_e/r}/g}$?
-Answer: 3.17
-Tolerance: 0.03
-Unit: 1/s
-How: $q_\theta/r = 5$; $\sqrt{q_e/r} = \sqrt{10} = 3.162$; $2 \times 0.8 \times 3.162 = 5.06$; $K_\theta = \sqrt{5 + 5.06} = \sqrt{10.06} = 3.17$

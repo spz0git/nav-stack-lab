@@ -46,10 +46,3 @@ Answer: 1
 ## Think about
 Q: The planner runs once per goal, but the controller runs every tick. Why not plan every tick too?
 A: On L1 and L2 nothing changes while the robot drives, so a new plan would be the same as the old one. Planning also costs more than control: A* looked at thousands of cells for one path. Real stacks plan again when something changes (a new obstacle, a person, the robot drifting off its path), and the lesson on replanning shows when.
-
-## Check yourself
-Q: Open the lesson again and press the first experiment. Before the robot has moved, how long is the first path, according to Last plan in the Metrics list?
-Answer: 12.8
-Tolerance: 0.1
-Unit: m
-How: The Last plan reads “Straight · 12.8 m”. The robot starts at (2, 2) and goal 1 is at (10, 12), so the straight line is $\sqrt{8^2 + 10^2} = 12.8$ m.

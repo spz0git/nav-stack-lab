@@ -53,10 +53,3 @@ Q: Which is more dangerous: 0.2 s of latency on the beacons or on the lidar?
 A: On this floor, latency on the lidar. Late beacons bias the pose by 16 cm, which the planner tolerates. A late lidar breaks the people tracker's association, and the planner then reacts to ghosts. In general, latency does the most harm on the sensor that feeds the consumer with the tightest gate.
 Q: What would a lagged-state filter need to store?
 A: It stores the pose estimate, or the odometry increments, over at least the maximum latency. A reading stamped at $t - T_s$ can then be applied to the state at $t - T_s$, and the increments since then replayed. At 20 Hz and 0.3 s that is six poses, which cost almost nothing to store. The hard part is putting a timestamp on every reading in the stack.
-
-## Check yourself
-Q: The robot drives at 1.2 m/s toward a beacon straight ahead and the sensor latency is 0.25 s. By how much does each range reading disagree with the filter's prediction, in metres?
-Answer: 0.3
-Tolerance: 0.01
-Unit: m
-How: $\nu \approx v\,T_s = 1.2\ \text{m/s} \times 0.25\ \text{s} = 0.30$ m, for every reading and in the same direction.

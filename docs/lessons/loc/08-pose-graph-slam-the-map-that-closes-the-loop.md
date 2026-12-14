@@ -101,10 +101,3 @@ Q: Loop closures alone on wheel odometry found thirteen closures, twelve of them
 A: Candidates are chosen by the chain's own estimate of where the keyframes are, and ICP converges only from a guess within half a metre or so. Early on, the robot drives back past keyframes it laid down seconds before. They are close in the chain and in the world, and the drift is still under a metre, so the guess is good. After that the robot is in rooms it has not seen, where there is nothing to close onto. By the far end the chain is almost 3 m off, and a return would have had to find the outbound keyframes from a guess that far wrong. Real systems add place recognition, which proposes closures from what the scan looks like, whatever the pose estimate says.
 Q: Scan-to-map matching without any loop closure did as well as the full method on this tour. When would the graph matter more?
 A: It matters when the robot is away from mapped space long enough for the matcher's reference to have drifted too. An example is a long corridor out to a far wing and back, where on the return the robot finds the outbound map rotated by the drift. The matcher then aligns consistently to a wrong reference. Only a closure, which compares two scans directly, reveals the inconsistency. Only the optimization then fixes the past poses and the map built from them.
-
-## Check yourself
-Q: A graph of 199 keyframes has three unknowns per pose. With the first pose fixed, how many unknowns does the optimization solve for?
-Answer: 594
-Tolerance: 0
-Unit: unknowns
-How: $3 \times 199 = 597$ in all. Fixing the first pose removes its three, which leaves 594. (The lab keeps them and adds a huge prior instead, which comes to the same.)

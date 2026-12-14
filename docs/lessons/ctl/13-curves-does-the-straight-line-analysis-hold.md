@@ -56,10 +56,3 @@ Q: Which trackers would show an offset on a curve, and how big?
 A: Any law whose steady steering has to come from a standing error. Stanley does (through the front-axle error), and so does a pure lateral PD on $e$ and $\theta_e$ without feedforward. The offset is the steady steering angle divided by the lateral gain, $\delta_0/K_e$ in the car's units. Rear-wheel feedback's feedforward and pure pursuit's carrot geometry supply $\delta_0$ without an error. An integrator would remove the offset slowly.
 Q: The car saturated its steering rate on the 4 m circle. What does that imply for the planner?
 A: The planned curvature should leave some steering in reserve, which is what the 85 % rule in Hybrid A* does. A path planned at full lock leaves nothing for a step, and to the tracker every disturbance looks like a step.
-
-## Check yourself
-Q: The diff-drive at $v_0 = 1.2$ m/s settles on a circle of radius $R = 3$ m. What steady turn rate $u_0 = v_0/R$ must it hold, in rad/s?
-Answer: 0.4
-Tolerance: 0.01
-Unit: rad/s
-How: $u_0 = v_0/R = 1.2/3 = 0.4$ rad/s.

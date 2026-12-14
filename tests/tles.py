@@ -36,23 +36,25 @@ async def main():
           return {tries,whys,other,bad};}""")
         print('WHYS',wy); errs+=['WHYS '+x for x in wy['bad']]
         if wy['tries']!=23 or wy['whys']!=23: errs.append(f"WHYS count {wy['whys']} of {wy['tries']}, want 23 of 23")
-        # the self-check: exact is right, within 5 % is close enough with the exact value shown, beyond is not; a count
-        # (Tolerance 0) stays exact
-        async def check(h,v):
-            await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(300)
-            g,k=h[7:].split(':'); d=pg.locator(f'#learnview .selfcheck[data-ck="{g}:{int(k)-1}"]'); await d.locator('input').fill(v); await d.locator('.sc-go').click()
-            r=d.locator('.sc-res'); return (await r.get_attribute('class')).split()[-1], (await r.inner_text())[:40]
         # let the page settle first: the last control lesson's analysis and its debounced write of the setup link to the
         # hash (urlstate.js) can land after the lesson link below and switch the page back to Analyze
         for _ in range(200):
             if not await pg.evaluate('window.__an.AN.busy'): break
             await pg.wait_for_timeout(100)
         await pg.wait_for_timeout(600)
-        sc={v:await check('lesson=saf:2',v) for v in ['27.6','28','26.5','30']}
-        sc['count 595']=await check('lesson=loc:8','595')
-        print('SELFCHECK',sc)
-        want={'27.6':('ok','Right.'),'28':('ok','Close enough'),'26.5':('ok','Close enough'),'30':('no',''),'count 595':('no','')}
-        errs+=[f'SELFCHECK {v}: {sc[v]}' for v,(k,t) in want.items() if sc[v][0]!=k or not sc[v][1].startswith(t)]
+        # leave the page on a simulator lesson (the reload below keeps the hash, and a control lesson's Analyze view would switch the level)
+        await pg.evaluate("location.hash='lesson=loc:8'"); await pg.wait_for_timeout(300)
+        # ux-edu-review s4 r10, r11: no lesson has a Check yourself (no data, no .selfcheck, no number input, no strip step), and
+        # lessonMinutes counts no check text
+        nc=await pg.evaluate("""()=>{const A=window.__an,bad=[];let n=0;
+          for(const G of A.LESSON_GROUPS())for(const L of G.items){n++;if(L.check)bad.push('data '+L.t);}
+          if(document.querySelector('#learnview .selfcheck, #learnview input[inputmode="decimal"]'))bad.push('dom');
+          if(/Check yourself/.test(document.getElementById('learnview').textContent))bad.push('text');
+          const L=A.LESSON_GROUPS()[0].items[1],m0=A.lessonMinutes({...L}),m1=A.lessonMinutes({...L,check:{q:'word '.repeat(3400),how:'word '.repeat(3400)}});
+          if(m0!==m1)bad.push('minutes count check text '+m0+' '+m1);
+          return {n,bad};}""")
+        print('NOCHECK',nc['n'],'lessons',nc['bad'][:3]); errs+=['NOCHECK '+x for x in nc['bad']]
+        if nc['n']!=66: errs.append(f"NOCHECK lessons {nc['n']}")
         # "Run experiment <n>" (think-first s1 r1-r6): a Try with a Predict has its button directly below the answers,
         # dimmed, until its pick; the card head has no button. One without a Predict keeps its button in the head (or the
         # tries row) with its own label at full strength. Not disabled, named "Run experiment <n>, pick an answer first".
@@ -123,26 +125,26 @@ async def main():
         await pc.goto(page_url('#lesson=intro:4')); await pc.wait_for_timeout(900)
         r=await pc.evaluate("""()=>{const A=window.__an; const st=[...document.querySelectorAll('.lgroup[data-sys="intro"] details.lesson')].map(d=>[d.querySelector('.ltitle').firstChild.textContent.replace(/\\u2019/g,"'"),d.querySelector('.ldot').dataset.st]);
           const o=document.querySelector('details.lesson[open]'); return {st, open:o&&o.querySelector('.ltitle').firstChild.textContent.replace(/\\u2019/g,"'"), pred:[...o.querySelectorAll('.pred-opt')].map(b=>b.getAttribute('aria-pressed')).join(),
-            why:[...o.querySelectorAll('.why-opt')].map(b=>b.getAttribute('aria-pressed')).join(), chk:o.querySelector('.selfcheck input')?.value}}""")
+            why:[...o.querySelectorAll('.why-opt')].map(b=>b.getAttribute('aria-pressed')).join(), legacy:A.LEARN.done['intro:3']===1&&A.LEARN.v===2&&A.LEARN.pre['intro:3:0']===true&&!A.LEARN.pre['intro:3:1'],tip:o.querySelector('summary').title}}""")
         want={t:'none' for t in OLD+['Find your way around']}; want[OLD[3]]='done'; want[OLD[5]]='part'
         got={t:s_ for t,s_ in r['st']}
         if got!=want: errs.append(f'STORED states {got}')
-        if r['open']!=OLD[3] or r['pred'].split(',')[:3]!=['false','true','false'] or r['why'].split(',')[:3]!=['false','false','true'] or not r['chk']: errs.append(f'STORED open lesson {r}')
+        if r['open']!=OLD[3] or r['pred'].split(',')[:3]!=['false','true','false'] or r['why'].split(',')[:3]!=['false','false','true'] or not r['legacy']: errs.append(f'STORED open lesson {r}')
         if pe: errs.append(f'STORED errors {pe[:1]}')
-        print('STORED',r['open'],'pred',r['pred'],'why',r['why'],'check',r['chk']); await pc.close()
+        print('STORED',r['open'],'pred',r['pred'],'why',r['why'],'legacy done',r['legacy'],r['tip']); await pc.close()
         # the lessons' own cross-links: each lsref whose text is a lesson's title points at that lesson (nothing moved)
         ls=await pg.evaluate("""()=>{const A=window.__an,all={};for(const G of A.LESSON_GROUPS())G.items.forEach((L,i)=>{all[L.t.replace(/<[^>]+>/g,'')]=G.id+':'+(i+1)});
           const bad=[];let n=0;for(const G of A.LESSON_GROUPS())for(const L of G.items){const d=document.createElement('div');d.innerHTML=L.b;
             d.querySelectorAll('a.lsref').forEach(a=>{n++;const m=/#lesson=(\\w+:\\d+)/.exec(a.getAttribute('href'));const t=a.textContent.trim();if(all[t]&&all[t]!==m[1])bad.push(t+' '+m[1]+' vs '+all[t]);if(!m||!all[t]&&!Object.values(all).includes(m[1]))bad.push('dead '+a.getAttribute('href'));});}
           return {n,bad};}""")
         print('LSREF',ls['n'],'links'); errs+=['LSREF '+x for x in ls['bad']]
-        # s18 r3, r6: the tour's steps and their areas, the labels it names, Check yourself, its length, the first pass and Start here
+        # s18 r3, r6: the tour's steps and their areas, the labels it names, its length, the first pass and Start here
         tr=await pg.evaluate("""()=>{const A=window.__an,L=A.LESSON_GROUPS()[0].items[11];return {tour9:L.tries[8]&&L.tries[8][1].tour===true&&Object.keys(L.tries[8][1]).length===1,first:!!L.first,tries:L.tries.map(t=>[t[0],t[1].show,!!t[1].sim,!!(t[2]&&(t[2].predict||t[2].why)),!!(t[2]&&t[2].about)]),check:!!L.check,q:(L.q||[]).length,level:L.level,
           min:document.querySelector('details.lesson[data-l="intro:11"] .lmin').textContent,path:[...document.querySelectorAll('ol.path li a')].map(a=>a.textContent).slice(0,3)}}""")
         areas=[t[1] for t in tr['tries']]
         # the eight Show me Tries, then the ninth, "Take the tour" (cfg {"tour": true}; think-first s21 r4)
         if areas!=['map','transport','status','plots','tabs','modes','learn','layers',None] or [t[2] for t in tr['tries']]!=[False]*7+[True,False] or any(t[3] or not t[4] for t in tr['tries']) or tr['tries'][8][0]!='Take the tour' or not tr['tour9']: errs.append(f'TOUR steps {tr["tries"]}')
-        if not tr['first'] or not tr['check'] or tr['q']<2 or tr['level']!=1: errs.append(f'TOUR shape {tr}')
+        if not tr['first'] or tr['check'] or tr['q']<2 or tr['level']!=1: errs.append(f'TOUR shape {tr}')
         # s18 r3: each Show me step's text (its About, which the label repeats) is one to three sentences
         ab=await pg.evaluate("window.__an.LESSON_GROUPS()[0].items[11].tries.map(t=>(t[2].about||'').replace(/<[^>]+>/g,'').split(/(?<=[A-Za-z0-9\\u201d\\u2019)])[.!?](?:\\s|$)/).filter(x=>x.trim()).length)")
         if not all(1<=n<=3 for n in ab): errs.append(f'TOUR sentences per step {ab}')
@@ -187,12 +189,12 @@ async def main():
         # will see" closed, says "Picked:", undims the button, can be changed (the last is stored, LEARN.pre set)
         pk=await pg.evaluate("""()=>{const bad=[];let n=0;
           document.querySelectorAll('#learnview .predict').forEach(div=>{n++;const pk=div.dataset.pk,o=[...div.querySelectorAll('.pred-opt')],see=div.nextElementSibling,b=div.querySelector('button[data-try]');
-            if(!see||see.tagName!=='DETAILS'||see.open)bad.push('see open before '+pk);
+            if(!see||see.tagName!=='DETAILS'||see.open||!see.hidden||see.getBoundingClientRect().height>0)bad.push('see shown before '+pk);
             o[o.length-1].click();o[0].click();
             const k=pk.split(':'),pr=window.__an.LESSON_GROUPS().find(g=>g.id===k[0]).items[+k[1]].tries[+k[2]][2].predict;
             if(o.some(x=>x.classList.contains('ok')||x.classList.contains('no')))bad.push('mark before run '+pk);
             if(o.map(x=>x.getAttribute('aria-pressed')).join()!==o.map((_,i)=>String(i===0)).join())bad.push('pressed '+pk);
-            if(see.open)bad.push('see opened by a pick '+pk);
+            if(see.open||!see.hidden)bad.push('see shown by a pick '+pk);
             if(!div.querySelector('.pred-res').textContent.startsWith('Picked: "'))bad.push('picked line '+pk+': '+div.querySelector('.pred-res').textContent.slice(0,30));
             if(b.classList.contains('nudge')||b.hasAttribute('aria-label')||b.hasAttribute('title'))bad.push('nudge kept '+pk);
             if(window.__an.LEARN.pred[pk]!==0||window.__an.LEARN.pre[pk]!==true)bad.push('stored '+pk);});
@@ -210,7 +212,7 @@ async def main():
             const o=[...div.querySelectorAll('.pred-opt')],t=div.querySelector('.pred-res').textContent;
             if(!o[right].classList.contains('ok')||!o[wrong].classList.contains('no'))bad.push('marks '+pk);
             if(!t.startsWith('You predicted "')||!t.includes('The measurement says:')||t.includes('does not count'))bad.push('verdict '+pk+': '+t.slice(0,60));
-            if(!div.nextElementSibling.open)bad.push('see closed after run '+pk);
+            if(!div.nextElementSibling.open||div.nextElementSibling.hidden)bad.push('see closed or hidden after run '+pk);
             div.querySelectorAll('.pred-opt')[right].click();
             if(!div.querySelector('.pred-res').textContent.startsWith('You predicted right: ')||div.querySelector('.pred-res').textContent.includes('does not count')||!A.LEARN.pre[pk])bad.push('re-pick after run, first pick was before it '+pk+': '+div.querySelector('.pred-res').textContent.slice(-60));
           }

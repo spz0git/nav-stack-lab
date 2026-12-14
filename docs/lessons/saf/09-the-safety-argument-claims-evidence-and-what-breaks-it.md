@@ -69,10 +69,3 @@ Q: Every solution here is a simulation. Is that enough evidence?
 A: Not for a real robot. A solution based on simulation carries an assumption of its own: that the simulator's people, sensors and floor behave like the real ones. The lab says plainly that in several ways they do not (no materials, no camera, people as discs). A real case backs simulation with track tests and operating data. It also argues why the simulation is good enough for the claims it supports, which is an argument about the evidence itself.
 Q: What would make you trust a green top claim?
 A: Four things. The claims under it cover the hazards (lesson 2). The assumptions are few and visible, and each is either monitored or enforced by operating rules. The evidence would have caught a problem: it was shown to go red when one was introduced, as in these Trys. And someone has looked hard for defeaters. Without these, a green top claim shows only that the evidence that was asked for passed.
-
-## Check yourself
-Q: A goal has a strategy with four sub-goals, each supported by one solution. Three solutions pass and one fails. How many of the six goal and strategy nodes (the top goal, the strategy, the four sub-goals) are red?
-Answer: 3
-Tolerance: 0
-Unit: nodes
-How: The failed solution's sub-goal is red. So the strategy above it is red, and so is the top goal, which makes three. The other three sub-goals stay green.

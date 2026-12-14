@@ -56,10 +56,3 @@ Q: On L5 the MPC without the lag in its model tracks no worse, 5.8 cm of cross-t
 A: Tracking error on a known plant in a simulator is the best case. The margin measures what happens on a plant that differs from the model. Every real plant does, through tyre wear, load, temperature and changes in the lag itself. A loop at $M_s = 2$ tracks well until the day the actuator is 30 % slower, and then it rings. A safety case is argued from the margin.
 Q: What would the lag model need on a real vehicle?
 A: It would need an identified time constant. You can measure one by stepping the command and timing the response, as the speed-loop lesson does. It would also need a check that the time constant stays the same, because hydraulic and electric steering lags change with load and temperature. If it varies, the MPC should model the slow end of the range and the margin analysis the fast end.
-
-## Check yourself
-Q: A first-order actuator has $\tau = 0.2$ s. How many degrees of phase does it cost at $\omega = 3$ rad/s?
-Answer: 30.96
-Tolerance: 0.6
-Unit: °
-How: phase $= \operatorname{atan}(\omega\tau) = \operatorname{atan}(3 \times 0.2) = \operatorname{atan}(0.6) = 30.96°$.

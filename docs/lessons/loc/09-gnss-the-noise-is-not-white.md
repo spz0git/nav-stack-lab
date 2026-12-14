@@ -86,10 +86,3 @@ Q: With the bias in the state the filter's band grows over the run, even though 
 A: No. The fixes measure only the sum of position and bias, so nothing in them says how to split the sum. The start pose and the odometry hold the split, and both lose their grip with time. The growing band says, correctly, that GNSS alone cannot tell the car's position from the receiver's error. A beacon fix, a lidar match against a map or a known landmark would pin the split and shrink the band again. Through the cross-covariance, it would also calibrate the bias.
 Q: Why does the lab model the bias in the filter as a random walk, when it knows the truth is a Gauss–Markov process with τ = 60 s?
 A: A real filter does not know τ well, and a cautious model fails more gently. The exact model bounds the bias's variance at σ_b², which makes the gate tighter. Tried in the lab, it rejected more fixes and lost track at one seed of three. The random walk overstates how far the bias can wander over minutes. The band is then a little wider than it needs to be, and nothing worse happens. Inflating a process noise so that the filter is harder to break is an everyday trade in filter tuning.
-
-## Check yourself
-Q: Fixes at 2 Hz, a bias with time constant τ = 60 s. What is the correlation between the biases of two consecutive fixes, $e^{-\Delta t/\tau}$?
-Answer: 0.9917
-Tolerance: 0.0005
-Unit:
-How: $\Delta t = 0.5$ s, so $e^{-0.5/60} = e^{-0.00833} = 0.9917$. Consecutive fixes share 99 % of their bias.

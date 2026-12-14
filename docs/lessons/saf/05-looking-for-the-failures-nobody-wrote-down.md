@@ -92,10 +92,3 @@ Q: Refinement's worst run was not always worse than the random half's worst. Why
 A: The single worst run is one sample from the far end of a noisy spread. With a different search seed, the random half can happen on a bad world that the refinement never visits. The number of failures found with the same number of runs is far steadier. It is also what the search is for, since each failure found is one more to learn from.
 Q: The safety stop made two scenarios worse. What could make a safety function cause harm?
 A: The stop can hold the robot where a person is about to walk, and a scripted person then walks into it. Or the sudden halt changes the timing, so the robot meets another person it would otherwise have passed. A mitigation changes the rest of the run after the moment it acts, so it has to be checked on the whole set.
-
-## Check yourself
-Q: The random half of a search found a contact in 8 of 20 runs. Using a simple proportion, what share of the domain's worlds has a contact, in percent?
-Answer: 40
-Tolerance: 0.5
-Unit: %
-How: $8 / 20 = 0.40$, which is 40 %. With 20 runs the 95 % interval is roughly 19 % to 64 %, so a search meant to estimate a rate needs many more runs.

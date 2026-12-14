@@ -78,10 +78,3 @@ Q: On L1 the odometry is exact (noise 0, bias 0). What does Σ do there?
 A: It still grows. The filter's assumed noise is the slider value, but never less than ×0.25. A filter cannot know that its odometry is perfect, and a Σ that stopped growing would leave no room for a correction later. Exact odometry with a growing Σ makes the filter underconfident, and that is the safer way to be wrong.
 Q: What would you add to the state so the filter could learn the 2 % bias?
 A: A scale factor on the speed, and one on the turn rate, each with a small process noise so it can drift slowly. Dead reckoning alone cannot estimate them, because nothing tells a biased wheel apart from a longer trip. With beacons in the loop, the innovations (the differences between the measured and the predicted beacon readings) keep the same sign, and the filter can put that down to the scale state. Most deployed vehicle filters carry these states.
-
-## Check yourself
-Q: The heading estimate is 2° off and the robot drives 25 m straight at that heading. Using sideways error ≈ distance × heading error (in radians), how far off sideways is the estimate, in metres?
-Answer: 0.873
-Tolerance: 0.02
-Unit: m
-How: $2° = 0.0349$ rad, and $25\ \text{m} \times 0.0349 = 0.87$ m sideways. That is the lesson's 3.5 cm per metre.

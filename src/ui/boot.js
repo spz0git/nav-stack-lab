@@ -98,6 +98,9 @@ window.__an = {
   setUIMode,
   openLesson,
   lessonBack,
+  lessonState,
+  lessonItem,
+  lessonMinutes,
   openChapter,
   chapterBack,
   get lessonOpen() {

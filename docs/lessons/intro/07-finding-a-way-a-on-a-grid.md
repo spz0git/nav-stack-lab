@@ -46,10 +46,3 @@ Answer: 1
 ## Think about
 Q: When would A* expand every reachable cell of the map?
 A: When the goal cannot be reached. A* can only say “no path” after it has tried everything it could reach. That is why real planners cap the search or check first that the goal is reachable.
-
-## Check yourself
-Q: In the first experiment, before you press Run, what does Search effort read for the first path?
-Answer: 1258
-Tolerance: 10
-Unit: expansions
-How: 1 258 expansions for the 8.6 m path to goal 1. With ε = 3 the same path costs 1 117 expansions; the savings are much larger on the long legs.

@@ -98,10 +98,3 @@ Q: The lab ignores penalty changes under 0.1 for D* Lite. What does that do to t
 A: The paths can be slightly off the A* optimum where the inflation band shifted a little. A cell whose penalty went from 0.30 to 0.38 keeps its old cost in D* Lite's graph until the penalty changes by more. On the lidar-mapping run, planned from the same pose, D* Lite's path costs still matched A*'s to a ten-thousandth. A path's turning points are decided by walls and by large steps in the penalty, and small shifts do not move them. The tolerance trades repair cost against strict optimality.
 Q: When would you choose D* Lite on a real robot, and when plain A*?
 A: Choose D* Lite on a large grid with sparse, binary changes, such as a rover's map growing cell by cell or a warehouse map where a pallet appears now and then. It also suits any case where a search takes longer than the control cycle. Choose A* on a grid small enough to search in a millisecond, or on a cost field that changes everywhere on every cycle, where there is nothing worth keeping. Most indoor stacks today run A* or one of its lattice variants a few times a second and repair nothing, because the grid is small. Nav2, the navigation stack of ROS 2, plans on its 2D costmap from scratch.
-
-## Check yourself
-Q: Over the periodic-replan run D* Lite made 24 100 vertex updates and A* 152 500 expansions. If one update costs as much as eight expansions, what is A*'s work as a fraction of D* Lite's, to one decimal?
-Answer: 0.8
-Tolerance: 0.05
-Unit: ×
-How: $152\,500 / (24\,100 \times 8) = 152\,500 / 192\,800 = 0.79$. D* Lite makes about a sixth as many updates as A* makes expansions, but does slightly more work in all, so the two times, 72 and 59 ms, are close

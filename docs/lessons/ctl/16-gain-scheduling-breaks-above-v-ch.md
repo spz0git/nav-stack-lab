@@ -77,10 +77,3 @@ Q: How would you schedule rear-wheel feedback for this car?
 A: Pick the closed-loop poles you want at each speed, below the yaw mode. Then compute the gains that place them there on the dynamic model at that speed. The Analyze what-if does this when you drag a pole. Put the gains in a table against speed and check the margin at each breakpoint. Dividing by $v$ and $v^2$, as on the kinematic car, keeps the poles where they were, and that is now too close to the yaw mode.
 Q: Would MPC fix this?
 A: Not with its default prediction model, which is the kinematic car. With that model it schedules itself on the wrong plant, as pure pursuit does. With Control → Tyre model in the prediction ticked, the MPC predicts with the dynamic bicycle model. Its gains, which now also act on $v_y$ and $r$, then come from the plant it is really driving. On the moose test at 3.5 m/s the dominant poles go from $\zeta$ 0.22 to 0.70 (<a class="lsref" href="#lesson=ctl:17">The moose test: an MPC that knows the tyres</a>). The MPCs that handle vehicle dynamics in production cars work the same way.
-
-## Check yourself
-Q: A car with $L = 2.7$ m and $K_{us} = 0.00375$ rad/(m/s²) at $v = 30$ m/s: what is its steady yaw gain $G_r(0) = v/(L + K_{us}v^2)$ as a fraction of the kinematic $v/L$?
-Answer: 0.444
-Tolerance: 0.01
-Unit: 
-How: $L/(L + K_{us}v^2) = 2.7/(2.7 + 0.00375 \times 900) = 2.7/6.075 = 0.444$.

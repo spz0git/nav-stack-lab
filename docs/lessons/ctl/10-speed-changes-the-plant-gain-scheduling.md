@@ -53,10 +53,3 @@ Q: How would you schedule rear-wheel feedback?
 A: Its loop has $\omega_n = v_0\sqrt{k_e}$ and $\zeta = k_\theta/(2\sqrt{k_e})$. Dividing $k_e$ by $v_0^2$ and $k_\theta$ by $v_0$ keeps both constant. On a production vehicle the gains are kept in a table against speed and interpolated between its breakpoints. The table is checked at every breakpoint with the same analysis as in this view.
 Q: The kinematic plant gain grows with speed without limit. What stops it on a real car?
 A: The tyres. Above a characteristic speed, the lateral force needed for a given curvature is more than the tyres supply in their linear range. The vehicle understeers, and the gain from steering to yaw rate falls instead of rising. The kinematic model used here holds at low lateral acceleration. Chapter 1 derives the dynamic bicycle model that takes over above it.
-
-## Check yourself
-Q: Pure pursuit with $L_d = L_0 + k\,v_0$, $L_0 = 1$ m and $k = 0.6$ s, at $v_0 = 20$ m/s: what is the crossover $\omega_c \approx 2.2\,v_0/L_d$, in rad/s?
-Answer: 3.385
-Tolerance: 0.07
-Unit: rad/s
-How: $L_d = 1 + 0.6 \times 20 = 13$ m, so $\omega_c = 2.2 \times 20/13 = 3.385$ rad/s.

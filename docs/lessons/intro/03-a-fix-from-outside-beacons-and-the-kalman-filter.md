@@ -45,10 +45,3 @@ Answer: 2
 ## Think about
 Q: Why not use only the beacons and ignore the wheels?
 A: A beacon reading arrives five times a second and is noisy, and on parts of the floor there may be none. The odometry arrives every tick and is smooth over short distances. The filter uses each where it is good: the wheels for the short term, the beacons to stop the long-term drift.
-
-## Check yourself
-Q: In the first experiment, what is the largest position error on the plot in the first two minutes, in centimetres?
-Answer: 10
-Tolerance: 3
-Unit: cm
-How: The curve stays under about 0.10 m = 10 cm. With dead reckoning on the same laps it reached 5.5 m, more than fifty times as much.

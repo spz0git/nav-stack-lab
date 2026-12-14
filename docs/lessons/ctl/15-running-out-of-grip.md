@@ -66,10 +66,3 @@ Q: The tracker steered to the lock and gained nothing. What would have helped?
 A: Two things would have helped. The first is braking before the turn, so that $v^2\kappa$ fits under $\mu g$. The second is easing off the steering in the turn, to the angle at which the front tyres give their most force. The trackers here do neither, because their model has no grip limit. A speed profile with the real $\mu g$ does the first. The MPC with the tyre model (Control → Tyre model in the prediction) knows the limit and stops asking for steering that gives no extra force. It holds the reference speed, though, so the braking still has to come from the speed profile (<a class="lsref" href="#lesson=ctl:17">The moose test</a>).
 Q: The health light warns at $0.8\,\mu g$. Why not at $\mu g$?
 A: The lateral acceleration the car reaches is a lagging signal. By the time it reads $\mu g$, the front tyres are already saturated. A margin of 20 % leaves room for the yaw torque of turning in, for a sudden disturbance, and for a $\mu$ lower than assumed. On real roads the last of these is the most common reason for running out of grip.
-
-## Check yourself
-Q: On a road with $\mu = 0.6$ ($g = 9.81$ m/s²) a car travels at 20 m/s. What is the tightest turn radius the grip allows, $R = v^2/(\mu g)$, in metres?
-Answer: 67.96
-Tolerance: 1.4
-Unit: m
-How: $\mu g = 0.6 \times 9.81 = 5.886$ m/s², so $R = 20^2/5.886 = 400/5.886 = 68.0$ m.

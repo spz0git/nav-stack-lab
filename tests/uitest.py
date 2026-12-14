@@ -1074,6 +1074,7 @@ async def tourlive(p,watch):
 
 async def groupheads(b,watch):
     area('Group headings')
+    # a state stored before the completion rule changed (every experiment pressed, Check yourself passed, no picks): it loads as done (s6)
     store=json.dumps({'tried':{'intro:0':[0,1]},'check':{'intro:0':1},'seen':{'intro:0':1}})
     for w,h in [(375,812),(760,900),(1440,900)]:
         for scheme in ('light','dark'):
@@ -1096,6 +1097,60 @@ async def groupheads(b,watch):
             hid=await pg.evaluate("[...document.querySelectorAll('.lgroup > h3')].every(h=>getComputedStyle(h).display==='none')")
             check(hid,f's19 r2: while a lesson is read the group headings stay hidden as before ({w} px {scheme})')
             await ctx.close()
+
+async def completion(b,watch):
+    area('Completion rule')
+    LK='nav-stack-lab.learn'
+    async def fresh(store=None,w=1440,h=900):
+        ctx=await b.new_context(viewport={'width':w,'height':h}); pg=await ctx.new_page(); watch(pg)
+        if store is not None: await pg.add_init_script("localStorage.setItem('%s',%s)"%(LK,json.dumps(json.dumps(store))))
+        await pg.goto(page_url('#lesson=intro:1')); await pg.wait_for_timeout(800)
+        return ctx,pg
+    ST="""()=>{const A=window.__an,s=A.lessonState('intro:0');const sum=document.querySelector('details.lesson[data-l="intro:0"] summary');
+      return {st:s.st,tip:sum.title,strip:[...document.querySelectorAll('.lprog .lp-step')].map(x=>[x.textContent,x.title,x.className]),txt:document.querySelector('.lprog .lp-txt').textContent,
+        dot:document.querySelector('.lprog .ldot').dataset.st,LEARN:JSON.parse(localStorage.getItem('%s'))}}"""%LK
+    async def run(pg,j,pick=None):
+        if pick is not None: await pg.locator(f'.predict[data-pk="intro:0:{j}"] .pred-opt').nth(pick).click()
+        await pg.click(f'#learnview button[data-try="intro:0:{j}"]'); await pg.wait_for_timeout(500)
+    n=await (await fresh())[1].evaluate("window.__an.lessonItem('intro:0').L.tries.filter(t=>t[2]&&t[2].predict).length")
+    check(n==2,f's5: Foundations lesson 2 has two experiments with a Predict ({n}); the cases below use both')
+    # a pick before each run: done, the strip all ticked, the tooltip counts both
+    ctx,pg=await fresh(); await run(pg,0,0); await run(pg,1,1); r=await pg.evaluate(ST)
+    check(r['st']=='done' and r['dot']=='done' and r['txt']=='Lesson done' and [x[0] for x in r['strip']]==['✓ Experiment 1','✓ Experiment 2'] and r['tip']=='Done: 2 of 2 experiments run, 2 of 2 predictions made first',f's5 done needs picks before runs: both picked then run is done ({r["st"]}, {r["tip"]!r}, {[x[0] for x in r["strip"]]})')
+    check(not r['LEARN'].get('done') and r['LEARN']['pre'].keys()=={'intro:0:0','intro:0:1'},f's5: a lesson done by the new rule is not marked in LEARN.done ({r["LEARN"].get("done")})')
+    await ctx.close()
+    # every experiment run but one without a pick first: part, named in the strip and the tooltip; a pick after the run does not mend it
+    ctx,pg=await fresh(); await run(pg,0); await run(pg,1,1); r=await pg.evaluate(ST)
+    miss=r['strip'][0]
+    check(r['st']=='part' and r['txt']=='To complete this lesson:' and miss[0]=='○ Experiment 1: run, but no pick before it' and miss[1]=='Pick an answer first, then run. Reset the lesson to redo it.' and r['strip'][1][0]=='✓ Experiment 2' and r['tip']=='Started: 2 of 2 experiments run, 1 of 2 predictions made first; no pick before the run: experiment 1',f's5 done needs picks before runs: a run without a pick stays part and is named ({r["st"]}, {r["tip"]!r}, {miss})')
+    await pg.locator('.predict[data-pk="intro:0:0"] .pred-opt').nth(0).click(); await pg.wait_for_timeout(200); r=await pg.evaluate(ST)
+    check(r['st']=='part' and not r['LEARN']['pre'].get('intro:0:0'),f's5: a pick after the run does not mend it ({r["st"]})')
+    # Reset of the lesson clears it, and it can then be completed
+    await pg.click('.lp-reset'); await pg.wait_for_timeout(300); await pg.goto(page_url('#lesson=intro:1')); await pg.wait_for_timeout(700); r=await pg.evaluate(ST)
+    L=r['LEARN']; check(not L['pre'] and not L['pred'] and not L['tried'] and not L.get('done') and r['st']=='none',f's5/s6 r16: Reset clears pre, pred, tried and done ({L})')
+    await run(pg,0,0); await run(pg,1,0); r=await pg.evaluate(ST)
+    check(r['st']=='done',f's5 r13: after Reset the lesson can be completed ({r["st"]})')
+    await ctx.close()
+    # a lesson without any Predict counts when run: the tour (intro:11) has Show me steps only
+    ctx,pg=await fresh(); r=await pg.evaluate("""()=>{const A=window.__an,it=A.lessonItem('intro:11'),n=it.L.tries.length;A.LEARN.tried['intro:11']=[...Array(n).keys()];return {n,st:A.lessonState('intro:11').st,p:A.lessonState('intro:11').q}}""")
+    check(r['st']=='done' and r['p']==0,f's5: a lesson with no Predict is done when every experiment is run ({r})')
+    await ctx.close()
+    # s6: the stored state of the old rule: every experiment pressed and the check passed is done, and stays done after a later pick
+    ctx,pg=await fresh({'tried':{'intro:0':[0,1]},'check':{'intro:0':1},'seen':{'intro:0':1},'pred':{'intro:0:0':1}}); r=await pg.evaluate(ST)
+    check(r['st']=='done' and r['LEARN']['done']=={'intro:0':1} and r['LEARN']['v']==2 and r['LEARN']['pre']=={'intro:0:0':True} and [x[0] for x in r['strip']]==['✓ Experiment 1','✓ Experiment 2'],f's6 legacy done: an old done lesson loads as done, v 2, its stored pick counted as first ({r["st"]}, {r["LEARN"]})')
+    await pg.locator('.predict[data-pk="intro:0:1"] .pred-opt').nth(0).click(); await pg.wait_for_timeout(200); r=await pg.evaluate(ST)
+    check(r['st']=='done',f's6 r15: a later pick does not unset done ({r["st"]})')
+    await pg.reload(); await pg.wait_for_timeout(700); r=await pg.evaluate(ST); check(r['st']=='done',f's6: still done after a reload ({r["st"]})')
+    await pg.click('.lp-reset'); await pg.wait_for_timeout(300); await pg.goto(page_url('#lesson=intro:1')); await pg.wait_for_timeout(700); r=await pg.evaluate(ST)
+    check(r['st']=='none' and not r['LEARN'].get('done'),f's6 r16: Reset takes a legacy done lesson back to not started ({r["st"]}, {r["LEARN"].get("done")})')
+    await ctx.close()
+    # old state that never passed the check was not done and is not done now; a state of the new version is not migrated again
+    ctx,pg=await fresh({'tried':{'intro:0':[0,1]},'seen':{'intro:0':1},'pred':{'intro:0:0':1}}); r=await pg.evaluate(ST)
+    check(r['st']=='part' and not r['LEARN'].get('done') and r['LEARN']['pre']=={'intro:0:0':True},f's6: old state without a passed check stays started ({r["st"]})')
+    await ctx.close()
+    ctx,pg=await fresh({'v':2,'tried':{'intro:0':[0,1]},'check':{'intro:0':1},'seen':{'intro:0':1}}); r=await pg.evaluate(ST)
+    check(r['st']=='part',f's6: state already at version 2 is not migrated ({r["st"]})')
+    await ctx.close()
 
 async def tryjump(b,watch):
     area('Try jump')
@@ -1701,6 +1756,7 @@ async def main():
             await tour(b,watch)
             await tourlive(p,watch)
             await groupheads(b,watch)
+            await completion(b,watch)
             await robotlook(b,watch)
         except Exception as e:  # a step that cannot run (an element gone, a timeout) fails its area; the areas after it do not run
             check(False,'stopped: '+(str(e).strip().split(chr(10))[0])[:160])

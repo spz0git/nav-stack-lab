@@ -3009,50 +3009,6 @@ details.see[open] > summary {
 details.see > p {
   margin: 0 0 5px;
 }
-/* the numeric self-check at the end of a lesson */
-.selfcheck {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-left: 3px solid var(--sys, var(--line));
-  padding-left: 12px;
-}
-.sc-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.sc-row input {
-  width: 8em;
-  font: inherit;
-  font-family: var(--f-mono);
-  font-size: var(--fs-ui);
-  height: var(--h-ctl);
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--raise);
-  color: var(--ink);
-}
-.sc-row .unit {
-  font-family: var(--f-mono);
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
-.sc-res {
-  font-size: var(--fs-ui);
-  color: var(--muted);
-}
-.sc-res:empty {
-  display: none;
-}
-.sc-res.ok {
-  color: var(--ok);
-}
-.sc-res.no {
-  color: var(--bad);
-}
 .how-body a.chref {
   /* inline, so a long one wraps; each line keeps the chip's border and padding */
   display: inline;

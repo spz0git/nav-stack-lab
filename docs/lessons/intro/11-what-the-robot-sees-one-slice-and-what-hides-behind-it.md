@@ -59,10 +59,3 @@ Q: A real table stands on legs, with its top 0.75 m up. What would a real flat l
 A: Only the legs. The slice passes under the tabletop, so the robot would plan a path under a table it does not fit under. This lab does not simulate that: its simulation is flat, and every obstacle stands from the floor up. Real robots add a sensor that looks in height, such as a depth camera or a 3D lidar.
 Q: The pillar worked and the shelf failed. What decides whether coasting carries a person through?
 A: How long they are hidden and how straight they walk. The guess drifts from the person by the error in their velocity times the time hidden. Once the drift leaves the gate, they come out as a new dotted ring. The track also gives up after 1 s, so a person hidden longer than that is lost however straight they walk. And a person who was never seen has nothing to coast on.
-
-## Check yourself
-Q: A track is confirmed by three hits, one per scan, at 10 scans a second. How far does a person walking at 1.2 m/s move between the dotted ring and the solid one?
-Answer: 0.24
-Tolerance: 0.06
-Unit: m
-How: The third hit comes two scans after the first: 0.2 s × 1.2 m/s = 0.24 m. In the shelf experiment the ring appeared dotted at 12.55 s and turned solid at 12.75 s.

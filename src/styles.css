@@ -6252,3 +6252,99 @@ article.chapter .notes-table td button.try {
   font-size: var(--fs-small);
   color: var(--muted);
 }
+
+/* The tour on open (ui/tour.js): the bar of Back, Next and Skip under the Show me label (71) and dim (70). At the bottom edge,
+   or the top when the bottom meets an outline or the label. No transition or animation. */
+.showme-ov.keep {
+  cursor: default;
+}
+#tour-bar {
+  position: fixed;
+  z-index: 72;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-read);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+#tour-bar.top {
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+#tour-bar [hidden] {
+  display: none !important;
+}
+#tour-bar:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#tour-bar .tb-step {
+  order: 1;
+  margin-right: auto;
+  font-weight: 600;
+}
+#tour-bar .tb-q {
+  order: 2;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+#tour-bar .tb-btns {
+  order: 3;
+  display: flex;
+  gap: 6px;
+}
+#tour-bar .tb-skip {
+  order: 4;
+}
+#tour-bar .tb-note {
+  order: 5;
+  flex: 1 1 100%;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+#tour-bar .btn {
+  min-height: 36px;
+}
+@media (max-width: 760px) {
+  #tour-bar {
+    max-width: none;
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 0 6px;
+  }
+  #tour-bar .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #tour-bar .tb-q {
+    order: 3;
+    flex: 1 1 100%;
+    padding: 2px 0;
+  }
+  #tour-bar .tb-skip {
+    order: 2;
+  }
+  #tour-bar .tb-note {
+    order: 4;
+  }
+  #tour-bar .tb-btns {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  #tour-bar .tb-btns .btn {
+    flex: 1 1 0;
+    padding: 4px 6px;
+  }
+}

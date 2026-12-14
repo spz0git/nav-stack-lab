@@ -137,10 +137,11 @@ async def main():
           return {n,bad};}""")
         print('LSREF',ls['n'],'links'); errs+=['LSREF '+x for x in ls['bad']]
         # s18 r3, r6: the tour's steps and their areas, the labels it names, Check yourself, its length, the first pass and Start here
-        tr=await pg.evaluate("""()=>{const A=window.__an,L=A.LESSON_GROUPS()[0].items[11];return {first:!!L.first,tries:L.tries.map(t=>[t[0],t[1].show,!!t[1].sim,!!(t[2]&&(t[2].predict||t[2].why)),!!(t[2]&&t[2].about)]),check:!!L.check,q:(L.q||[]).length,level:L.level,
+        tr=await pg.evaluate("""()=>{const A=window.__an,L=A.LESSON_GROUPS()[0].items[11];return {tour9:L.tries[8]&&L.tries[8][1].tour===true&&Object.keys(L.tries[8][1]).length===1,first:!!L.first,tries:L.tries.map(t=>[t[0],t[1].show,!!t[1].sim,!!(t[2]&&(t[2].predict||t[2].why)),!!(t[2]&&t[2].about)]),check:!!L.check,q:(L.q||[]).length,level:L.level,
           min:document.querySelector('details.lesson[data-l="intro:11"] .lmin').textContent,path:[...document.querySelectorAll('ol.path li a')].map(a=>a.textContent).slice(0,3)}}""")
         areas=[t[1] for t in tr['tries']]
-        if areas!=['map','transport','status','plots','tabs','modes','learn','layers'] or [t[2] for t in tr['tries']]!=[False]*7+[True] or any(t[3] or not t[4] for t in tr['tries']): errs.append(f'TOUR steps {tr["tries"]}')
+        # the eight Show me Tries, then the ninth, "Take the tour" (cfg {"tour": true}; think-first s21 r4)
+        if areas!=['map','transport','status','plots','tabs','modes','learn','layers',None] or [t[2] for t in tr['tries']]!=[False]*7+[True,False] or any(t[3] or not t[4] for t in tr['tries']) or tr['tries'][8][0]!='Take the tour' or not tr['tour9']: errs.append(f'TOUR steps {tr["tries"]}')
         if not tr['first'] or not tr['check'] or tr['q']<2 or tr['level']!=1: errs.append(f'TOUR shape {tr}')
         mins=int(tr['min'].split()[0])
         if not 3<=mins<=4: errs.append(f'TOUR minutes {tr["min"]}')

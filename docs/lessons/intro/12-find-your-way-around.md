@@ -3,7 +3,7 @@ title: Find your way around
 level: 1
 first: true
 
-<p><b>Why this matters.</b> The lab puts a lot on one screen. Eight quick looks, one area each, show what everything is for. Press <i>Show me</i>: the page dims, the area stays lit and a line says what it does. Click anywhere, or press Esc, to close. Nothing changes, except that the last one also starts the robot on L1.</p>
+<p><b>Why this matters.</b> The lab puts a lot on one screen. Eight quick looks, one area each, show what everything is for. Press <i>Show me</i>: the page dims, the area stays lit and a line says what it does. Click anywhere, or press Esc, to close. Nothing changes, except that the last one also starts the robot on L1. Or take all eight in a row with <i>Take the tour</i> at the end.</p>
 
 ## Try: Show me the map
 cfg: {"show": "map"}
@@ -36,6 +36,10 @@ About: This column is Learn. <i>← All lessons</i> goes back to the list. In a 
 ## Try: Show me Layers and ?, and run L1
 cfg: {"sim": true, "level": 0, "show": "layers"}
 About: <i>Layers</i> (the stacked sheets) chooses what the map draws over the floor. The <i>?</i> beside it is the map key. This one also starts the robot on L1, so you can watch it drive.
+
+## Try: Take the tour
+cfg: {"tour": true}
+About: Eight looks in a row, with Back, Next and Skip. At the end you choose whether it shows each time you open the page. It changes no setting and does not run L1.
 
 ## Think about
 Q: Where do you see that the robot reached a goal?

@@ -30,6 +30,7 @@ cfg: {"sim":true,"level":4,"set":{"spd":"none"},"tab":"ctl","plot":"st"}
 Setup: The same floor with Response to agents set to Ignore. The robot still tracks the people, but drives its path at cruise speed as if the floor were empty.
 See: No yields appear in the event log. The robot drives through people on the map, and the Collisions count climbs to 3, at 51, 54 and 79 s. Contacts by speed lists them as strikes, at 1.36, 1.40 and 1.60 m/s. The mission completes sooner, at 106 s.
 Shows: Fifteen seconds faster, and three strikes instead of one bump. The people here never step aside, so everything the robot does not do, nobody does. On seeds 2 to 4 the run is the same three strikes. Yielding costs time and saves contacts; deciding how much of each is acceptable is what the safety lessons are about.
+Look: status | Watch the Collisions count in the status strip.
 Predict: With the people ignored, what happens to the collisions count in the status strip?
 - It stays at 0: the people step out of the way
 - It rises: the robot drives into people at full speed

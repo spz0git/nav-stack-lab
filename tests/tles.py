@@ -158,6 +158,27 @@ async def main():
         pc=await b.new_page(viewport={'width':1440,'height':900}); await pc.goto(page_url('#learn')); await pc.wait_for_timeout(700)
         sh=await pc.evaluate("document.querySelector('#starthere').textContent.replace(/\\s+/g,' ')"); await pc.close()
         if 'Each takes a few minutes' not in sh or 'Twelve lessons: a short tour of the screen, then eleven' not in sh or 'Start with lesson 1' not in sh: errs.append('START HERE text')
+        # Looks (think-first s22 r28): a known area, a label of the right shape that names no result, a plots Look names the plot's
+        # channel, at least eight lessons with one, no label shared within a lesson, a Look never in cfg or beside "show"
+        lk=await pg.evaluate("""()=>{const out=[];window.__an.LESSON_GROUPS().forEach(G=>G.items.forEach((L,i)=>L.tries.forEach((t,j)=>{const x=t[2]||{};
+          if(x.look)out.push({g:G.id,i,j,title:L.t,look:x.look,plot:t[1].plot,show:t[1].show,cfgLook:'look' in t[1],hasX:Object.keys(x).length>1})})));return out}""")
+        AREAS={'map','transport','status','plots','tabs','modes','learn','layers','log','metrics','health','settings'}
+        BAN=set('rise rises grow grows fall falls drop drops flat zero stay stays never always wider narrower larger smaller more fewer faster slower'.split())
+        CH={'pos':'Position error','cte':'Cross-track','turn':'Steering','st':'ST graph'}
+        import re
+        seen={}; lessons=set()
+        for x in lk:
+            at=f"{x['g']}:{x['i']+1} Try {x['j']+1}"; lb=x['look']['label']; lessons.add((x['g'],x['i']))
+            if x['look']['area'] not in AREAS: errs.append(f'LOOK area {at} {x["look"]["area"]}')
+            if x['cfgLook'] or x['show'] is not None or not x['hasX']: errs.append(f'LOOK shape {at}')
+            if not lb.startswith('Watch') or len(lb)>100 or len(lb.split())>14 or re.search(r'[\d<>$\\\n]',lb): errs.append(f'LOOK label form {at}: {lb}')
+            bad_=[w for w in re.findall(r'[a-z]+',lb.lower()) if w in BAN]
+            if bad_: errs.append(f'LOOK label words {at}: {bad_}')
+            if x['look']['area']=='plots' and (x['plot'] not in CH or CH[x['plot']] not in lb): errs.append(f'LOOK plot {at}: plot {x["plot"]!r}, label {lb!r}')
+            if seen.setdefault((x['g'],x['i'],lb),at)!=at: errs.append(f'LOOK label shared in one lesson {at}')
+            if x['g']=='intro' and x['i'] in (10,11): errs.append(f'LOOK on lesson 11 or the tour {at}')
+        if len(lessons)<8: errs.append(f'LOOK in {len(lessons)} lessons, want 8 or more')
+        print('LOOKS',len(lk),'in',len(lessons),'lessons:',[f"{x['g']}:{x['i']+1}.{x['j']+1} {x['look']['area']}" for x in lk])
         print('ERR',errs[:5])
         await b.close()
 asyncio.run(main())

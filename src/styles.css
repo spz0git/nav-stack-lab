@@ -6252,3 +6252,69 @@ article.chapter .notes-table td button.try {
   font-size: var(--fs-small);
   color: var(--muted);
 }
+/* A lesson Look (ui/look.js): a ring without dimming and a label beside it; neither takes a click. Two pulses at most. */
+.look-ov {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 70;
+  pointer-events: none;
+}
+.look-ov .sm-out1 {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.look-ov .sm-out2 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .look-ov .sm-out2 {
+    animation: look-pulse 0.9s ease-in-out 2;
+  }
+}
+@keyframes look-pulse {
+  50% {
+    stroke-width: 6;
+  }
+}
+.look-label {
+  position: fixed;
+  z-index: 71;
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl, 8px);
+  background: var(--raise);
+  color: var(--ink);
+  font-size: var(--fs-ui);
+  line-height: 1.35;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.look-line {
+  margin: 0;
+  font-size: var(--fs-ui);
+  color: var(--muted);
+}
+.look-line b {
+  color: var(--ink);
+}
+button.linklike {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+button.linklike:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -15,6 +15,7 @@ cfg: {"sim":true,"level":0,"set":{"ppL0":0.2,"ppK":0,"latency":0.2},"tab":"veh",
 Setup: L1, pure pursuit with a 0.2 m lookahead, and 0.2 s of control latency (Vehicle tab, shown in Advanced). The Steering plot opens.
 See: Within seconds the steering swings from one limit to the other, +1.8 to −1.8 rad/s, again and again, and the trail on the map becomes a zigzag. The robot still makes progress, slowly: it reaches goal 1 at 27 s instead of 16 s, and the mission completes at 98.8 s instead of 58.2 s without delay.
 Shows: The delay is twice this loop's margin of 0.105 s, and the loop oscillates. The turn-rate limit keeps the swing from growing further, so the robot weaves instead of spinning out. Nothing is broken and no sensor is wrong: the controller is simply too fast for the delay. L1 has no randomness that changes this, so every seed gives the same run.
+Look: plots | Watch the Steering plot.
 Predict: With 0.2 s of delay and the short lookahead, what does the Steering plot do?
 - It stays smooth, as without delay
 - It swings back and forth between the limits, again and again

@@ -12,6 +12,12 @@
 //                              causes, one answer, a cause of at most 12 words, a reason of at most 25, no "all of the
 //                              above" or "none"; the build fails otherwise. "Answer:" belongs to the block above it
 //                              (Predict or Why). The page asks it only once the Try has been pressed (ui/learn.js).
+//     Look: <area> | <label>   at most one: a ring on that part of the page when the run starts, with the label beside it
+//                              ("Look", ui/look.js). It sits on the explained object as look: {area, label}, never in cfg, so
+//                              "show" stays Show me only. The area is one of SHOW_AREAS below; the label starts with "Watch",
+//                              names what to watch and never the result (at most 14 words and 100 characters, no digit, none of
+//                              LOOK_BANNED), and a Look on the plots needs "plot" in the cfg and names that plot's channel. A Try
+//                              with "show", or without Setup, See, Shows or Predict, cannot carry one; the build names file and Try.
 //     About: …                 a plain paragraph in the card (no "Setup." lead); the tour lesson's Show me cards use it
 //     | a | b |                a pipe table right after Setup, See or Shows (header row, a |---| row, then one row
 //                              per line) joins that field; plain lines after the table continue the same field.
@@ -46,7 +52,49 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {texText} from './tex.mjs';
 const GROUPS = ['intro', 'loc', 'per', 'plan', 'ctl', 'saf']; // intro: Foundations, the first group in the list
-export const SHOW_AREAS = ['map', 'transport', 'status', 'plots', 'tabs', 'modes', 'learn', 'layers']; // ui/showme.js
+export const SHOW_AREAS = [
+  'map',
+  'transport',
+  'status',
+  'plots',
+  'tabs',
+  'modes',
+  'learn',
+  'layers',
+  'log',
+  'metrics',
+  'health',
+  'settings'
+]; // ui/showme.js
+// A Look's label names what to watch and never the result. These words state or imply a direction or an amount; the rest
+// of the rule (no answer, read beside the Try's Predict) is the review's.
+export const LOOK_BANNED = [
+  'rise', 'rises', 'grow', 'grows', 'fall', 'falls', 'drop', 'drops', 'flat', 'zero', 'stay', 'stays', 'never', 'always',
+  'wider', 'narrower', 'larger', 'smaller', 'more', 'fewer', 'faster', 'slower'
+]; // prettier-ignore
+export const LOOK_PLOTS = {pos: 'Position error', cte: 'Cross-track', turn: 'Steering', st: 'ST graph'};
+export function checkLook(look, cfg, x, file, label) {
+  const at = `${file}: Try "${label}": Look`;
+  if (!look.label) throw new Error(`${at} has an empty label`);
+  if (!SHOW_AREAS.includes(look.area))
+    throw new Error(`${at}: the area is one of ${SHOW_AREAS.join(', ')}, not ${JSON.stringify(look.area)}`);
+  if (cfg.show != null) throw new Error(`${at}: a Try with "show" cannot also have a Look`);
+  if (!Object.keys(x).length) throw new Error(`${at}: a Look needs an explained Try (Setup, See, Shows or Predict)`);
+  const l = look.label;
+  if (/[\r\n<>$\\]|&\w+;/.test(l)) throw new Error(`${at}: the label is one line of plain text, no HTML or TeX: "${l}"`);
+  if (!/^Watch\b/.test(l)) throw new Error(`${at}: the label starts with "Watch": "${l}"`);
+  if (l.length > 100 || l.split(/\s+/).length > 14) throw new Error(`${at}: the label is at most 14 words and 100 characters: "${l}"`);
+  if (/\d/.test(l)) throw new Error(`${at}: the label has no digit: "${l}"`);
+  const bad = (l.toLowerCase().match(/[a-z]+/g) || []).filter(w => LOOK_BANNED.includes(w));
+  if (bad.length) throw new Error(`${at}: the label must not state a direction or an amount (${bad.join(', ')}): "${l}"`);
+  if (look.area === 'plots') {
+    if (!cfg.plot) throw new Error(`${at}: a Look on the plots needs "plot" in the cfg`);
+    const ch = LOOK_PLOTS[cfg.plot];
+    if (!ch) throw new Error(`${at}: unknown plot ${JSON.stringify(cfg.plot)}`);
+    if (!l.includes(ch)) throw new Error(`${at}: a label on the ${cfg.plot} plot names "${ch}": "${l}"`);
+  }
+  return look;
+}
 export const MATH_LEADS = ['The math', 'Where it comes from'];
 // A Try's view keys (tryGo in ui/panes.js): what is wrong with them, or null
 export function tryViewError(cfg) {
@@ -109,6 +157,7 @@ export function parseLesson(md, file) {
       let cfg = null,
         predict = null,
         why = null,
+        look = null,
         cur = null, // the block "- " and "Answer:" lines belong to: predict or why
         field = null,
         rows = null;
@@ -125,7 +174,7 @@ export function parseLesson(md, file) {
         if (rows) {
           flush();
           const p = kv(l);
-          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|About|Predict|Why|Answer)$/.test(p[0]))) {
+          if (!/^- /.test(l) && !(p && /^(cfg|Setup|See|Shows|About|Look|Predict|Why|Answer)$/.test(p[0]))) {
             x[field] += l;
             continue;
           }
@@ -147,7 +196,12 @@ export function parseLesson(md, file) {
         else if (k === 'See') x[(field = 'see')] = v;
         else if (k === 'Shows') x[(field = 'shows')] = v;
         else if (k === 'About') x[(field = 'about')] = v;
-        else if (k === 'Predict') ((predict = {q: v, opts: [], a: 0}), (cur = 'predict'));
+        else if (k === 'Look') {
+          if (look) throw new Error(`${file}: Try "${label}": two Look lines`);
+          const bar = v.indexOf('|');
+          if (bar < 0) throw new Error(`${file}: Try "${label}": a Look is "Look: <area> | <label>", not "${v.slice(0, 60)}"`);
+          look = {area: v.slice(0, bar).trim(), label: v.slice(bar + 1).trim()};
+        } else if (k === 'Predict') ((predict = {q: v, opts: [], a: 0}), (cur = 'predict'));
         else if (k === 'Why') {
           if (why) throw new Error(`${file}: Try "${label}": two Why blocks`);
           why = {q: v, opts: [], a: null};
@@ -167,6 +221,10 @@ export function parseLesson(md, file) {
       const vw = tryViewError(cfg);
       if (vw) throw new Error(`${file}: Try "${label}": ${vw}`);
       if (predict) x.predict = predict;
+      if (look) {
+        const had = {...x, ...(predict ? {predict} : {}), ...(why ? {why} : {})};
+        x.look = checkLook(look, cfg, had, file, label);
+      }
       if (why) x.why = checkWhy(why, file, label);
       L.tries.push(Object.keys(x).length ? [label, cfg, x] : [label, cfg]);
     } else if (/^Code:/.test(sec)) {

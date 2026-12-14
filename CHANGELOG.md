@@ -6,6 +6,7 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- In the first lessons, a ring now shows where to look when an experiment starts, with Show again to bring it back.
 - A new first lesson, **Find your way around**, takes about three minutes: eight short looks at the map, Run and Step, the
   status strip, the plots, the tabs, Simulate and Learn, the Learn column, and Layers. Each has a **Show me** button that
   dims the page, outlines that area and says in one line what it is for (click or press Esc to close). **Start lesson 1**

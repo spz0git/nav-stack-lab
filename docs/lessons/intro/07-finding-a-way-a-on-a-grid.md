@@ -15,6 +15,7 @@ cfg: {"sim":true,"level":1,"set":{"eps":1},"tab":"plan","layers":{"search":true}
 Setup: L2 with A* and ε = 1, the search layer on and the Plan tab open. The search for goal 1 is ready to play.
 See: Play the search. The explored cells spread out from the robot, mostly towards the goal, but they also fill the aisles around it and spill into side aisles. The Search effort reads 1 258 expansions for the first path, 8.6 m long. After Run, the four searches expand 1 258, 3 199, 1 105 and 8 615 cells, each in a few milliseconds, and the mission completes at 78.3 s.
 Shows: A* has to look into every side aisle that might have been cheaper before it can be sure its path is the cheapest. That checking is what the extra expansions pay for.
+Look: map | Watch which cells the search layer colours on the map.
 Predict: On the long last leg, how much of the map will the search layer fill?
 - A thin line along the final path, nothing else
 - The aisles around the route, spilling into side aisles

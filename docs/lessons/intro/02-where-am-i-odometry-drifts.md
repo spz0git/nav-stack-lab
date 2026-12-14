@@ -15,6 +15,7 @@ cfg: {"sim":true,"level":2,"set":{"loc":"dr","map":"empty","misLoop":true},"goal
 Setup: L3 with an empty floor. The odometry has noise ×1 and calibration bias ×1, and the robot uses dead reckoning only. The Localize tab and the Position error plot open, and the laps start.
 See: Within seconds the two trails separate. The believed lap is drawn again and again on the same rectangle, while the true lap turns a little further about the middle of the floor every time round. The position error is 0.8 m at 40 s and about 5 m at 90 s; over the first two minutes the curve peaks at 5.5 m. Because the lap is closed, the error rises and falls as the robot goes round instead of growing steadily.
 Shows: The controller steers by the estimate, so the believed lap is always the rectangle the robot was asked to drive. The true lap is what the wheels' errors make of it. Nothing on the robot can see the gap, because the robot only knows its estimate. On seeds 1 to 4 the peak in the first two minutes is between 3.4 and 5.9 m.
+Look: map | Watch the two trails the robot leaves on the map.
 Predict: Watch the two trails for a minute. Which lap stays a neat rectangle?
 - The lap the robot believes it drives
 - The lap the robot really drives

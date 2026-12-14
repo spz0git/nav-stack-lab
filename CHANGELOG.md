@@ -4,7 +4,7 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
-## Unreleased
+## v88 · 2026-12-14
 
 - A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again.
   Take it again from Learn → Find your way around or the View menu.

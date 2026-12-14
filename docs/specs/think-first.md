@@ -1,5 +1,5 @@
 # Think first: a simpler Basic, and a nudge to predict before pressing
-Status: spec
+Status: build
 Org: nav-learning
 
 ## Purpose
@@ -29,9 +29,9 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 - s18 [ux, learning] The first lesson in the list, "Find your way around", must show a first-time visitor in a few minutes what each part of the screen is for, one area per step, each with a "Show me" button that highlights that area on the page with a one-sentence label; "Start lesson 1" and Start here's first pass open it (C34). — verified by: test, review
 - s19 [ux] In the Learn column each lesson group's heading (Foundations, Localization, …) must read as a section heading, clearly larger and heavier than a lesson title, with its one-line description and its progress, at 375, 760 and 1440 px (C35). — verified by: test
 
-- s20 [ux] Opening the page with no hash on a visit where the tour is due must start the eight steps of "Find your way around" by themselves, one at a time with Next, Back and Skip and "Step k of 8"; a page opened with any hash never starts it (C39, C43). — verified by: test
-- s21 [ux] The tour's last step must ask "Don't show again" / "Show every time"; the choice is remembered; leaving early counts as show again; the tour lesson and the "?" help can start it and turn it back on; without storage it shows on each open and says it cannot remember (C40). — verified by: test
-- s22 [learning, autonomy] In at least 8 Foundations lessons, a Try must carry its own "Look" highlight: after the Predict pick, as the run starts, a ring without dimming around a part of the page with a label that names what to watch and never the result, plus a "Show again" link; a Look on the plots only in a Try that sets "plot" (C41, C42, C43). — verified by: test, review
+- s20 [ux] Opening the page with no hash on a visit where the tour is due must start the eight steps of "Find your way around" by themselves, one at a time with Next, Back and Skip and "Step k of 8"; a page opened with any hash never starts it; it changes no setting, level or run state (step 8 does not run L1) (C39, C43, C44). — verified by: test
+- s21 [ux] The tour's last step must ask "Don't show again" / "Show every time"; the choice is remembered; leaving early counts as show again; the tour lesson and the View menu's Help section can start it, and the Help section can turn it back on; without storage it shows on each open and says it cannot remember (C40, C44). — verified by: test
+- s22 [learning, autonomy] In at least 8 Foundations lessons, a Try must carry its own "Look" highlight: after the Predict pick, as the run starts, a ring without dimming around a part of the page with a label that names what to watch and never the result, plus a "Show again" link; it lasts 12 s, never takes focus, scrolls or catches clicks, and on the stacked layout is drawn only if the area is at least half on screen; a Look on the plots only in a Try that sets "plot" (C41, C42, C43, C44). — verified by: test, review
 
 ## Requirements by area
 ### Learning
@@ -191,3 +191,94 @@ Details for the builder (s7–s12):
 
 ## For the owner only: cost and time
 Expectation: about 3 to 5 million tokens for build, QA and at most one fix round, and two to four hours elapsed. It rests on: the leads' nine turns so far, about 0.3 million tokens as they reported; three build areas, of which UX and Learning are moderate (copy, styles, one menu, one parser block, two test files each) and Autonomy is the heavy one (23 why blocks, each measured at five seeds through the existing scripts); one QA pass over smoke, uitest, p5test and tles.
+
+### UX (s20, s21; C39, C40, C43, C44)
+**s20**
+- r1 `src/ui/tour.js`, after `ui/showme.js` in `src/manifest.json`, builds the eight steps from lesson `intro:11` ("Find your way around"): each Try's `cfg.show` in order, the label from `SHOW_AREAS[name]`; the tour holds no copy of texts, areas or selectors. — verified by: test (no SHOW_AREAS sentence outside showme.js; step count = the lesson's Tries with `show`, 8)
+- r2 `showMeStart(name, opener, find, backLabel, opts)` takes an optional `opts`. Without it, behaviour is exactly as now (click, Esc, scroll, resize close). With `opts.keep` the engine ignores click, scroll and resize as closers and calls `opts.onPlace(boxes)` after each placement. — verified by: test (s18 checks unchanged; a click on the dim during the tour leaves it open)
+- r3 The tour ignores every cfg key but `show`: step 8 does not run L1. After the tour, `P`, the level index, `running` and the mode equal their values before. — verified by: test (snapshot before/after)
+- r4 The tour label uses the area's `say`, or `gone` when no listed element is shown; its closing line reads "Press Esc to skip the tour." instead of "Click anywhere or press Esc to close." — verified by: test
+- r5 A hidden area stays a step: it counts in "Step k of 8", shows its `gone` text and outlines its `via` element if shown, else the label sits centred with no hole. The tour never switches mode, level or the dock to reveal an area. — verified by: test (bare open in Basic at 375, 760, 1440 px: every step has a label; dock off gives step 4's `gone` text)
+- r6 `SHOW_AREAS`: `learn` gains `via: ['#modesel']`, `plots` gains `via: ['#tg-dock']`. From a bare open (Simulate), step 7 outlines the Simulate/Learn control with its `gone` text; the lesson's step 7 still outlines `#learnview`. — verified by: test
+- r7 With Analyze showing, steps 1, 2, 3 and 8 show their existing "← Back to the simulator" `gone` texts. — verified by: test
+- r8 `#tour-bar`: `position: fixed`, `role="region"`, `aria-label="Tour"`, text "Step k of 8", buttons in tab order Back, Next, Skip. At 761 px and wider: at most 560 px wide, centred, at most 56 px high. At 760 px and narrower: viewport width − 16 px, at most 96 px high (row 1 "Step k of 8" and Skip; row 2 Back and Next), every button at least 44×44 px. — verified by: test (375, 760, 1440 px)
+- r9 The bar sits at the bottom edge (8 px + `env(safe-area-inset-bottom)`) unless an outline box or the label overlaps that strip; then at the top edge. Overlap of the bar with every outline box and with the label is 0 px² at every step; if both strips overlap, the outline and label are clamped to the viewport minus the bar's strip (`smPlace` uses the reduced viewport). — verified by: test (8 steps × 375, 760, 1440 px × light, dark)
+- r10 Bar and label text contrast ≥ 4.5:1, border ≥ 3:1, light and dark, using `--raise`, `--ink`, `--accent` as `.showme-label` does; z-index 72 (label 71, dim 70). — verified by: test
+- r11 Back is `disabled` on step 1; if it had focus, focus moves to Next. — verified by: test
+- r12 On the stacked layout each step scrolls its area into view with `tryJump` before placing (no back button: `find` returns null). A user scroll never ends the tour; it re-places outline, label and bar on the next animation frame, without calling `tryJump`. — verified by: test (375 px: scrollBy 200 keeps the bar, outline follows within 2 px)
+- r13 A resize, rotation or `gridMQ` change keeps the step, re-evaluates shown areas, repeats the scroll jump on the stacked layout and re-places within 2 frames. — verified by: test (step 3 at 1440×900 → 375×800 → 800×375: still "Step 3 of 8", box in viewport on `#status`)
+- r14 The tour starts only if `location.hash === ''` when its init runs (read before any code writes a hash) and the stored choice is not `'off'`. `#lesson=intro:12`, `#lesson=loc:1`, `#learn`, `#notes=…`, `#x` never start it, nor a later `hashchange`. — verified by: test (no `#tour-bar` after 2.5 s)
+- r15 On a due bare open it starts after fonts are ready and two frames, `#tour-bar` visible within 2 s of `load`; while it runs `#firstrun` is hidden (attribute only, stored value untouched). — verified by: test
+- r16 Either last-step button also calls `firstRunDone()`; Skip or Esc restore the hint as it was. On a visit where the tour is not due, the hint follows its own key as today. — verified by: test (three paths)
+- r17 The tour does not start while another page dialog or popover is open (keys dialog, `#verpop`); it waits at most 1 s, then does not start. — verified by: review
+- r18 On start focus moves to Next; on a step change it stays on the pressed button; on step 8 it moves to `#tour-bar` (`tabindex="-1"`), not a choice. No focus trap: Tab leaves the bar; nothing is `inert`. — verified by: test
+- r19 Esc acts as Skip from anywhere (capture listener, stops propagation). ArrowRight/ArrowLeft as Next/Back outside text fields, selects and ranges are optional. — verified by: test
+- r20 After the tour, focus returns to the element that had it at start if still connected (manual start: the Try button or the menu item); after an automatic start it stays on `body`. — verified by: test
+- r21 `#showme-live` gets "Step k of 8. " + the label at each step; step 8 adds " Show this tour the next time you open the page?" (and, without storage, s21 r6's note). At the end: "Tour skipped.", "Tour closed. It will not show again." or "Tour closed. It will show every time." — verified by: test
+- r22 The tour adds no CSS transition or animation and scrolls instantly. — verified by: review, test
+**s21**
+- r1 Step 8 replaces Next with two buttons, in order "Don't show again" and "Show every time"; Back stays; Skip is hidden (Esc still works). The bar's question reads "Show this tour the next time you open the page?" — verified by: test
+- r2 Storage key `nav-stack-lab.tour`: "Don't show again" writes `'off'`, "Show every time" writes `'every'`; absent = not chosen, due. Due means not `'off'`. Either button closes the tour and announces per s20 r21. — verified by: test (value after each; reload shows or hides)
+- r3 Leaving early (Skip, Esc, navigating away) writes nothing. Only a last-step button or the toggle (r5) writes. — verified by: test
+- r4 Starting again: (a) the lesson gets a last, ninth Try "Take the tour", `cfg {"tour": true}` (shifts no stored key), and the intro one sentence: "Or take all eight in a row with Take the tour at the end." The Try handler calls `tourStart({opener})` when `cfg.tour`; the build accepts `tour`. (b) View menu → Help gets a first item `#vm-tour` "Take the tour" (`<span>8 steps</span>`): it closes the menu and starts the tour. — verified by: test (both start at "Step 1 of 8"; key unchanged until a last-step button)
+- r5 View menu → Help gets `#vm-tourpref`: `<b>` "Show the tour when the page opens", `<span>` "On" (not `'off'`) or "Off", `aria-pressed`; pressing writes `'every'` or `'off'`. — verified by: test
+- r6 Without storage (a probe `setItem`/`removeItem` throws) the tour starts on every bare open, works for the session, step 8's buttons close it without writing, and the bar shows: "This browser can't remember your choice, so the tour shows each time you open the page." — verified by: test (context with `setItem` throwing)
+- r7 The tour never writes `FIRSTRUN_KEY` except through `firstRunDone()` after a last-step button. — verified by: test
+- r8 `tests/_browser.py` `launch(p, tour=False, **kw)` adds an init script that sets `nav-stack-lab.tour` to `'off'` when absent, so every existing script opens with the tour seen; `tour=True` gets real empty storage. — verified by: test (smoke, uitest, p5test unchanged and passing)
+- r9 A uitest block "s20/s21 tour" runs from empty storage: start ≤ 2 s; 8 steps' text; Back/Next; hidden-area steps; no overlap (s20 r9) at 3 widths × 2 schemes; Esc; resize; the hashes; the no-storage note; both last-step buttons with reload; the lesson's and the menu's start; the no-change snapshot. — verified by: test
+- r10 `SCOPE` in `tests/run_all.py` maps `src/ui/tour.js`, `src/ui/showme.js`, `docs/lessons/intro/12-*.md` and `src/ui/polish.js` to uitest.py (smoke for any page change); `_browser.py` runs the whole suite. — verified by: `run_all.py --changed --list`
+Interfaces: new ids `#tour-bar`, `#vm-tour`, `#vm-tourpref`; key `nav-stack-lab.tour` (`'off'` | `'every'` | absent). Try 9's About: "Eight looks in a row, with Back, Next and Skip. At the end you choose whether it shows each time you open the page. It changes no setting and does not run L1." CHANGELOG line: "A short tour of the page now starts when you first open it. Skip it any time; the last step asks whether to show it again. Take it again from Learn → Find your way around or the View menu."
+Risk: the live artifact runs in a sandboxed iframe; if `localStorage` throws there, the tour shows on every open with the note. Check in the published preview.
+
+### Learning (s22; C41, C42, C43, C44)
+Format and build (`tools/lessons.mjs`)
+- r1 A Try may carry at most one line `Look: <area> | <label>`, parsed onto the Try's explained object as `look: {area, label}`, never into `cfg` (`"show"` stays Show me only). — verified by: tests/node and tles.py
+- r2 The build fails, naming file and Try, when: the area is not in `SHOW_AREAS`; the label is empty; the line has no `|`; a Try has two `Look:` lines; a Try has both `Look:` and `"show"`; a Try has `Look:` but no explained object. — verified by: node test, one bad fixture per case
+- r3 The build fails when the area is `plots` and the cfg has no `"plot"` (C43). — verified by: node test
+- r4 A label has at most 14 words and 100 characters, one line, no HTML or TeX, and starts with "Watch". — verified by: build, node test
+- r5 A label contains no digit and none of: rise, rises, grow, grows, fall, falls, drop, drops, flat, zero, stay, stays, never, always, wider, narrower, larger, smaller, more, fewer, faster, slower. — verified by: build; review for the rest
+- r6 A `plots` label names the channel `cfg.plot` selects: `pos` "Position error", `cte` "Cross-track", `turn` "Steering", `st` "ST graph". — verified by: tles.py
+- r7 The header of `tools/lessons.mjs` documents `Look:` beside `"show"`. — verified by: review
+Areas (`SHOW_AREAS` in `src/ui/showme.js`, the same names in `tools/lessons.mjs`)
+- r8 The eight existing entries keep their `sel`, `say`, `gone` and `part`; the only change to them is s20 r6's two `via` additions; the tour lesson's eight Tries keep their areas. — verified by: test
+- r9 New `log`: `sel: ['.tele-log']`, `gone: 'The event log is in the telemetry dock, which is hidden. Turn it on with “Telemetry dock” at the top right, or “Telemetry” in the bar at the bottom of a phone.'` — verified by: test
+- r10 New `metrics`: `sel: ['.tele-met']`, the same `gone` with "The Metrics list" as subject. — verified by: test
+- r11 New `health`: `sel: ['#health']`, `gone: 'The four health lights sit beside the status strip; they show while a lesson is open on a phone, and in the full simulator.'` — verified by: test
+- r12 New `settings`: `sel: ['#tabs', '#panes']`, `via: ['#mode-sim']`, `gone: 'The settings are on the Simulate side: press Simulate to see the tabs and the settings of the one that is open.'` — verified by: test
+- r13 `plots` and `settings` carry a `where` text for the inline line when no ring shows: `plots` "in the telemetry dock under the map"; `settings` "in the tab panel beside the map". — verified by: test
+Behaviour (new `src/ui/look.js`, hooked in the Try handler of `src/ui/learn.js` ~630; reuse `showMeStart`'s element lookup and the `.sm-out1`/`.sm-out2` outline styles)
+- r15 A Try with `look` shows its ring once `tryGo` has resolved (the run has started); never on page open, lesson open or a Predict pick. — verified by: p5test (none before the press, one `.look-ov` within 1 s after)
+- r16 A press with no pick, or a Try without a Predict, shows the Look at the press as well (the ring appears when the run starts, never before; C44). — verified by: p5test
+- r17 One SVG outline, no dimming; ring and label `pointer-events: none`; an automatic Look never takes focus, scrolls or changes a setting. — verified by: p5test (click through reaches the map; activeElement and scrollY unchanged)
+- r18 The label sits beside the ring, outside the box, and does not intersect `.mapwrap`, `#timeline .controls` or `#plot` nor any other area box it is not about; if no side fits, only the inline line shows. — verified by: p5test, smoke (375, 760, 1440 px)
+- r19 Ring and label go at the first of: 12 s (`LOOK_MS = 12000`), Reset or a new Run, another Try's press, the lesson closing, a mode switch, Escape (focus stays). Not on click, scroll or resize; the ring follows its element and hides while the element is wholly off screen. — verified by: p5test (each exit; fake clock)
+- r20 On the stacked layout an automatic Look draws the ring only if at least 50 % of the area's box is inside the viewport less the pinned bars (`tryPinned()`); it never scrolls; otherwise only the inline line shows. — verified by: smoke at 375 px, p5test
+- r21 An area with no box (hidden dock, Simulate side hidden) shows no ring; the inline line carries the area's `gone` text. — verified by: p5test (dock folded)
+- r22 After the press, the Try's card shows a line below its Run button: `Look: <label>`, plus the `where` text when no ring is drawn, plus the link; real text, not aria-hidden. Before that Try's first press nothing of the Look is in the card. — verified by: p5test
+- r23 The link is `<button type="button" class="linklike">Show again</button>` with `aria-label="Show again: <label>"`; it shows the ring and label again for 12 s, may scroll with `tryJump` and the existing "Back to experiment n" button, and keeps focus on itself. — verified by: p5test
+- r24 `#look-live` (`role="status"`, `aria-live="polite"`, `sr-only`) gets `Look: <label>` when the ring appears and is cleared when it goes; ring and floating label are aria-hidden; Run keeps focus after an automatic Look. — verified by: p5test, review
+- r25 Under `prefers-reduced-motion: reduce` the ring does not animate; otherwise at most two pulses. Label contrast ≥ 4.5:1 light and dark; label max width 260 px, text ≥ 13 px. — verified by: uitest dark pass, review
+- r26 A Look never starts while the s20 tour is open; a Look and a Show me are never open together (opening one closes the other). — verified by: p5test
+The list (`docs/lessons/intro/`, Try numbers 1-based)
+- r27 At least 8 Foundations lessons carry a Look; one per Try at most; lesson 11 and the tour get none. Each Look's area must be shown (`smShown`) at 1440 px in Learn with that Try's cfg applied; an entry whose area is not shown there (entries 3 and 7 depend on the Simulate side, which Learn may hide) is swapped for a `map` or `plots` Look on the same Try, with a label that meets r4–r6 and r31. — verified by: tles.py (count), p5test (shown)
+
+| # | File | Try | Area | Label |
+|---|---|---|---|---|
+| 1 | 01-the-loop-a-robot-runs | 1 | map | Watch the map from the moment the run starts. |
+| 2 | 02-where-am-i-odometry-drifts | 1 | map | Watch the two trails the robot leaves on the map. |
+| 3 | 03-a-fix-from-outside… | 2 | settings | Watch the Sensors tab: the one setting that changed. |
+| 4 | 04-the-robot-s-uncertainty… | 1 | plots | Watch the Position error plot: the error line and the band. |
+| 5 | 05-seeing-the-world… | 2 | log | Watch the event log as the robot drives. |
+| 6 | 06-keep-your-distance… | 2 | metrics | Watch Wall clearance in the Metrics list. |
+| 7 | 07-finding-a-way… | 3 | settings | Watch Search effort on the Plan tab. |
+| 8 | 08-following-the-line… | 2 | plots | Watch the Cross-track plot each time the robot turns a corner. |
+| 9 | 09-why-controllers-wobble… | 1 | plots | Watch the Steering plot. |
+| 10 | 10-people-in-the-way | 2 | status | Watch the Collisions count in the status strip. |
+
+Each named thing (the Sensors setting at `lmRange`, "Search effort", "Wall clearance", "Collisions", the event log's replan lines) must exist on the page with that Try's cfg; checked by running the page, not by reading. — verified by: p5test
+Tests
+- r28 tles.py: every `look` has a known area; r4–r6; the plot table; ≥ 8 lessons; no two Looks in one lesson share a label; ERR for any failure. — verified by: test
+- r29 p5test.py presses every Look Try with its Predict picked and again without: ring within 1 s, gone within 13 s, the area shown at 1440 px, the label misses the map, Run and `#plot`, Show again redraws, Escape clears; ERRORS []. — verified by: test
+- r30 smoke.py runs one Look Try at 375, 760 and 1440 px and checks r18 and r20; no scroll from the Look at 375 px. — verified by: test
+- r31 Review: no label states or implies which answer is right, a direction of change, or a number, read beside the Try's Predict, Answer, See and Why. — verified by: review
+Interfaces: `look: {area, label}` on the Try; `LOOK_MS = 12000`; `#look-live`. UX supplies the ring and label styles (reuse `.sm-out1/2` and `.showme-label` tokens), the inline line and `linklike` style. CHANGELOG line: "In the first lessons, a ring now shows where to look when an experiment starts, with Show again to bring it back."

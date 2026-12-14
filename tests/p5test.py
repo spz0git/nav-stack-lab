@@ -262,6 +262,15 @@ async def main():
         lchk('dock folded: no ring',await lp.locator('.look-ov').count()==0)
         lchk('dock folded: the gone text',ln and 'The event log is in the telemetry dock, which is hidden.' in ln and 'Show again' in ln,ln)
         await lp.evaluate("document.querySelector('#tg-dock').click()")
+        # the real fold hides nothing: the dock keeps its toolbar strip while #plot is 0x0; the plots Look draws no ring and says how to open it
+        await lopen(4); await lp.evaluate("document.querySelector('#tg-dock').click()"); await lp.wait_for_timeout(300)
+        fd=await lp.evaluate("(()=>{const d=document.querySelector('#dock').getBoundingClientRect(),p=document.querySelector('#plot').getBoundingClientRect();return [d.height>0,p.width*p.height]})()")
+        lchk('dock fold is a strip, plot 0x0',fd[0] and fd[1]==0,fd)
+        await press('intro:3:0',None); await lp.wait_for_timeout(1500)
+        ln=await lp.evaluate("(document.querySelector('.look-line[data-lk=\"intro:3:0\"]')||{}).textContent")
+        lchk('plots, dock folded: no ring',await lp.locator('.look-ov').count()==0)
+        lchk('plots, dock folded: where text',ln and 'Telemetry dock' in ln and 'Show again' in ln,ln)
+        await lp.evaluate("document.querySelector('#tg-dock').click()")
         # the new areas, on a Try whose Look is swapped in for the test: health (a ring), metrics (a ring), settings (hidden in Learn: the line says so)
         for area,ring_ in [('health',True),('metrics',True),('settings',False)]:
             await lopen(1); await lp.evaluate("([a])=>{const L=window.__an.LESSON_GROUPS().find(g=>g.id==='intro').items[0];L.tries[0][2].look={area:a,label:'Watch the test part.'}}",[area])

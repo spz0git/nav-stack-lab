@@ -15,6 +15,8 @@ const lookOf = (id, j) => {
     x = it && it.L.tries[j] && it.L.tries[j][2];
   return (x && x.look) || null;
 };
+// The dock folds to its toolbar strip rather than hiding: the plots are shown only while the plot itself has a box
+const lookShown = (area, e) => smShown(e) && (area !== 'plots' || smShown($('#plot')));
 const lookTourOpen = () => {
   const t = $('#tour-bar');
   return !!t && smShown(t);
@@ -157,7 +159,7 @@ function lookFrame() {
   if (!o) return;
   o.raf = requestAnimationFrame(lookFrame);
   if (S !== o.S0 || lookTourOpen() || showMeOn) return lookClose(); // Reset or a new run; the tour or a Show me
-  const els = o.els.filter(e => e.isConnected && smShown(e)),
+  const els = o.els.filter(e => e.isConnected && lookShown(o.area, e)),
     boxes = els.map(lookBox).filter(b => b.vis),
     card = (() => {
       const b = o.find();
@@ -206,7 +208,7 @@ function lookStart(id, j, manual, tok) {
   showMeClose();
   const A = SHOW_AREAS[look.area],
     find = () => $('#learnview').querySelector(`[data-try="${id}:${j}"]`),
-    shownEls = () => A.sel.map(s => $(s)).filter(smShown),
+    shownEls = () => A.sel.map(s => $(s)).filter(e => lookShown(look.area, e)),
     draw = () => {
       if (tok !== lookToken || lookOn || lookTourOpen()) return;
       const els = shownEls(),

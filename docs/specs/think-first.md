@@ -1,5 +1,5 @@
 # Think first: a simpler Basic, and a nudge to predict before pressing
-Status: build
+Status: spec
 Org: nav-learning
 
 ## Purpose
@@ -28,6 +28,10 @@ For a first-time visitor (an engineering undergraduate or a curious engineer, on
 - s17 [ux] In the 3D view the robot must be modelled the same way (a mobile base with wheels and its lidar; a car with wheels and cabin), within the 3D view's size limit and frame-time budget (C30, C31). — verified by: test, review
 - s18 [ux, learning] The first lesson in the list, "Find your way around", must show a first-time visitor in a few minutes what each part of the screen is for, one area per step, each with a "Show me" button that highlights that area on the page with a one-sentence label; "Start lesson 1" and Start here's first pass open it (C34). — verified by: test, review
 - s19 [ux] In the Learn column each lesson group's heading (Foundations, Localization, …) must read as a section heading, clearly larger and heavier than a lesson title, with its one-line description and its progress, at 375, 760 and 1440 px (C35). — verified by: test
+
+- s20 [ux] Opening the page with no hash on a visit where the tour is due must start the eight steps of "Find your way around" by themselves, one at a time with Next, Back and Skip and "Step k of 8"; a page opened with any hash never starts it (C39, C43). — verified by: test
+- s21 [ux] The tour's last step must ask "Don't show again" / "Show every time"; the choice is remembered; leaving early counts as show again; the tour lesson and the "?" help can start it and turn it back on; without storage it shows on each open and says it cannot remember (C40). — verified by: test
+- s22 [learning, autonomy] In at least 8 Foundations lessons, a Try must carry its own "Look" highlight: after the Predict pick, as the run starts, a ring without dimming around a part of the page with a label that names what to watch and never the result, plus a "Show again" link; a Look on the plots only in a Try that sets "plot" (C41, C42, C43). — verified by: test, review
 
 ## Requirements by area
 ### Learning

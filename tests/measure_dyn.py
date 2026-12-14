@@ -10,13 +10,14 @@ from _browser import launch, page_url
 # after a goal was reached (cteCorner) and elsewhere after the first 3 s (cteStraight), the driven turn rate's (the Steering plot's) largest
 # size (wkMax) and the times it flipped from below -1 to above +1 rad/s or back (wkFlips), the share of the time it was
 # beyond 1.5 rad/s (wk15Pct), and the Plan and Replan lines in the log (plans, replans by reason);
-# otherwise it is an Analyze lesson cfg (lessonGo) and reports the loop numbers, as tests/tles.py does.
+# and legs: per leg (leg k runs from goal k-1 to goal k) the largest and RMS |cte|, the largest later than 4 s after the goal (the first leg: after 3 s) and when the largest came after the goal; otherwise it is an Analyze lesson cfg (lessonGo) and reports the loop numbers, as tests/tles.py does.
 # Usage (from tests/, after ./build.sh): python3 measure_dyn.py '[{"name":…,"cfg":{…},"secs":60}, …]'
 #        or a control lesson's buttons: python3 measure_dyn.py '[{"lesson":"Running out of grip","secs":120}]'
 SIM=r'''
 async ({cfg, secs}) => {
   const N=window.__nav; await N.tryGo(cfg); document.querySelector('#run').click();   // as the button does, then pause
   const S=N.S,P=N.P,dyn=P.carPhys==='dyn'&&P.model==='car',mug=P.mu*9.81,lock=P.steerMaxDeg*Math.PI/180*0.97;
+  const legs={};
   let n=0,wkMax=0,wkFlips=0,wkSide=0,wk15=0,lastDone=0,tDone=-99,cC=0,cS=0,fsat=0,ayMax=0,hot=0,beta=0,sat=0,cteMax=0,turn=0,ratio=0,lagMax=0,warn=0;
   for(let i=0;i<Math.round(secs/0.05);i++){await N.advance(1);const r=S.robot;n++;
     if(Math.abs(r.d)>=lock&&S.fsm.state==='DRIVE')sat++;
@@ -26,10 +27,11 @@ async ({cfg, secs}) => {
     const last=S.plot[S.plot.length-1];if(last&&last.cte!=null)cteMax=Math.max(cteMax,Math.abs(last.cte));
     {const w=last&&last.ta!=null?last.ta:0,dn=N.WPS.filter(x=>x.done&&!x.skipped).length;if(dn!==lastDone){lastDone=dn;tDone=S.t;}
       wkMax=Math.max(wkMax,Math.abs(w));if(Math.abs(w)>1.5)wk15++;const sd=w>1?1:w<-1?-1:0;if(sd&&wkSide&&sd!==wkSide)wkFlips++;if(sd)wkSide=sd;
-      if(last&&last.cte!=null&&S.fsm.state==='DRIVE'){const a=Math.abs(last.cte);if(S.t-tDone<4)cC=Math.max(cC,a);else if(S.t>3)cS=Math.max(cS,a);}}
+      if(last&&last.cte!=null&&S.fsm.state==='DRIVE'){const a=Math.abs(last.cte);if(S.t-tDone<4)cC=Math.max(cC,a);else if(S.t>3)cS=Math.max(cS,a);
+        const L=legs[dn]||(legs[dn]={max:0,sq:0,n:0,late:0,tMax:0});L.sq+=last.cte*last.cte;L.n++;if(a>L.max){L.max=a;L.tMax=S.t-(dn?tDone:0);}if(S.t-tDone>=4&&S.t>3)L.late=Math.max(L.late,a);}}
     if(S.fsm.state==='DONE')break;}
   const e=S.est,r=S.robot,reasons={};for(const l of S.log){const m=/^Replan \(([^)]+)\)/.exec(l.msg);if(m)reasons[m[1]]=(reasons[m[1]]||0)+1;}
-  return {wkMax:+wkMax.toFixed(2),wkFlips,wk15Pct:+(100*wk15/n).toFixed(1),cteCorner:+cC.toFixed(2),cteStraight:+cS.toFixed(2),plans:S.log.filter(l=>/^Plan/.test(l.msg)).length,replans:reasons,t:+S.t.toFixed(1),state:S.fsm.state,goals:N.WPS.filter(w=>w.done&&!w.skipped).length+'/'+N.WPS.length,coll:S.coll,ped:S.collPed,
+  return {wkMax:+wkMax.toFixed(2),wkFlips,wk15Pct:+(100*wk15/n).toFixed(1),cteCorner:+cC.toFixed(2),cteStraight:+cS.toFixed(2),legs:Object.entries(legs).map(([k,L])=>({leg:+k+1,max:+L.max.toFixed(2),rms:+Math.sqrt(L.sq/L.n).toFixed(3),maxAfter4s:+L.late.toFixed(2),tMaxAfterGoal:+L.tMax.toFixed(1)})),plans:S.log.filter(l=>/^Plan/.test(l.msg)).length,replans:reasons,t:+S.t.toFixed(1),state:S.fsm.state,goals:N.WPS.filter(w=>w.done&&!w.skipped).length+'/'+N.WPS.length,coll:S.coll,ped:S.collPed,
     cteRMS:S.cteN?+Math.sqrt(S.cteSq/S.cteN).toFixed(3):null,cteMax:+cteMax.toFixed(2),dist:+S.dist.toFixed(1),
     ayMax:+ayMax.toFixed(2),ayMaxPct:+(100*ayMax/mug).toFixed(0),hotPct:+(100*hot/n).toFixed(1),frontSatPct:+(100*fsat/n).toFixed(1),betaMax:+(beta*180/Math.PI).toFixed(1),
     lockPct:+(100*sat/n).toFixed(1),rOverRkin:turn?+(ratio/turn).toFixed(3):null,warnPct:+(100*warn/Math.ceil(n/10)).toFixed(0),

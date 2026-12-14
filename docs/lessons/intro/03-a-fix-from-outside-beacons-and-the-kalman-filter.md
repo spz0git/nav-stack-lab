@@ -13,7 +13,7 @@ $$\hat x = x_\text{pred} + K\,(z - x_\text{pred}), \qquad K = \frac{\sigma_\text
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"loc","plot":"pos"}
 Setup: The laps of the last lesson, with the same odometry noise and bias, and the EKF using the beacons.
 See: The two trails lie on top of each other. The Position error curve stays near the bottom of the plot: over the first two minutes its largest value is 0.10 m, and its RMS is 0.03 m. Dead reckoning on the same laps reached 5.5 m. Lines from the robot to the nearby beacons flicker on and off as it drives.
-Shows: The odometry is just as bad as before, but every fifth of a second a beacon reading pulls the estimate back. The error can only grow for a moment before the next correction, so it stays bounded instead of drifting. On seeds 1 to 4 the largest error in two minutes is 0.07 to 0.12 m.
+Shows: The odometry is just as bad as before, but every fifth of a second a beacon reading pulls the estimate back. The error can only grow for a moment before the next correction, so it stays bounded instead of drifting. On seeds 7, 2, 3, 4 and 5 the largest error in two minutes is 0.06 to 0.10 m.
 Predict: The odometry is as noisy and biased as before. Over two minutes with beacons, what does the Position error curve do?
 - It grows like dead reckoning, only more slowly
 - It stays near zero, at most about ten centimetres
@@ -28,7 +28,7 @@ Answer: 1
 ## Try: Beacon reach 3 m
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf","map":"empty","misLoop":true,"lmRange":3},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"sen","plot":"pos"}
 Setup: The same, with the beacon sensor's reach cut from 7 m to 3 m (Sensors tab, Beacons; the Sensors tab is in Advanced). On parts of the lap no beacon is in reach.
-See: The error now rises in stretches and falls back when a beacon comes into reach. Over two minutes it peaks at 1.1 m, with an RMS of 0.26 m. On seeds 1 to 4 the peak is 0.4 to 1.1 m: worse than with 7 m of reach, but far from the metres of dead reckoning.
+See: The error now rises in stretches and falls back when a beacon comes into reach. Over two minutes it peaks at 1.1 m, with an RMS of 0.26 m. On seeds 7, 2, 3, 4 and 5 the peak is 0.4 to 1.1 m: worse than with 7 m of reach, but far from the metres of dead reckoning.
 Shows: Between readings the filter is dead reckoning, and it drifts like dead reckoning. The reading is what stops the drift. How far the robot drifts depends on how long it goes without one, which is why a real robot's designers count landmarks along its route.
 Look: map | Watch the lines from the robot to the beacons on the map.
 Predict: With a 3 m reach, what does the error do?

@@ -4,6 +4,20 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- The Localize health light and the status strip now use one test for "overconfident": the mean NEES over the last 20 s
+  above 7.8. The light's message says so (`overconfident: NEES 8.4, mean of the last 20 s (flag above 7.8; 3 is consistent)`),
+  and a replayed moment shows the light it had then. A single noisy sample no longer turns the light amber.
+- The lessons now say what the 2σ band promises: the error stays inside it at least 95 % of the time for a consistent
+  filter, and a single NEES sample is above 7.8 only 5 % of the time (the lab flags the 20 s mean).
+- Foundations: where a sentence quoted a range over several seeds, it now holds at seeds 7, 2, 3, 4 and 5 (the numbers were
+  re-measured). Lesson 2 says that, left running, dead reckoning's error keeps wandering after about two minutes (up to
+  15.5 m in ten minutes at seed 7). Lessons 4 to 10 correct the NEES range, how briefly the overconfident flag may show,
+  how often the planner replans, how the paths meet the cost band, which legs of the A* search stay narrow, the long
+  lookahead's error on straight legs and the yields and contacts with people. Lesson 9 calls delay "a frequent reason" for
+  a wobble, not the most common one.
+
 ## v89 · 2026-12-14
 
 - On a phone, pressing an experiment in a chapter now lands with the map fully in view; it could stop a few pixels too

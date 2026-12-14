@@ -49,7 +49,7 @@ function metrics() {
       let q = 0;
       for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) q += v[a] * Pi[a * 3 + b] * v[b];
       S.nees.push(q);
-      if (S.nees.length > 100) S.nees.shift();
+      if (S.nees.length > NEES_WIN) S.nees.shift();
     }
   }
   if (S.tick % 2 === 0) {

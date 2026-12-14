@@ -52,7 +52,7 @@ function runSnapshot() {
       impact: safeSummary().impact,
       minObs: isFinite(S.safe.minObs) ? Math.max(0, S.safe.minObs) : null,
       poseRMS: S.errN ? Math.sqrt(S.errSq / S.errN) : null,
-      nees: S.nees.length ? S.nees.reduce((a, b) => a + b, 0) / S.nees.length : null,
+      nees: neesMean(S.nees),
       cteRMS: S.cteN ? Math.sqrt(S.cteSq / S.cteN) : null,
       replans: S.log.filter(l => /^Replan/.test(l.msg)).length,
       dist: S.dist

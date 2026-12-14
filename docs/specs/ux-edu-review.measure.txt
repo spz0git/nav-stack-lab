@@ -1,0 +1,1214 @@
+Measurements behind the autonomy changes of ux-edu-review (s7 to s10): the 20 s overconfidence test, the band's wording, and the
+Foundations lessons' seed-dependent sentences. Simulation only: every number comes from the headless core or the page's
+own simulation, units in metres and seconds, NEES dimensionless (3 degrees of freedom: x, y, heading).
+
+How it was made (from tests/, after ./build.sh, the repo's .venv active, seeds 7, 2, 3, 4 and 5 at every case):
+  L  python3 measure_loc.py @loc1.json      the cases of tests/why_cases/loc.json with "every": 1, plus the 600 s dead-reckoning
+                                            case "02 DR 600s" (every 1); peaks are the "peaksPer30s" of "why" (every tick, 30 s blocks);
+                                            inside2σ is every tick; NEES rows are the 20 s mean (the status strip's number) once a second
+  N  python3 measure_loc.py @nees_cases.json   the same cases, rows every second, to read NEES's range after the first 20 s and
+                                            the seconds the mean was above 7.8
+  P  python3 measure_plan.py @why_cases/plan.json      (lessons 06, 07; the runs do not depend on the seed: truth localization)
+  E  python3 measure_per.py @why_cases/per.json        (lesson 05)
+  D  python3 measure_dyn.py @dyn08.json     the "08 " cases of why_cases/dyn.json; measure_dyn.py gained "legs": the largest and RMS
+                                            cross-track error per leg and the largest later than 4 s after a goal
+  S  node measure_saf.mjs '[...]'           (lesson 10; the saf/03 and saf/04 experiments, run on this build and on the build of
+                                            org/ux-edu-review as it was before the change: NAV_LAB_CORE=core_old.js)
+Raw outputs follow the table.
+
+Notes
+- Peaks in a "first two minutes" sentence are the largest error at any tick of the first 120 s (30 s blocks 1 to 4 of "peaksPer30s").
+  "every": 1 reads errMax once a second and gives 0.08 m for the EKF at seed 7 where the plot's peak is 0.10 m: the sentences use the per-tick peak.
+- The spec proposed "13.0 m (seed 7) and 9.1 m (seed 2)" for ten minutes. Those are the error at one instant (13.03 m at 450 s at seed 7).
+  The largest error in the ten minutes is 15.5 m and 10.5 m (per-tick); the lessons use the largest, which is what "reaches" means.
+- Where the earlier wording was "on seeds 1 to 4" the label became "seeds 7, 2, 3, 4 and 5" and the range was read again. Seed 1 is not measured here.
+- r27: on this build and on the build before the change, the Localize light's first amber/red per run (loc/ lines of measure_saf's "health"):
+  see the S table. The old test (last 25 samples above 9) put Consistency amber at 13 to 17 s on seeds 3 and 5 of L5's ordinary run, before
+  any fault; the 20 s mean above 7.8 does not (one amber, at 115 s, at seed 3 only in the bad-seed run).
+
+=== TABLE: sentence, command, seeds, numbers, holds ===
+Rows marked "corrected" changed from the spec's proposed or the old words; "holds yes" refers to the words now in the file.
+
+| file:line | sentence now | cmd | seeds | raw numbers | holds |
+| --- | --- | --- | --- | --- | --- |
+| intro/02:16 | left running, the error keeps wandering after about two minutes; over ten minutes 15.5 m at this seed | L (02 DR 600s) | 7 | peaks per 30 s: 1.33 1.61 5.03 5.48 4.3 4.22 5.55 7.64 7.25 8.75 11.43 10.46 12.01 13.68 13.78 13.03 14.46 14.53 14.51 15.54 | yes (spec's 13.0 m was an instant, corrected to the largest) |
+| intro/02:17 | peak in the first two minutes 3.4 to 6.8 m; over ten minutes 10.5 to 15.5 m | L | 7 2 3 4 5 | first 2 min 5.48 3.38 4.15 5.14 6.80; ten minutes 15.54 10.45 13.25 11.78 10.52 | yes (was 3.4 to 5.9 on "seeds 1 to 4": corrected) |
+| intro/02:33 | peak 2.6 to 4.1 m against 3.4 to 6.8 with the bias; smaller at each of the five | L (02 calibrated) | 7 2 3 4 5 | calibrated 2.58 2.87 2.94 4.14 3.70; with bias 5.48 3.38 4.15 5.14 6.80 | yes (was "1.7 to 4.1 ... not always smaller": corrected, smaller at all five) |
+| intro/03:16 | largest error in two minutes 0.06 to 0.10 m | L (03 EKF) | 7 2 3 4 5 | 0.10 0.07 0.07 0.07 0.06 (every-tick peaks); RMS 0.03 0.03 0.03 0.03 0.02 | yes (was 0.07 to 0.12: corrected) |
+| intro/03:31 | peak 0.4 to 1.1 m | L (03 reach3) | 7 2 3 4 5 | 1.08 0.95 1.12 0.38 0.55; RMS 0.26 0.28 0.27 0.13 0.17 | yes |
+| intro/04:16 | after the first 20 s NEES wanders between about 2 and 5 | N (04 EKF band) | 7 2 3 4 5 | min/max of the 20 s mean after 20 s: 2.2-4.2, 1.9-4.4, 2.2-5.2, 2.5-4.0, 2.1-3.8 | yes (was "2.5 and 4": corrected; also inside 0.95 at seed 7) |
+| intro/04:17 | inside the band 93 to 97 % | L (04 EKF band) | 7 2 3 4 5 | inside2σ 0.95 0.95 0.93 0.97 0.97 | yes |
+| intro/04:33 | bias x3: inside 70 %; NEES 4 to 9; flag above 7.8 for 5 s of the two minutes at this seed ("may show only briefly") | L, N (04 bias x3) | 7 | inside2σ 0.71; NEES 4.1-8.7 after 20 s; seconds above 7.8: 5 (69 to 73 s) of 120 | yes |
+| intro/04:34 | inside the band 54 to 74 %; flag shows for 5 to 31 s of the two minutes | L, N (04 bias x3) | 7 2 3 4 5 | inside2σ 0.71 0.74 0.59 0.54 0.67; seconds above 7.8: 5 11 8 29 31; NEES range after 20 s: 4.1-8.7 3.6-8.4 5.3-9.0 6.1-9.0 3.8-9.0 | yes (was 53 to 74: corrected) |
+| intro/04:48 | dead reckoning inside its band most of the time, (for the first two minutes) 78 to 100 % | L (02 DR) | 7 2 3 4 5 | inside2σ 0.98 0.93 1.00 1.00 0.78; over 600 s: 0.72 0.94 0.72 0.87 0.81; band mean 3.6 m | yes ("nearly all the time" did not hold at seed 5 (0.78): corrected to "most") |
+| intro/05:32 | the planner replans three or four times per run | E (05 map) | 7 2 3 4 5 | "Replan (path blocked)": 3 3 3 3 4; plus one "Replan (stuck)" at seed 3 (collision with a static obstacle at 17.9 s); row replans 3 3 4 3 4 | yes (was "two to four": corrected) |
+| intro/06:31 | paths stay in the clear channel for most of each leg but cross the tint on every leg (1.4 to 5.7 m per path) | P (06 default) | 7 2 3 4 5 | path lengths 8.57 13.05 12.87 26.06 m; inside the tint 1.37 5.66 2.47 3.35 m (16, 43, 19, 13 % of each path); identical at every seed | yes (as the spec) |
+| intro/07:33 | on the two long legs (goals 3 and 4) the explored cells form a narrow strip | P (07 eps3) | 7 2 3 4 5 | closed cells 1117 1139 118 626; cells more than 1.5 m from the path 930 832 0 0 (83 73 0 0 %); identical at every seed | yes (as the spec) |
+| intro/08:31 | spikes 0.7 to 1.0 m about two seconds after the last three goals; later than 4 s after a goal 0.2 to 0.5 m; Replan (off path) twice; RMS 0.257 m | D (08 long) | 7 2 3 4 5 | legs (max, RMS, max after 4 s, s after goal of the max): 0.19 0.083 0.17 2.0 / 0.72 0.359 0.53 2.3 / 1.00 0.327 0.33 1.9 / 1.01 0.224 0.21 1.9; RMS 0.257 and 2 off-path replans at all five; short lookahead RMS 0.018 (14 times), legs max 0.02 0.07 0.11 0.11, none after 4 s | yes ("On the straights the robot is on the line" did not hold: 0.53 m on leg 2 after 4 s; removed) |
+| intro/08:46 | the long lookahead comes back onto the line along a straight leg, with 0.2 to 0.5 m left after 4 s; none for the short | D | 7 2 3 4 5 | as above | yes (the question's premise "just as well" did not hold: reworded) |
+| intro/10:16 | four to eight yields and one contact | S (10 Speed planning) | 7 2 3 4 5 | yields 4 6 5 5 8; people contacts 1 1 1 1 1 | yes (was "five or six" on seeds 2 to 4: corrected) |
+| intro/09:5 | "a frequent reason" | review | - | wording only (C9); the lab shows delay is sufficient, not most common | yes |
+| intro/04:6, 11, 21; loc/01:18; loc/02:21; ch2:130; glossary.js:40, :106 | "at least 95 %" band coverage; single sample vs 20 s mean | review | - | wording only (C5): coverage of the 2σ band on |e| is 1-e^-4 = 98.2 % for equal axes, 95.4 % for one axis (P(|z|<2)); at least 95 % either way | yes |
+| saf/03:51, :54 (PF bad seed, Localize red from the start) | The Localize light is red from the start; 63 holds; "Yes: Localize goes red" (Answer 0) | S, new and old | 1 | loc/Lost bad at 0.5 s, reloc 63, 249.2 s, 3 strikes/bump; old build identical | yes, unchanged by the new test (red is "Lost", not Consistency) |
+| saf/04:52 first sentence (beacons dark: no light changes at first) | at first no light changes; red at 40.5 s | S, new and old | 7 | new: loc/Lost bad 40.5 s, no earlier loc line. old: also none at seed 7 | yes |
+| saf/04:52 last sentence (seeds 2 to 5 red between 37.5 and 46.5 s) | | S, new and old | 2 3 4 5 | new: 40.5 46.5 37.5 40.5 s. old: the same, but seeds 3 and 5 also had Consistency amber at 17 s and 13 s, before the fault at 30 s | yes (new); old failed "at first no light changes" at seeds 3, 5 |
+| saf/04:68 Predict option "Localize turns amber as the estimate drifts" (wrong; Answer 0 = "No: nothing compares ...") | motor weak: any light before the first contact? | S, new and old | 7 2 3 4 5 | new: no loc line at seeds 7 2 3 4, loc/Lost bad 115.5 s at seed 5; first lights are Perceive "Person nearby" 51.5-52 s. old: Consistency amber at 105.5 s (7), 91.5 s (2), 17 s (3), 13 s (5), none (4) | yes (Answer stays 0; the option is now false at every seed, before it was true at four of five) |
+| saf/04:52 (motor weak) "On seeds 2 to 5, too, no light changes before the first contact" | | S, new | 2 3 4 5 | first contacts 52.0 51.8 52.0 51.9 s, first light 51.5 or 52 s at seeds 2 4 3; at seed 5 Lost at 115.5 s after the first contact | yes (new); did not hold at seeds 3 and 5 on the old test |
+| ch8-safety.md:155 table (every beacon off) and :156 (motor weak "not detected") | | S | 7 | loc/Lost bad 40.5 s; no light until a person is near | yes |
+| ch8-safety.md:216, saf/03 fog "no health light mentions the fog" | | S, new and old | 7 2 3 4 5 | fog: new loc lines: none at 7 2 5; Lost at 116.5 s (3) and 47.5 s (4); old had Consistency amber at 76, 29.5, 37, 10.5 s on 2 3 4 5. Plan policy: new none at all five; old Consistency at 80.5 s (3) and 102 s (4) | yes (no change needed; "no light comes on" holds at all five now) |
+
+
+=== RAW L: loc1.json (measure_loc.py, every 1) ===
+== 02 DR L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.98 poseRMS 2.16 drvRMS 2.16 errMax 5.48 neesMax 10.5
+    why: {"estDev": [0.11, 0.26], "trueDev": [1.06, 3.64], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 2, 0.61], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [29, -2, 0.55], "covStraight": [90, 3, 0.62]}, "peaksPer30s": [1.33, 1.61, 5.03, 5.48], "band2\u03c3 cm [mean,min,max]": [359, 28, 539]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 2 ms
+== 02 DR L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 2.39 drvRMS 2.39 errMax 3.38 neesMax 13.5
+    why: {"estDev": [0.11, 0.26], "trueDev": [1.81, 2.99], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 2, 0.53], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -1, 0.44], "covStraight": [92, 2, 0.55]}, "peaksPer30s": [3.38, 3.15, 3.18, 3.01], "band2\u03c3 cm [mean,min,max]": [360, 28, 538]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 DR L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 1 poseRMS 1.69 drvRMS 1.69 errMax 4.15 neesMax 6.4
+    why: {"estDev": [0.11, 0.27], "trueDev": [0.76, 2.08], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 3, 0.63], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [26, -2, 0.58], "covStraight": [93, 5, 0.65]}, "peaksPer30s": [0.73, 1.5, 3.62, 4.15], "band2\u03c3 cm [mean,min,max]": [361, 28, 540]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 DR L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 1 poseRMS 2.15 drvRMS 2.15 errMax 5.14 neesMax 9
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.96, 3.06], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 4, 0.63], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [26, -4, 0.54], "covStraight": [93, 6, 0.66]}, "peaksPer30s": [1.66, 2.17, 3.73, 5.14], "band2\u03c3 cm [mean,min,max]": [359, 28, 537]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 DR L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.78 poseRMS 3.01 drvRMS 3.01 errMax 6.76 neesMax 17.4
+    why: {"estDev": [0.1, 0.24], "trueDev": [1.24, 3.74], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 1, 0.62], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, 1, 0.61], "covStraight": [91, 2, 0.63]}, "peaksPer30s": [1.43, 2.81, 5.33, 6.8], "band2\u03c3 cm [mean,min,max]": [359, 28, 534]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 calibrated L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.53 drvRMS 1.53 errMax 2.57 neesMax 3.7
+    why: {"estDev": [0.1, 0.23], "trueDev": [0.99, 2.08], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 1, 0.55], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, -0.0, 0.5], "covStraight": [91, 1, 0.56]}, "peaksPer30s": [2.28, 2.17, 2.39, 2.58], "band2\u03c3 cm [mean,min,max]": [357, 28, 536]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 calibrated L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.67 drvRMS 1.67 errMax 2.86 neesMax 3.8
+    why: {"estDev": [0.1, 0.25], "trueDev": [1.22, 2.62], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 1, 0.53], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -2, 0.48], "covStraight": [92, 2, 0.54]}, "peaksPer30s": [1.73, 2.87, 2.85, 2.19], "band2\u03c3 cm [mean,min,max]": [357, 28, 534]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 calibrated L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.27 drvRMS 1.27 errMax 2.94 neesMax 3.5
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.75, 2], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.62], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, -1, 0.61], "covStraight": [91, 1, 0.63]}, "peaksPer30s": [0.9, 1.39, 1.07, 2.94], "band2\u03c3 cm [mean,min,max]": [356, 28, 536]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 3 ms
+== 02 calibrated L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 2.32 drvRMS 2.32 errMax 4.12 neesMax 5
+    why: {"estDev": [0.1, 0.23], "trueDev": [1.51, 3.94], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 3, 0.55], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, 2, 0.57], "covStraight": [91, 3, 0.55]}, "peaksPer30s": [0.84, 2.13, 3.41, 4.14], "band2\u03c3 cm [mean,min,max]": [356, 28, 533]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 0 ms
+== 02 calibrated L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.87 drvRMS 1.87 errMax 3.7 neesMax 4.2
+    why: {"estDev": [0.1, 0.27], "trueDev": [1.48, 3.41], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 3, 0.63], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [29, 2, 0.66], "covStraight": [90, 3, 0.62]}, "peaksPer30s": [0.86, 1.58, 3.44, 3.7], "band2\u03c3 cm [mean,min,max]": [357, 28, 536]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 EKF L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.08 neesMax 4.2
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.28], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.45], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -0.0, 0.41], "covStraight": [92, 0, 0.46]}, "peaksPer30s": [0.06, 0.07, 0.1, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 EKF L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 4.4
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.55], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, 0, 0.52], "covStraight": [92, 0, 0.57]}, "peaksPer30s": [0.07, 0.07, 0.06, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 EKF L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 5.2
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, -0.0, 0.47], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, 0, 0.5], "covStraight": [91, -0.0, 0.46]}, "peaksPer30s": [0.07, 0.05, 0.07, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 EKF L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.03 drvRMS 0.03 errMax 0.06 neesMax 4
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.28], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, -0.0, 0.51], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, -0.0, 0.32], "covStraight": [91, 0, 0.57]}, "peaksPer30s": [0.07, 0.07, 0.05, 0.06], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 EKF L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.02 drvRMS 0.02 errMax 0.06 neesMax 3.8
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.25], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.52], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -0.0, 0.44], "covStraight": [92, 0, 0.54]}, "peaksPer30s": [0.06, 0.06, 0.06, 0.06], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 reach3 L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.75 poseRMS 0.26 drvRMS 0.26 errMax 1.07 neesMax 13.7
+    why: {"estDev": [0.12, 0.57], "trueDev": [0.19, 0.92], "windows[n,mean\u0394cm,shareRose]": {"cov": [57, 0, 0.56], "gap": [41, 4, 0.71], "enter": [10, -17, 0.2], "leave": [10, 2, 0.8], "covTurn": [8, -1, 0.38], "covStraight": [49, 0, 0.59]}, "peaksPer30s": [0.64, 0.31, 1.08, 0.33], "band2\u03c3 cm [mean,min,max]": [24, 6, 115]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 reach3 L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.82 poseRMS 0.28 drvRMS 0.28 errMax 0.95 neesMax 17.8
+    why: {"estDev": [0.11, 0.34], "trueDev": [0.21, 0.72], "windows[n,mean\u0394cm,shareRose]": {"cov": [67, -1, 0.55], "gap": [33, 4, 0.91], "enter": [9, -10, 0.33], "leave": [9, 1, 0.67], "covTurn": [10, -1, 0.5], "covStraight": [57, -1, 0.56]}, "peaksPer30s": [0.33, 0.21, 0.37, 0.95], "band2\u03c3 cm [mean,min,max]": [26, 5, 183]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 reach3 L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.61 poseRMS 0.27 drvRMS 0.27 errMax 1.12 neesMax 11.3
+    why: {"estDev": [0.13, 0.63], "trueDev": [0.18, 0.93], "windows[n,mean\u0394cm,shareRose]": {"cov": [62, 0, 0.61], "gap": [35, 6, 0.86], "enter": [9, -26, 0.22], "leave": [9, 2, 0.67], "covTurn": [10, 1, 0.7], "covStraight": [52, -0.0, 0.6]}, "peaksPer30s": [0.61, 0.49, 0.56, 1.12], "band2\u03c3 cm [mean,min,max]": [21, 5, 111]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 reach3 L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.84 poseRMS 0.13 drvRMS 0.13 errMax 0.38 neesMax 10.9
+    why: {"estDev": [0.1, 0.23], "trueDev": [0.1, 0.4], "windows[n,mean\u0394cm,shareRose]": {"cov": [71, 0, 0.56], "gap": [25, 2, 0.6], "enter": [11, -6, 0], "leave": [11, 2, 0.73], "covTurn": [10, 1, 0.8], "covStraight": [61, 0, 0.52]}, "peaksPer30s": [0.38, 0.18, 0.14, 0.29], "band2\u03c3 cm [mean,min,max]": [17, 5, 53]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 03 reach3 L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.72 poseRMS 0.17 drvRMS 0.17 errMax 0.54 neesMax 8.5
+    why: {"estDev": [0.1, 0.26], "trueDev": [0.11, 0.38], "windows[n,mean\u0394cm,shareRose]": {"cov": [67, 0, 0.55], "gap": [29, 2, 0.66], "enter": [11, -10, 0.36], "leave": [11, 3, 0.82], "covTurn": [11, -0.0, 0.55], "covStraight": [56, 1, 0.55]}, "peaksPer30s": [0.55, 0.23, 0.35, 0.42], "band2\u03c3 cm [mean,min,max]": [17, 5, 51]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 EKF band L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.08 neesMax 4.2
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.28], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.45], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -0.0, 0.41], "covStraight": [92, 0, 0.46]}, "peaksPer30s": [0.06, 0.07, 0.1, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 EKF band L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 4.4
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.55], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, 0, 0.52], "covStraight": [92, 0, 0.57]}, "peaksPer30s": [0.07, 0.07, 0.06, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 EKF band L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 5.2
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, -0.0, 0.47], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, 0, 0.5], "covStraight": [91, -0.0, 0.46]}, "peaksPer30s": [0.07, 0.05, 0.07, 0.07], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 EKF band L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.03 drvRMS 0.03 errMax 0.06 neesMax 4
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.28], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, -0.0, 0.51], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, -0.0, 0.32], "covStraight": [91, 0, 0.57]}, "peaksPer30s": [0.07, 0.07, 0.05, 0.06], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 EKF band L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.02 drvRMS 0.02 errMax 0.06 neesMax 3.8
+    why: {"estDev": [0.1, 0.25], "trueDev": [0.1, 0.25], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.52], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, -0.0, 0.44], "covStraight": [92, 0, 0.54]}, "peaksPer30s": [0.06, 0.06, 0.06, 0.06], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 bias x3 L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.71 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 8.7
+    why: {"estDev": [0.1, 0.23], "trueDev": [0.09, 0.26], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.51], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, -0.0, 0.43], "covStraight": [91, 0, 0.54]}, "peaksPer30s": [0.08, 0.1, 0.1, 0.1], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 bias x3 L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.74 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 8.4
+    why: {"estDev": [0.1, 0.23], "trueDev": [0.09, 0.3], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.5], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [27, 1, 0.63], "covStraight": [92, -0.0, 0.47]}, "peaksPer30s": [0.1, 0.09, 0.11, 0.1], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 bias x3 L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.59 poseRMS 0.05 drvRMS 0.05 errMax 0.1 neesMax 9
+    why: {"estDev": [0.1, 0.22], "trueDev": [0.09, 0.3], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.51], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [29, -0.0, 0.38], "covStraight": [90, 0, 0.56]}, "peaksPer30s": [0.1, 0.09, 0.1, 0.1], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 bias x3 L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.54 poseRMS 0.05 drvRMS 0.05 errMax 0.1 neesMax 9
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, -0.0, 0.49], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [29, -0.0, 0.45], "covStraight": [90, 0, 0.5]}, "peaksPer30s": [0.1, 0.11, 0.11, 0.11], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 04 bias x3 L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.67 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 9
+    why: {"estDev": [0.1, 0.24], "trueDev": [0.1, 0.29], "windows[n,mean\u0394cm,shareRose]": {"cov": [119, 0, 0.48], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [28, 0, 0.57], "covStraight": [91, -0.0, 0.45]}, "peaksPer30s": [0.09, 0.1, 0.1, 0.09], "band2\u03c3 cm [mean,min,max]": [5, 4, 18]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 DR 600s L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.72 poseRMS 7.52 drvRMS 7.52 errMax 15.54 neesMax 87.1
+    why: {"estDev": [0.15, 1.08], "trueDev": [3.34, 6.61], "windows[n,mean\u0394cm,shareRose]": {"cov": [599, 2, 0.54], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [137, -6, 0.52], "covStraight": [462, 4, 0.54]}, "peaksPer30s": [1.33, 1.61, 5.03, 5.48, 4.3, 4.22, 5.55, 7.64, 7.25, 8.75, 11.43, 10.46, 12.01, 13.68, 13.78, 13.03, 14.46, 14.53, 14.51, 15.54], "band2\u03c3 cm [mean,min,max]": [740, 28, 1149]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+       444.9 Replan (stuck) · A* 0.8 m · 16 expansions · 0 ms
+       449.9 Replan (stuck) · A* 0.8 m · 16 expansions · 0 ms
+       454.8 Skipping goal 3: stuck 3 times
+       531.7 Replan (stuck) · A* 1.3 m · 34 expansions · 0 ms
+       536.8 Replan (stuck) · A* 1.3 m · 34 expansions · 0 ms
+       541.8 Skipping goal 3: stuck 3 times
+       584.4 Replan (stuck) · A* 0.4 m · 8 expansions · 0 ms
+       589.5 Replan (stuck) · A* 0.4 m · 8 expansions · 0 ms
+       594.5 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.94 poseRMS 5.77 drvRMS 5.77 errMax 10.43 neesMax 48.2
+    why: {"estDev": [0.11, 0.26], "trueDev": [1.37, 4.36], "windows[n,mean\u0394cm,shareRose]": {"cov": [599, 1, 0.53], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [147, -10, 0.45], "covStraight": [452, 4, 0.55]}, "peaksPer30s": [3.38, 3.15, 3.18, 3.01, 3.37, 5.69, 7.18, 6.6, 7.49, 10.31, 9.4, 8.88, 9.61, 10.07, 10.22, 10.45, 10.28, 10.12, 9.57, 7.86], "band2\u03c3 cm [mean,min,max]": [741, 28, 1200]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 0 ms
+== 02 DR 600s L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.72 poseRMS 6.64 drvRMS 6.64 errMax 13.14 neesMax 48.7
+    why: {"estDev": [0.14, 0.88], "trueDev": [2.15, 5.24], "windows[n,mean\u0394cm,shareRose]": {"cov": [599, 1, 0.52], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [142, -16, 0.42], "covStraight": [457, 6, 0.56]}, "peaksPer30s": [0.73, 1.5, 3.62, 4.15, 4.91, 7.07, 9.56, 8.65, 9.9, 9.68, 11.16, 10.6, 11.29, 12.24, 11.64, 11.97, 12.51, 12.77, 12.77, 13.25], "band2\u03c3 cm [mean,min,max]": [733, 28, 1194]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+       308.0 Replan (stuck) · A* 1.2 m · 24 expansions · 0 ms
+       313.0 Replan (stuck) · A* 1.3 m · 24 expansions · 0 ms
+       318.0 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.87 poseRMS 6.28 drvRMS 6.27 errMax 11.69 neesMax 38.8
+    why: {"estDev": [0.16, 1.29], "trueDev": [2.2, 5], "windows[n,mean\u0394cm,shareRose]": {"cov": [599, 1, 0.54], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [141, -13, 0.48], "covStraight": [458, 6, 0.57]}, "peaksPer30s": [1.66, 2.17, 3.73, 5.14, 6.64, 7.4, 7.76, 8.47, 8.63, 9.62, 9.99, 10.15, 10.99, 11.29, 8.94, 8.97, 10.07, 9.97, 10.77, 11.78], "band2\u03c3 cm [mean,min,max]": [736, 28, 1182]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+       440.0 Replan (stuck) · A* 1.8 m · 45 expansions · 0 ms
+       445.0 Replan (stuck) · A* 1.8 m · 45 expansions · 0 ms
+       450.0 Skipping goal 3: stuck 3 times
+       492.3 Replan (stuck) · A* 0.4 m · 9 expansions · 0 ms
+       497.3 Replan (stuck) · A* 0.4 m · 9 expansions · 0 ms
+       502.2 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.81 poseRMS 5.82 drvRMS 5.81 errMax 10.47 neesMax 67.4
+    why: {"estDev": [0.11, 0.29], "trueDev": [1.31, 4.55], "windows[n,mean\u0394cm,shareRose]": {"cov": [599, 0, 0.54], "gap": [0, null, null], "enter": [0, null, null], "leave": [0, null, null], "covTurn": [155, -13, 0.45], "covStraight": [444, 5, 0.57]}, "peaksPer30s": [1.43, 2.81, 5.33, 6.8, 7.75, 9.37, 9.37, 9.7, 9.43, 9.99, 10.52, 9.8, 10.11, 9.5, 8.63, 8.86, 8.1, 6.91, 6.68, 5.2], "band2\u03c3 cm [mean,min,max]": [741, 28, 1199]}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+ERRORS: []
+
+=== RAW N: nees_cases.json (rows every second; first lines only, rows omitted) ===
+== 02 DR L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.98 poseRMS 2.16 drvRMS 2.16 errMax 5.48 neesMax 10.5
+== 02 DR L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 2.39 drvRMS 2.39 errMax 3.38 neesMax 13.5
+== 02 DR L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 1 poseRMS 1.69 drvRMS 1.69 errMax 4.15 neesMax 6.4
+== 02 DR L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 1 poseRMS 2.15 drvRMS 2.15 errMax 5.14 neesMax 9
+== 02 DR L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.78 poseRMS 3.01 drvRMS 3.01 errMax 6.76 neesMax 17.4
+== 02 calibrated L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.53 drvRMS 1.53 errMax 2.57 neesMax 3.7
+== 02 calibrated L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.67 drvRMS 1.67 errMax 2.86 neesMax 3.8
+== 02 calibrated L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.27 drvRMS 1.27 errMax 2.94 neesMax 3.5
+== 02 calibrated L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 2.32 drvRMS 2.32 errMax 4.12 neesMax 5
+== 02 calibrated L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True, 'odoB': 0}  inside2σ 1 poseRMS 1.87 drvRMS 1.87 errMax 3.7 neesMax 4.2
+== 03 EKF L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.08 neesMax 4.2
+== 03 EKF L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 4.4
+== 03 EKF L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 5.2
+== 03 EKF L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.03 drvRMS 0.03 errMax 0.06 neesMax 4
+== 03 EKF L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.02 drvRMS 0.02 errMax 0.06 neesMax 3.8
+== 03 reach3 L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.75 poseRMS 0.26 drvRMS 0.26 errMax 1.07 neesMax 13.7
+== 03 reach3 L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.82 poseRMS 0.28 drvRMS 0.28 errMax 0.95 neesMax 17.8
+== 03 reach3 L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.61 poseRMS 0.27 drvRMS 0.27 errMax 1.12 neesMax 11.3
+== 03 reach3 L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.84 poseRMS 0.13 drvRMS 0.13 errMax 0.38 neesMax 10.9
+== 03 reach3 L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'lmRange': 3}  inside2σ 0.72 poseRMS 0.17 drvRMS 0.17 errMax 0.54 neesMax 8.5
+== 04 EKF band L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.08 neesMax 4.2
+== 04 EKF band L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.95 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 4.4
+== 04 EKF band L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.93 poseRMS 0.03 drvRMS 0.03 errMax 0.07 neesMax 5.2
+== 04 EKF band L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.03 drvRMS 0.03 errMax 0.06 neesMax 4
+== 04 EKF band L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True}  inside2σ 0.97 poseRMS 0.02 drvRMS 0.02 errMax 0.06 neesMax 3.8
+== 04 bias x3 L3 seed 7 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.71 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 8.7
+== 04 bias x3 L3 seed 2 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.74 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 8.4
+== 04 bias x3 L3 seed 3 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.59 poseRMS 0.05 drvRMS 0.05 errMax 0.1 neesMax 9
+== 04 bias x3 L3 seed 4 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.54 poseRMS 0.05 drvRMS 0.05 errMax 0.1 neesMax 9
+== 04 bias x3 L3 seed 5 {'loc': 'ekf', 'map': 'empty', 'misLoop': True, 'odoB': 3}  inside2σ 0.67 poseRMS 0.04 drvRMS 0.04 errMax 0.1 neesMax 9
+ERRORS: []
+
+=== RAW DR 600 s rows every 30 s ===
+== 02 DR 600s L3 seed 7 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.72 poseRMS 7.52 drvRMS 7.52 errMax 14.51 neesMax 82.1
+    {'t': 30, 'err': 0.82, 'dth': 14, 'sig': 1.56, 'nees': 5.1, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 60, 'err': 1.57, 'dth': 25, 'sig': 2.24, 'nees': 2.2, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 90, 'err': 4.88, 'dth': 49, 'sig': 2.48, 'nees': 4.5, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 120, 'err': 2.32, 'dth': 42, 'sig': 2.47, 'nees': 6.4, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 150, 'err': 2.15, 'dth': 53, 'sig': 2.43, 'nees': 5.4, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 180, 'err': 3.51, 'dth': 52, 'sig': 3.2, 'nees': 4.3, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 210, 'err': 2.46, 'dth': 59, 'sig': 3.42, 'nees': 7.1, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 240, 'err': 1.71, 'dth': 67, 'sig': 3.42, 'nees': 13.1, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 270, 'err': 3.24, 'dth': 62, 'sig': 3.33, 'nees': 9.5, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 300, 'err': 7.2, 'dth': 70, 'sig': 4.4, 'nees': 10.2, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 330, 'err': 10.49, 'dth': 82, 'sig': 4.31, 'nees': 10.7, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 360, 'err': 10.31, 'dth': 93, 'sig': 4.22, 'nees': 10, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 390, 'err': 6.97, 'dth': 105, 'sig': 3.8, 'nees': 14.4, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 420, 'err': 5.01, 'dth': 108, 'sig': 4.94, 'nees': 30.1, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 450, 'err': 13.03, 'dth': 108, 'sig': 5.05, 'nees': 46.6, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1}
+    {'t': 480, 'err': 11.09, 'dth': 119, 'sig': 4.46, 'nees': 14.5, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1}
+    {'t': 510, 'err': 5.71, 'dth': 123, 'sig': 4.36, 'nees': 24.6, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1}
+    {'t': 540, 'err': 14.51, 'dth': 146, 'sig': 5.25, 'nees': 60.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 2}
+    {'t': 570, 'err': 13.82, 'dth': 161, 'sig': 5.74, 'nees': 25, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 2}
+    {'t': 600, 'err': 9.98, 'dth': 159, 'sig': 4.49, 'nees': 82.1, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 1, 'coll': 3}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 2 ms
+       444.9 Replan (stuck) · A* 0.8 m · 16 expansions · 0 ms
+       449.9 Replan (stuck) · A* 0.8 m · 16 expansions · 0 ms
+       454.8 Skipping goal 3: stuck 3 times
+       531.7 Replan (stuck) · A* 1.3 m · 34 expansions · 0 ms
+       536.8 Replan (stuck) · A* 1.3 m · 34 expansions · 0 ms
+       541.8 Skipping goal 3: stuck 3 times
+       584.4 Replan (stuck) · A* 0.4 m · 8 expansions · 0 ms
+       589.5 Replan (stuck) · A* 0.4 m · 8 expansions · 0 ms
+       594.5 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 2 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.94 poseRMS 5.77 drvRMS 5.77 errMax 10.07 neesMax 39.4
+    {'t': 30, 'err': 2.9, 'dth': 15, 'sig': 1.58, 'nees': 13.2, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 60, 'err': 3.15, 'dth': 16, 'sig': 2.27, 'nees': 2.5, 'rej': 0, 'st': 'PLAN', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 90, 'err': 2.95, 'dth': 4, 'sig': 2.46, 'nees': 4, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 120, 'err': 2.25, 'dth': 16, 'sig': 2.49, 'nees': 1.8, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 150, 'err': 0.7, 'dth': 27, 'sig': 2.44, 'nees': 2.3, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 180, 'err': 4.09, 'dth': 52, 'sig': 3.2, 'nees': 5.9, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 210, 'err': 6.63, 'dth': 71, 'sig': 3.46, 'nees': 5.7, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 240, 'err': 5.57, 'dth': 80, 'sig': 3.36, 'nees': 7.8, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 270, 'err': 4.14, 'dth': 88, 'sig': 3.39, 'nees': 8.8, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 300, 'err': 4.77, 'dth': 115, 'sig': 4.32, 'nees': 26.7, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 330, 'err': 6.22, 'dth': 108, 'sig': 4.47, 'nees': 21.3, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 360, 'err': 5.33, 'dth': 110, 'sig': 3.99, 'nees': 15.1, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 390, 'err': 6.44, 'dth': 133, 'sig': 3.89, 'nees': 21.2, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 420, 'err': 10.07, 'dth': 152, 'sig': 4.92, 'nees': 30.3, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 450, 'err': 9.04, 'dth': 171, 'sig': 4.95, 'nees': 38.6, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 480, 'err': 7.71, 'dth': 171, 'sig': 4.71, 'nees': 39.4, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 510, 'err': 4.74, 'dth': 159, 'sig': 4.47, 'nees': 29.1, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 540, 'err': 7.63, 'dth': 145, 'sig': 5.8, 'nees': 22.5, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 570, 'err': 6.97, 'dth': 119, 'sig': 5.56, 'nees': 19.9, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 600, 'err': 5.73, 'dth': 107, 'sig': 5.37, 'nees': 10.3, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+== 02 DR 600s L3 seed 3 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.72 poseRMS 6.64 drvRMS 6.64 errMax 12.77 neesMax 45.9
+    {'t': 30, 'err': 0.38, 'dth': 8, 'sig': 1.57, 'nees': 3.5, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 60, 'err': 1.1, 'dth': 13, 'sig': 2.27, 'nees': 1.9, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 90, 'err': 3.2, 'dth': 35, 'sig': 2.45, 'nees': 4, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 120, 'err': 4.15, 'dth': 44, 'sig': 2.59, 'nees': 4.3, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 150, 'err': 3.42, 'dth': 63, 'sig': 2.41, 'nees': 5.8, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 180, 'err': 4.97, 'dth': 86, 'sig': 3.24, 'nees': 14, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 210, 'err': 4.48, 'dth': 107, 'sig': 3.34, 'nees': 34.3, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 240, 'err': 6.24, 'dth': 112, 'sig': 3.53, 'nees': 26, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 270, 'err': 6.69, 'dth': 127, 'sig': 3.31, 'nees': 25.1, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 300, 'err': 9.23, 'dth': 119, 'sig': 4.13, 'nees': 22.4, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1}
+    {'t': 330, 'err': 10.65, 'dth': 129, 'sig': 4.31, 'nees': 24.7, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 1}
+    {'t': 360, 'err': 8.61, 'dth': 136, 'sig': 3.82, 'nees': 22.3, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 1}
+    {'t': 390, 'err': 7.89, 'dth': 152, 'sig': 4.02, 'nees': 34.6, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 1}
+    {'t': 420, 'err': 8.69, 'dth': 158, 'sig': 4.81, 'nees': 43.7, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1}
+    {'t': 450, 'err': 7.39, 'dth': 153, 'sig': 5.16, 'nees': 45.5, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1}
+    {'t': 480, 'err': 5.21, 'dth': 176, 'sig': 4.51, 'nees': 39.3, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1}
+    {'t': 510, 'err': 8.05, 'dth': 150, 'sig': 4.31, 'nees': 45.9, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1}
+    {'t': 540, 'err': 12.77, 'dth': 134, 'sig': 5.52, 'nees': 35.7, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1}
+    {'t': 570, 'err': 11, 'dth': 122, 'sig': 5.38, 'nees': 23.6, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 1}
+    {'t': 600, 'err': 7.1, 'dth': 97, 'sig': 5.26, 'nees': 9, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 1}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+       308.0 Replan (stuck) · A* 1.2 m · 24 expansions · 0 ms
+       313.0 Replan (stuck) · A* 1.3 m · 24 expansions · 0 ms
+       318.0 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 4 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.87 poseRMS 6.28 drvRMS 6.27 errMax 9.35 neesMax 38.8
+    {'t': 30, 'err': 1.23, 'dth': 16, 'sig': 1.57, 'nees': 4, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 60, 'err': 2.17, 'dth': 18, 'sig': 2.26, 'nees': 2.3, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 90, 'err': 3.64, 'dth': 32, 'sig': 2.46, 'nees': 2.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 120, 'err': 5.14, 'dth': 70, 'sig': 2.59, 'nees': 9, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 150, 'err': 2.45, 'dth': 81, 'sig': 2.4, 'nees': 15, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 180, 'err': 5.63, 'dth': 93, 'sig': 3.23, 'nees': 20.7, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 210, 'err': 5.61, 'dth': 102, 'sig': 3.34, 'nees': 23.9, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 240, 'err': 4.03, 'dth': 98, 'sig': 3.44, 'nees': 24.6, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 270, 'err': 4.08, 'dth': 100, 'sig': 3.32, 'nees': 20.7, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 300, 'err': 9.35, 'dth': 120, 'sig': 4.4, 'nees': 22.9, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 330, 'err': 9.05, 'dth': 122, 'sig': 4.26, 'nees': 19.9, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 360, 'err': 7.95, 'dth': 131, 'sig': 4.28, 'nees': 21.9, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 390, 'err': 2.59, 'dth': 128, 'sig': 3.79, 'nees': 26.9, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 420, 'err': 4.46, 'dth': 116, 'sig': 4.95, 'nees': 28.1, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 450, 'err': 8.92, 'dth': 106, 'sig': 4.82, 'nees': 11.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 1, 'coll': 1}
+    {'t': 480, 'err': 7.89, 'dth': 113, 'sig': 5.03, 'nees': 13.9, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1}
+    {'t': 510, 'err': 7.1, 'dth': 117, 'sig': 4.43, 'nees': 18.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 1, 'coll': 2}
+    {'t': 540, 'err': 7.68, 'dth': 132, 'sig': 4.66, 'nees': 15.6, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 2}
+    {'t': 570, 'err': 8.57, 'dth': 159, 'sig': 5.61, 'nees': 30.1, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 2}
+    {'t': 600, 'err': 6.86, 'dth': 177, 'sig': 5.67, 'nees': 38.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 2}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+       440.0 Replan (stuck) · A* 1.8 m · 45 expansions · 0 ms
+       445.0 Replan (stuck) · A* 1.8 m · 45 expansions · 0 ms
+       450.0 Skipping goal 3: stuck 3 times
+       492.3 Replan (stuck) · A* 0.4 m · 9 expansions · 0 ms
+       497.3 Replan (stuck) · A* 0.4 m · 9 expansions · 0 ms
+       502.2 Skipping goal 3: stuck 3 times
+== 02 DR 600s L3 seed 5 {'loc': 'dr', 'map': 'empty', 'misLoop': True}  inside2σ 0.81 poseRMS 5.82 drvRMS 5.81 errMax 9.37 neesMax 54.6
+    {'t': 30, 'err': 1.06, 'dth': 20, 'sig': 1.56, 'nees': 3.5, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 60, 'err': 2.81, 'dth': 36, 'sig': 2.25, 'nees': 4.6, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 90, 'err': 1.13, 'dth': 41, 'sig': 2.46, 'nees': 14.8, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 120, 'err': 1.27, 'dth': 51, 'sig': 2.51, 'nees': 17.4, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 150, 'err': 5.08, 'dth': 71, 'sig': 2.42, 'nees': 12.5, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 180, 'err': 9.37, 'dth': 93, 'sig': 3.25, 'nees': 18.4, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 210, 'err': 8.37, 'dth': 99, 'sig': 3.35, 'nees': 18.3, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 240, 'err': 6.83, 'dth': 106, 'sig': 3.49, 'nees': 22.6, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 270, 'err': 3.59, 'dth': 127, 'sig': 3.31, 'nees': 28.4, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 300, 'err': 7.11, 'dth': 135, 'sig': 4.4, 'nees': 40.7, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 330, 'err': 8.24, 'dth': 170, 'sig': 4.26, 'nees': 46.2, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 360, 'err': 8.52, 'dth': 172, 'sig': 4.29, 'nees': 54.6, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 390, 'err': 5.34, 'dth': 150, 'sig': 3.78, 'nees': 38.8, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 420, 'err': 6.99, 'dth': 119, 'sig': 4.93, 'nees': 20, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+    {'t': 450, 'err': 5.62, 'dth': 115, 'sig': 4.77, 'nees': 17.2, 'rej': 0, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0}
+    {'t': 480, 'err': 6.69, 'dth': 107, 'sig': 5.05, 'nees': 16.2, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 510, 'err': 4.73, 'dth': 93, 'sig': 4.39, 'nees': 10.3, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 540, 'err': 6.7, 'dth': 76, 'sig': 5.67, 'nees': 5.7, 'rej': 0, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0}
+    {'t': 570, 'err': 3.8, 'dth': 51, 'sig': 5.46, 'nees': 2.3, 'rej': 0, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0}
+    {'t': 600, 'err': 2.02, 'dth': 36, 'sig': 5.76, 'nees': 0.8, 'rej': 0, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0}
+       0.0 Replan (map edited) · A* 20.3 m · 1184 expansions · 1 ms
+ERRORS: []
+
+=== RAW P: measure_plan.py ===
+== 01 L1 s7 {'sim': True, 'level': 0, 'tab': 'plan', 'plot': 'cte', 'seed': 7} {'t': 57.8, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 44.9, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 0, 'ms': 0}
+    why: {"legsBlocked": [false, false, false, false], "legsBlockedN": 0, "first": {"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, "paths": [{"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, {"len": 10.31, "minClr": 2.4, "inBand": 0, "side": null}, {"len": 7.26, "minClr": 2.6, "inBand": 0, "side": null}, {"len": 14.85, "minClr": 0.08, "inBand": 4.78, "side": null}], "minObs": 0.08}
+    0.0 Plan · Straight 12.8 m · 0 ms
+    15.9 Plan · Straight 10.3 m · 0 ms
+    29.0 Plan · Straight 7.3 m · 0 ms
+    38.6 Plan · Straight 14.8 m · 0 ms
+       15.9 Reached goal 1 by estimate · true error 0.23 m
+       28.9 Reached goal 2 by estimate · true error 0.24 m
+       38.6 Reached goal 3 by estimate · true error 0.24 m
+       57.8 Reached goal 4 by estimate · true error 0.23 m
+       57.8 Mission complete in 57.8 s
+== 01 L1 s2 {'sim': True, 'level': 0, 'tab': 'plan', 'plot': 'cte', 'seed': 2} {'t': 57.8, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 44.9, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 0, 'ms': 0}
+    why: {"legsBlocked": [false, false, false, false], "legsBlockedN": 0, "first": {"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, "paths": [{"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, {"len": 10.31, "minClr": 2.4, "inBand": 0, "side": null}, {"len": 7.26, "minClr": 2.6, "inBand": 0, "side": null}, {"len": 14.85, "minClr": 0.08, "inBand": 4.78, "side": null}], "minObs": 0.08}
+    0.0 Plan · Straight 12.8 m · 0 ms
+    15.9 Plan · Straight 10.3 m · 0 ms
+    29.0 Plan · Straight 7.3 m · 0 ms
+    38.6 Plan · Straight 14.8 m · 0 ms
+       15.9 Reached goal 1 by estimate · true error 0.23 m
+       28.9 Reached goal 2 by estimate · true error 0.24 m
+       38.6 Reached goal 3 by estimate · true error 0.24 m
+       57.8 Reached goal 4 by estimate · true error 0.23 m
+       57.8 Mission complete in 57.8 s
+== 01 L1 s3 {'sim': True, 'level': 0, 'tab': 'plan', 'plot': 'cte', 'seed': 3} {'t': 57.8, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 44.9, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 0, 'ms': 0}
+    why: {"legsBlocked": [false, false, false, false], "legsBlockedN": 0, "first": {"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, "paths": [{"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, {"len": 10.31, "minClr": 2.4, "inBand": 0, "side": null}, {"len": 7.26, "minClr": 2.6, "inBand": 0, "side": null}, {"len": 14.85, "minClr": 0.08, "inBand": 4.78, "side": null}], "minObs": 0.08}
+    0.0 Plan · Straight 12.8 m · 0 ms
+    15.9 Plan · Straight 10.3 m · 0 ms
+    29.0 Plan · Straight 7.3 m · 0 ms
+    38.6 Plan · Straight 14.8 m · 0 ms
+       15.9 Reached goal 1 by estimate · true error 0.23 m
+       28.9 Reached goal 2 by estimate · true error 0.24 m
+       38.6 Reached goal 3 by estimate · true error 0.24 m
+       57.8 Reached goal 4 by estimate · true error 0.23 m
+       57.8 Mission complete in 57.8 s
+== 01 L1 s4 {'sim': True, 'level': 0, 'tab': 'plan', 'plot': 'cte', 'seed': 4} {'t': 57.8, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 44.9, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 0, 'ms': 0}
+    why: {"legsBlocked": [false, false, false, false], "legsBlockedN": 0, "first": {"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, "paths": [{"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, {"len": 10.31, "minClr": 2.4, "inBand": 0, "side": null}, {"len": 7.26, "minClr": 2.6, "inBand": 0, "side": null}, {"len": 14.85, "minClr": 0.08, "inBand": 4.78, "side": null}], "minObs": 0.08}
+    0.0 Plan · Straight 12.8 m · 0 ms
+    15.9 Plan · Straight 10.3 m · 0 ms
+    29.0 Plan · Straight 7.3 m · 0 ms
+    38.6 Plan · Straight 14.8 m · 0 ms
+       15.9 Reached goal 1 by estimate · true error 0.23 m
+       28.9 Reached goal 2 by estimate · true error 0.24 m
+       38.6 Reached goal 3 by estimate · true error 0.24 m
+       57.8 Reached goal 4 by estimate · true error 0.23 m
+       57.8 Mission complete in 57.8 s
+== 01 L1 s5 {'sim': True, 'level': 0, 'tab': 'plan', 'plot': 'cte', 'seed': 5} {'t': 57.8, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 44.9, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 0, 'ms': 0}
+    why: {"legsBlocked": [false, false, false, false], "legsBlockedN": 0, "first": {"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, "paths": [{"len": 12.81, "minClr": 0.41, "inBand": 1.29, "side": null}, {"len": 10.31, "minClr": 2.4, "inBand": 0, "side": null}, {"len": 7.26, "minClr": 2.6, "inBand": 0, "side": null}, {"len": 14.85, "minClr": 0.08, "inBand": 4.78, "side": null}], "minObs": 0.08}
+    0.0 Plan · Straight 12.8 m · 0 ms
+    15.9 Plan · Straight 10.3 m · 0 ms
+    29.0 Plan · Straight 7.3 m · 0 ms
+    38.6 Plan · Straight 14.8 m · 0 ms
+       15.9 Reached goal 1 by estimate · true error 0.23 m
+       28.9 Reached goal 2 by estimate · true error 0.24 m
+       38.6 Reached goal 3 by estimate · true error 0.24 m
+       57.8 Reached goal 4 by estimate · true error 0.23 m
+       57.8 Mission complete in 57.8 s
+== 01 L2 s7 {'sim': True, 'level': 1, 'tab': 'plan', 'layers': {'cost': True}, 'seed': 7} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 13}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 2 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 3 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 2 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 6 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 01 L2 s2 {'sim': True, 'level': 1, 'tab': 'plan', 'layers': {'cost': True}, 'seed': 2} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 5 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 01 L2 s3 {'sim': True, 'level': 1, 'tab': 'plan', 'layers': {'cost': True}, 'seed': 3} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 01 L2 s4 {'sim': True, 'level': 1, 'tab': 'plan', 'layers': {'cost': True}, 'seed': 4} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 01 L2 s5 {'sim': True, 'level': 1, 'tab': 'plan', 'layers': {'cost': True}, 'seed': 5} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 06 no band s7 {'sim': True, 'level': 1, 'set': {'infl': 0}, 'layers': {'cost': True}, 'tab': 'per', 'seed': 7} {'t': 76, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 57.8, 'vo': 0, 'voStops': 0} replans {'costmap changed': 1} plans {'n': 5, 'exp': 14645, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, "paths": [{"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, {"len": 12.77, "minClr": 0.22, "inBand": 0, "side": {"closed": 2602, "off15": 639, "offShare": 0.25}}, {"len": 12.63, "minClr": 0.14, "inBand": 0, "side": {"closed": 1782, "off15": 378, "offShare": 0.21}}, {"len": 25.2, "minClr": 0.14, "inBand": 0, "side": {"closed": 7996, "off15": 3598, "offShare": 0.45}}], "minObs": 0.08}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (costmap changed) · A* 8.2 m · 1007 expansions · 1 ms
+    10.4 Plan · A* 12.8 m · 2602 expansions · 1 ms
+    25.9 Plan · A* 12.6 m · 1782 expansions · 1 ms
+    43.1 Plan · A* 25.2 m · 7996 expansions · 5 ms
+       10.4 Reached goal 1 by estimate · true error 0.23 m
+       25.9 Reached goal 2 by estimate · true error 0.25 m
+       43.1 Reached goal 3 by estimate · true error 0.24 m
+       76.0 Reached goal 4 by estimate · true error 0.24 m
+       76.0 Mission complete in 76.0 s
+== 06 no band s2 {'sim': True, 'level': 1, 'set': {'infl': 0}, 'layers': {'cost': True}, 'tab': 'per', 'seed': 2} {'t': 76, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 57.8, 'vo': 0, 'voStops': 0} replans {'costmap changed': 1} plans {'n': 5, 'exp': 14645, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, "paths": [{"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, {"len": 12.77, "minClr": 0.22, "inBand": 0, "side": {"closed": 2602, "off15": 639, "offShare": 0.25}}, {"len": 12.63, "minClr": 0.14, "inBand": 0, "side": {"closed": 1782, "off15": 378, "offShare": 0.21}}, {"len": 25.2, "minClr": 0.14, "inBand": 0, "side": {"closed": 7996, "off15": 3598, "offShare": 0.45}}], "minObs": 0.08}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (costmap changed) · A* 8.2 m · 1007 expansions · 1 ms
+    10.4 Plan · A* 12.8 m · 2602 expansions · 1 ms
+    25.9 Plan · A* 12.6 m · 1782 expansions · 1 ms
+    43.1 Plan · A* 25.2 m · 7996 expansions · 4 ms
+       10.4 Reached goal 1 by estimate · true error 0.23 m
+       25.9 Reached goal 2 by estimate · true error 0.25 m
+       43.1 Reached goal 3 by estimate · true error 0.24 m
+       76.0 Reached goal 4 by estimate · true error 0.24 m
+       76.0 Mission complete in 76.0 s
+== 06 no band s3 {'sim': True, 'level': 1, 'set': {'infl': 0}, 'layers': {'cost': True}, 'tab': 'per', 'seed': 3} {'t': 76, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 57.8, 'vo': 0, 'voStops': 0} replans {'costmap changed': 1} plans {'n': 5, 'exp': 14645, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, "paths": [{"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, {"len": 12.77, "minClr": 0.22, "inBand": 0, "side": {"closed": 2602, "off15": 639, "offShare": 0.25}}, {"len": 12.63, "minClr": 0.14, "inBand": 0, "side": {"closed": 1782, "off15": 378, "offShare": 0.21}}, {"len": 25.2, "minClr": 0.14, "inBand": 0, "side": {"closed": 7996, "off15": 3598, "offShare": 0.45}}], "minObs": 0.08}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (costmap changed) · A* 8.2 m · 1007 expansions · 1 ms
+    10.4 Plan · A* 12.8 m · 2602 expansions · 1 ms
+    25.9 Plan · A* 12.6 m · 1782 expansions · 2 ms
+    43.1 Plan · A* 25.2 m · 7996 expansions · 4 ms
+       10.4 Reached goal 1 by estimate · true error 0.23 m
+       25.9 Reached goal 2 by estimate · true error 0.25 m
+       43.1 Reached goal 3 by estimate · true error 0.24 m
+       76.0 Reached goal 4 by estimate · true error 0.24 m
+       76.0 Mission complete in 76.0 s
+== 06 no band s4 {'sim': True, 'level': 1, 'set': {'infl': 0}, 'layers': {'cost': True}, 'tab': 'per', 'seed': 4} {'t': 76, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 57.8, 'vo': 0, 'voStops': 0} replans {'costmap changed': 1} plans {'n': 5, 'exp': 14645, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, "paths": [{"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, {"len": 12.77, "minClr": 0.22, "inBand": 0, "side": {"closed": 2602, "off15": 639, "offShare": 0.25}}, {"len": 12.63, "minClr": 0.14, "inBand": 0, "side": {"closed": 1782, "off15": 378, "offShare": 0.21}}, {"len": 25.2, "minClr": 0.14, "inBand": 0, "side": {"closed": 7996, "off15": 3598, "offShare": 0.45}}], "minObs": 0.08}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 2 ms
+    0.0 Replan (costmap changed) · A* 8.2 m · 1007 expansions · 1 ms
+    10.4 Plan · A* 12.8 m · 2602 expansions · 1 ms
+    25.9 Plan · A* 12.6 m · 1782 expansions · 1 ms
+    43.1 Plan · A* 25.2 m · 7996 expansions · 4 ms
+       10.4 Reached goal 1 by estimate · true error 0.23 m
+       25.9 Reached goal 2 by estimate · true error 0.25 m
+       43.1 Reached goal 3 by estimate · true error 0.24 m
+       76.0 Reached goal 4 by estimate · true error 0.24 m
+       76.0 Mission complete in 76.0 s
+== 06 no band s5 {'sim': True, 'level': 1, 'set': {'infl': 0}, 'layers': {'cost': True}, 'tab': 'per', 'seed': 5} {'t': 76, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 57.8, 'vo': 0, 'voStops': 0} replans {'costmap changed': 1} plans {'n': 5, 'exp': 14645, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, "paths": [{"len": 8.2, "minClr": 0.2, "inBand": 0, "side": {"closed": 1007, "off15": 441, "offShare": 0.44}}, {"len": 12.77, "minClr": 0.22, "inBand": 0, "side": {"closed": 2602, "off15": 639, "offShare": 0.25}}, {"len": 12.63, "minClr": 0.14, "inBand": 0, "side": {"closed": 1782, "off15": 378, "offShare": 0.21}}, {"len": 25.2, "minClr": 0.14, "inBand": 0, "side": {"closed": 7996, "off15": 3598, "offShare": 0.45}}], "minObs": 0.08}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (costmap changed) · A* 8.2 m · 1007 expansions · 1 ms
+    10.4 Plan · A* 12.8 m · 2602 expansions · 1 ms
+    25.9 Plan · A* 12.6 m · 1782 expansions · 2 ms
+    43.1 Plan · A* 25.2 m · 7996 expansions · 4 ms
+       10.4 Reached goal 1 by estimate · true error 0.23 m
+       25.9 Reached goal 2 by estimate · true error 0.25 m
+       43.1 Reached goal 3 by estimate · true error 0.24 m
+       76.0 Reached goal 4 by estimate · true error 0.24 m
+       76.0 Mission complete in 76.0 s
+== 06 default s7 {'sim': True, 'level': 1, 'layers': {'cost': True}, 'tab': 'per', 'seed': 7} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 06 default s2 {'sim': True, 'level': 1, 'layers': {'cost': True}, 'tab': 'per', 'seed': 2} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 06 default s3 {'sim': True, 'level': 1, 'layers': {'cost': True}, 'tab': 'per', 'seed': 3} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 06 default s4 {'sim': True, 'level': 1, 'layers': {'cost': True}, 'tab': 'per', 'seed': 4} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 6}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 06 default s5 {'sim': True, 'level': 1, 'layers': {'cost': True}, 'tab': 'per', 'seed': 5} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {} plans {'n': 4, 'exp': 14177, 'ms': 7}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 1 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps1 s7 {'sim': True, 'level': 1, 'set': {'eps': 1}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 7} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 15435, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 5 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps1 s2 {'sim': True, 'level': 1, 'set': {'eps': 1}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 2} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 15435, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps1 s3 {'sim': True, 'level': 1, 'set': {'eps': 1}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 3} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 15435, 'ms': 9}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 6 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps1 s4 {'sim': True, 'level': 1, 'set': {'eps': 1}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 4} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 15435, 'ms': 8}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 4 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps1 s5 {'sim': True, 'level': 1, 'set': {'eps': 1}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 5} {'t': 78.3, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.5, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 15435, 'ms': 10}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, "paths": [{"len": 8.57, "minClr": 0.37, "inBand": 1.37, "side": {"closed": 1258, "off15": 535, "offShare": 0.43}}, {"len": 13.05, "minClr": 0.3, "inBand": 5.66, "side": {"closed": 3199, "off15": 1066, "offShare": 0.33}}, {"len": 12.87, "minClr": 0.32, "inBand": 2.47, "side": {"closed": 1105, "off15": 306, "offShare": 0.28}}, {"len": 26.14, "minClr": 0.24, "inBand": 3.35, "side": {"closed": 8615, "off15": 4148, "offShare": 0.48}}], "minObs": 0.27}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 2 ms
+    0.0 Replan (planner changed) · A* 8.6 m · 1258 expansions · 1 ms
+    10.8 Plan · A* 13.0 m · 3199 expansions · 2 ms
+    26.6 Plan · A* 12.9 m · 1105 expansions · 1 ms
+    44.3 Plan · A* 26.1 m · 8615 expansions · 6 ms
+       10.8 Reached goal 1 by estimate · true error 0.25 m
+       26.6 Reached goal 2 by estimate · true error 0.24 m
+       44.2 Reached goal 3 by estimate · true error 0.24 m
+       78.3 Reached goal 4 by estimate · true error 0.23 m
+       78.3 Mission complete in 78.3 s
+== 07 eps3 s7 {'sim': True, 'level': 1, 'set': {'eps': 3}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 7} {'t': 77.6, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.1, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 4258, 'ms': 2}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, "paths": [{"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, {"len": 12.54, "minClr": 0.22, "inBand": 8.19, "side": {"closed": 1139, "off15": 832, "offShare": 0.73}}, {"len": 12.91, "minClr": 0.4, "inBand": 2.58, "side": {"closed": 118, "off15": 0, "offShare": 0}}, {"len": 26.06, "minClr": 0.22, "inBand": 12.7, "side": {"closed": 626, "off15": 0, "offShare": 0}}], "minObs": 0.12}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.5 m · 1117 expansions · 1 ms
+    10.8 Plan · A* 12.5 m · 1139 expansions · 1 ms
+    26.1 Plan · A* 12.9 m · 118 expansions · 0 ms
+    43.6 Plan · A* 26.1 m · 626 expansions · 0 ms
+       10.7 Reached goal 1 by estimate · true error 0.23 m
+       26.0 Reached goal 2 by estimate · true error 0.23 m
+       43.6 Reached goal 3 by estimate · true error 0.25 m
+       77.6 Reached goal 4 by estimate · true error 0.24 m
+       77.6 Mission complete in 77.6 s
+== 07 eps3 s2 {'sim': True, 'level': 1, 'set': {'eps': 3}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 2} {'t': 77.6, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.1, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 4258, 'ms': 3}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, "paths": [{"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, {"len": 12.54, "minClr": 0.22, "inBand": 8.19, "side": {"closed": 1139, "off15": 832, "offShare": 0.73}}, {"len": 12.91, "minClr": 0.4, "inBand": 2.58, "side": {"closed": 118, "off15": 0, "offShare": 0}}, {"len": 26.06, "minClr": 0.22, "inBand": 12.7, "side": {"closed": 626, "off15": 0, "offShare": 0}}], "minObs": 0.12}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.5 m · 1117 expansions · 1 ms
+    10.8 Plan · A* 12.5 m · 1139 expansions · 1 ms
+    26.1 Plan · A* 12.9 m · 118 expansions · 0 ms
+    43.6 Plan · A* 26.1 m · 626 expansions · 0 ms
+       10.7 Reached goal 1 by estimate · true error 0.23 m
+       26.0 Reached goal 2 by estimate · true error 0.23 m
+       43.6 Reached goal 3 by estimate · true error 0.25 m
+       77.6 Reached goal 4 by estimate · true error 0.24 m
+       77.6 Mission complete in 77.6 s
+== 07 eps3 s3 {'sim': True, 'level': 1, 'set': {'eps': 3}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 3} {'t': 77.6, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.1, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 4258, 'ms': 3}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, "paths": [{"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, {"len": 12.54, "minClr": 0.22, "inBand": 8.19, "side": {"closed": 1139, "off15": 832, "offShare": 0.73}}, {"len": 12.91, "minClr": 0.4, "inBand": 2.58, "side": {"closed": 118, "off15": 0, "offShare": 0}}, {"len": 26.06, "minClr": 0.22, "inBand": 12.7, "side": {"closed": 626, "off15": 0, "offShare": 0}}], "minObs": 0.12}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.5 m · 1117 expansions · 1 ms
+    10.8 Plan · A* 12.5 m · 1139 expansions · 1 ms
+    26.1 Plan · A* 12.9 m · 118 expansions · 0 ms
+    43.6 Plan · A* 26.1 m · 626 expansions · 0 ms
+       10.7 Reached goal 1 by estimate · true error 0.23 m
+       26.0 Reached goal 2 by estimate · true error 0.23 m
+       43.6 Reached goal 3 by estimate · true error 0.25 m
+       77.6 Reached goal 4 by estimate · true error 0.24 m
+       77.6 Mission complete in 77.6 s
+== 07 eps3 s4 {'sim': True, 'level': 1, 'set': {'eps': 3}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 4} {'t': 77.6, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.1, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 4258, 'ms': 2}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, "paths": [{"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, {"len": 12.54, "minClr": 0.22, "inBand": 8.19, "side": {"closed": 1139, "off15": 832, "offShare": 0.73}}, {"len": 12.91, "minClr": 0.4, "inBand": 2.58, "side": {"closed": 118, "off15": 0, "offShare": 0}}, {"len": 26.06, "minClr": 0.22, "inBand": 12.7, "side": {"closed": 626, "off15": 0, "offShare": 0}}], "minObs": 0.12}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.5 m · 1117 expansions · 1 ms
+    10.8 Plan · A* 12.5 m · 1139 expansions · 1 ms
+    26.1 Plan · A* 12.9 m · 118 expansions · 0 ms
+    43.6 Plan · A* 26.1 m · 626 expansions · 0 ms
+       10.7 Reached goal 1 by estimate · true error 0.23 m
+       26.0 Reached goal 2 by estimate · true error 0.23 m
+       43.6 Reached goal 3 by estimate · true error 0.25 m
+       77.6 Reached goal 4 by estimate · true error 0.24 m
+       77.6 Mission complete in 77.6 s
+== 07 eps3 s5 {'sim': True, 'level': 1, 'set': {'eps': 3}, 'tab': 'plan', 'layers': {'search': True}, 'searchStep': True, 'seed': 5} {'t': 77.6, 'state': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'minPed': None, 'dist': 59.1, 'vo': 0, 'voStops': 0} replans {'planner changed': 1} plans {'n': 5, 'exp': 4258, 'ms': 2}
+    why: {"legsBlocked": [true, true, true, true], "legsBlockedN": 4, "first": {"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, "paths": [{"len": 8.48, "minClr": 0.22, "inBand": 1.88, "side": {"closed": 1117, "off15": 930, "offShare": 0.83}}, {"len": 12.54, "minClr": 0.22, "inBand": 8.19, "side": {"closed": 1139, "off15": 832, "offShare": 0.73}}, {"len": 12.91, "minClr": 0.4, "inBand": 2.58, "side": {"closed": 118, "off15": 0, "offShare": 0}}, {"len": 26.06, "minClr": 0.22, "inBand": 12.7, "side": {"closed": 626, "off15": 0, "offShare": 0}}], "minObs": 0.12}
+    0.0 Plan · A* 8.6 m · 1258 expansions · 1 ms
+    0.0 Replan (planner changed) · A* 8.5 m · 1117 expansions · 1 ms
+    10.8 Plan · A* 12.5 m · 1139 expansions · 1 ms
+    26.1 Plan · A* 12.9 m · 118 expansions · 0 ms
+    43.6 Plan · A* 26.1 m · 626 expansions · 0 ms
+       10.7 Reached goal 1 by estimate · true error 0.23 m
+       26.0 Reached goal 2 by estimate · true error 0.23 m
+       43.6 Reached goal 3 by estimate · true error 0.25 m
+       77.6 Reached goal 4 by estimate · true error 0.24 m
+       77.6 Mission complete in 77.6 s
+ERRORS: []
+
+=== RAW E: measure_per.py ===
+== 05 map L4 seed 7 {} vErr None confMax 0 dist 49.7 minClear 0.12 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): None · at Mission complete: {'t': 66.8, 'ped': 0, 'coll': 0, 'minPed': inf, 'pe': None}
+   radar and weather: {'falseTracks': 0, 'tracks': 0, 'falseYields': 0, 'yields': 0, 'stopNobody': 2.5, 'aheadUntracked': None, 'vYoung': None, 'vOld': None, 'nYoung': 0, 'turns': [], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 11.4, 3.6, 0.03], [4.3, 9.2, 1, 0.05], [13.2, 2.4, 0, 0.05], [15.8, 20.4, 7, 0.06], [31.2, 9.9, 2, 0.07], [43, 8.5, 0, 0.09], [54.7, 9.1, 0.5, 0.12]] · replans: [[4.3, 'Replan (path blocked)'], [13.2, 'Replan (path blocked)'], [31.2, 'Replan (path blocked)']] · largest pose error 0.12
+    {'t': 10, 'err': 0.04, 'nees': 2.9, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 1, 'seen': 12117, 'occ': 866, 'prec': 0.99, 'rec': 0.98, 'fp': 7, 'fn': 18, 'floor': 33}
+    {'t': 20, 'err': 0.01, 'nees': 4, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 13650, 'occ': 1273, 'prec': 0.99, 'rec': 0.99, 'fp': 18, 'fn': 15, 'floor': 37}
+    {'t': 30, 'err': 0.03, 'nees': 4.7, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 15955, 'occ': 1384, 'prec': 0.98, 'rec': 0.97, 'fp': 26, 'fn': 36, 'floor': 42}
+    {'t': 40, 'err': 0.05, 'nees': 4.1, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 25314, 'occ': 1853, 'prec': 1, 'rec': 0.97, 'fp': 2, 'fn': 65, 'floor': 68}
+    {'t': 50, 'err': 0.02, 'nees': 3.4, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 30962, 'occ': 2145, 'prec': 0.99, 'rec': 0.93, 'fp': 14, 'fn': 152, 'floor': 84}
+    {'t': 60, 'err': 0.01, 'nees': 2.3, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 32256, 'occ': 2522, 'prec': 1, 'rec': 0.95, 'fp': 12, 'fn': 140, 'floor': 87}
+    {'t': 70, 'err': 0.01, 'nees': 2.3, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35620, 'occ': 2862, 'prec': 1, 'rec': 0.96, 'fp': 5, 'fn': 106, 'floor': 96}
+    {'t': 80, 'err': 0.03, 'nees': 3.4, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35624, 'occ': 2859, 'prec': 1, 'rec': 0.96, 'fp': 5, 'fn': 107, 'floor': 96}
+       0.0 Plan · A* 11.4 m · 1510 expansions · 2 ms
+       4.3 Replan (path blocked) · A* 9.2 m · 1599 expansions · 2 ms
+       13.2 Replan (path blocked) · A* 2.4 m · 60 expansions · 0 ms
+       15.8 Plan · A* 20.4 m · 6376 expansions · 4 ms
+       31.2 Replan (path blocked) · A* 9.9 m · 969 expansions · 1 ms
+       43.0 Plan · A* 8.5 m · 839 expansions · 0 ms
+       54.7 Plan · A* 9.1 m · 2511 expansions · 2 ms
+== 05 map L4 seed 2 {} vErr None confMax 0 dist 50.1 minClear 0.24 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): None · at Mission complete: {'t': 67.3, 'ped': 0, 'coll': 0, 'minPed': inf, 'pe': None}
+   radar and weather: {'falseTracks': 0, 'tracks': 0, 'falseYields': 0, 'yields': 0, 'stopNobody': 2.4, 'aheadUntracked': None, 'vYoung': None, 'vOld': None, 'nYoung': 0, 'turns': [], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 11.4, 3.7, 0.04], [4.9, 8.8, 1, 0.1], [13.7, 2, 0, 0.1], [15.7, 20.4, 7.1, 0.1], [31.8, 9.6, 2.1, 0.1], [43.7, 8.5, 0, 0.1], [55.5, 9, 0.6, 0.1]] · replans: [[4.9, 'Replan (path blocked)'], [13.7, 'Replan (path blocked)'], [31.8, 'Replan (path blocked)']] · largest pose error 0.1
+    {'t': 10, 'err': 0.03, 'nees': 4.4, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 1, 'seen': 12030, 'occ': 889, 'prec': 1, 'rec': 0.99, 'fp': 1, 'fn': 5, 'floor': 33}
+    {'t': 20, 'err': 0.01, 'nees': 3.6, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 13607, 'occ': 1257, 'prec': 0.99, 'rec': 1, 'fp': 8, 'fn': 3, 'floor': 37}
+    {'t': 30, 'err': 0.04, 'nees': 2.7, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 15231, 'occ': 1368, 'prec': 0.99, 'rec': 0.99, 'fp': 8, 'fn': 14, 'floor': 41}
+    {'t': 40, 'err': 0.03, 'nees': 2.6, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 24898, 'occ': 1834, 'prec': 1, 'rec': 0.99, 'fp': 0, 'fn': 26, 'floor': 68}
+    {'t': 50, 'err': 0.02, 'nees': 2.1, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 30391, 'occ': 2140, 'prec': 1, 'rec': 0.98, 'fp': 2, 'fn': 50, 'floor': 82}
+    {'t': 60, 'err': 0, 'nees': 1.4, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 31638, 'occ': 2527, 'prec': 1, 'rec': 0.98, 'fp': 2, 'fn': 41, 'floor': 86}
+    {'t': 70, 'err': 0.03, 'nees': 2, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35321, 'occ': 2901, 'prec': 1, 'rec': 0.98, 'fp': 13, 'fn': 54, 'floor': 96}
+    {'t': 80, 'err': 0, 'nees': 2.1, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35325, 'occ': 2925, 'prec': 1, 'rec': 0.98, 'fp': 13, 'fn': 54, 'floor': 96}
+       0.0 Plan · A* 11.4 m · 1510 expansions · 2 ms
+       4.9 Replan (path blocked) · A* 8.8 m · 1399 expansions · 1 ms
+       13.7 Replan (path blocked) · A* 2.0 m · 39 expansions · 0 ms
+       15.7 Plan · A* 20.4 m · 6508 expansions · 3 ms
+       31.8 Replan (path blocked) · A* 9.6 m · 1075 expansions · 1 ms
+       43.7 Plan · A* 8.5 m · 880 expansions · 1 ms
+       55.5 Plan · A* 9.0 m · 2387 expansions · 1 ms
+== 05 map L4 seed 3 {} vErr None confMax 0 dist 50.6 minClear 0.1 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): None · at Mission complete: {'t': 78.1, 'ped': 0, 'coll': 1, 'minPed': inf, 'pe': None}
+   radar and weather: {'falseTracks': 0, 'tracks': 0, 'falseYields': 0, 'yields': 0, 'stopNobody': 11.4, 'aheadUntracked': None, 'vYoung': None, 'vOld': None, 'nYoung': 0, 'turns': [], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 11.4, 3.7, 0.01], [4.3, 9.3, 2.2, 0.05], [12.7, 2.8, 0, 0.06], [15.9, 20, 6.8, 0.06], [25.9, 0.3, 0, 0.06], [27.5, 19.9, 6.8, 0.06], [42.5, 10.3, 1.8, 0.06], [54.8, 8.4, 0, 0.06], [66.3, 8.9, 0.7, 0.06]] · replans: [[4.3, 'Replan (path blocked)'], [12.7, 'Replan (path blocked)'], [27.5, 'Replan (stuck)'], [42.5, 'Replan (path blocked)']] · largest pose error 0.09
+    {'t': 10, 'err': 0.03, 'nees': 3.3, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 1, 'seen': 11924, 'occ': 852, 'prec': 1, 'rec': 0.99, 'fp': 1, 'fn': 9, 'floor': 33}
+    {'t': 20, 'err': 0.01, 'nees': 3.6, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 13406, 'occ': 1163, 'prec': 1, 'rec': 1, 'fp': 0, 'fn': 5, 'floor': 36}
+    {'t': 30, 'err': 0.04, 'nees': 3.7, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 13539, 'occ': 1254, 'prec': 0.99, 'rec': 1, 'fp': 12, 'fn': 6, 'floor': 37}
+    {'t': 40, 'err': 0.02, 'nees': 3.9, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 14556, 'occ': 1347, 'prec': 0.99, 'rec': 0.99, 'fp': 18, 'fn': 9, 'floor': 39}
+    {'t': 50, 'err': 0.02, 'nees': 4, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 24407, 'occ': 1794, 'prec': 1, 'rec': 0.96, 'fp': 8, 'fn': 66, 'floor': 66}
+    {'t': 60, 'err': 0.03, 'nees': 3.4, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 29703, 'occ': 1924, 'prec': 0.99, 'rec': 0.93, 'fp': 27, 'fn': 140, 'floor': 80}
+    {'t': 70, 'err': 0.01, 'nees': 3.6, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 31821, 'occ': 2426, 'prec': 0.99, 'rec': 0.95, 'fp': 15, 'fn': 126, 'floor': 86}
+    {'t': 80, 'err': 0.01, 'nees': 3.1, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 1, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 35529, 'occ': 2784, 'prec': 1, 'rec': 0.97, 'fp': 2, 'fn': 96, 'floor': 96}
+       0.0 Plan · A* 11.4 m · 1510 expansions · 1 ms
+       4.3 Replan (path blocked) · A* 9.3 m · 1769 expansions · 1 ms
+       12.7 Replan (path blocked) · A* 2.8 m · 65 expansions · 0 ms
+       15.9 Plan · A* 20.0 m · 6433 expansions · 3 ms
+       17.9 Collision with static obstacle
+       25.9 Stuck against an obstacle: backing off to (5.1, 12.6), then replanning
+       27.5 Replan (stuck) · A* 19.9 m · 6313 expansions · 2 ms
+       42.5 Replan (path blocked) · A* 10.3 m · 1145 expansions · 1 ms
+       54.8 Plan · A* 8.4 m · 816 expansions · 1 ms
+       66.3 Plan · A* 8.9 m · 2312 expansions · 1 ms
+== 05 map L4 seed 4 {} vErr None confMax 0 dist 49.8 minClear 0.22 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): None · at Mission complete: {'t': 66.9, 'ped': 0, 'coll': 0, 'minPed': inf, 'pe': None}
+   radar and weather: {'falseTracks': 0, 'tracks': 0, 'falseYields': 0, 'yields': 0, 'stopNobody': 2.6, 'aheadUntracked': None, 'vYoung': None, 'vOld': None, 'nYoung': 0, 'turns': [], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 11.4, 3.6, 0.07], [4.3, 9.4, 2, 0.07], [13.2, 2.4, 0, 0.07], [16, 20.2, 6.8, 0.07], [31.2, 9.9, 2.1, 0.08], [43.2, 8.5, 0, 0.08], [54.8, 9.1, 0.4, 0.08]] · replans: [[4.3, 'Replan (path blocked)'], [13.2, 'Replan (path blocked)'], [31.2, 'Replan (path blocked)']] · largest pose error 0.08
+    {'t': 10, 'err': 0.04, 'nees': 2.8, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 1, 'seen': 11961, 'occ': 853, 'prec': 1, 'rec': 1, 'fp': 0, 'fn': 2, 'floor': 33}
+    {'t': 20, 'err': 0.03, 'nees': 3.2, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 13521, 'occ': 1254, 'prec': 1, 'rec': 1, 'fp': 0, 'fn': 0, 'floor': 36}
+    {'t': 30, 'err': 0.06, 'nees': 2.9, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 16000, 'occ': 1349, 'prec': 1, 'rec': 1, 'fp': 2, 'fn': 6, 'floor': 42}
+    {'t': 40, 'err': 0.01, 'nees': 2.5, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 25406, 'occ': 1875, 'prec': 1, 'rec': 0.97, 'fp': 1, 'fn': 49, 'floor': 69}
+    {'t': 50, 'err': 0.03, 'nees': 2.8, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 30750, 'occ': 2195, 'prec': 1, 'rec': 0.96, 'fp': 10, 'fn': 80, 'floor': 83}
+    {'t': 60, 'err': 0.05, 'nees': 3, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 32004, 'occ': 2518, 'prec': 1, 'rec': 0.97, 'fp': 7, 'fn': 79, 'floor': 86}
+    {'t': 70, 'err': 0, 'nees': 3.4, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35526, 'occ': 2866, 'prec': 1, 'rec': 0.98, 'fp': 3, 'fn': 71, 'floor': 96}
+    {'t': 80, 'err': 0.03, 'nees': 3, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 3, 'seen': 35532, 'occ': 2860, 'prec': 1, 'rec': 0.98, 'fp': 3, 'fn': 70, 'floor': 96}
+       0.0 Plan · A* 11.4 m · 1510 expansions · 1 ms
+       4.3 Replan (path blocked) · A* 9.4 m · 1931 expansions · 1 ms
+       13.2 Replan (path blocked) · A* 2.4 m · 67 expansions · 0 ms
+       16.0 Plan · A* 20.2 m · 6444 expansions · 3 ms
+       31.2 Replan (path blocked) · A* 9.9 m · 1197 expansions · 1 ms
+       43.2 Plan · A* 8.5 m · 867 expansions · 1 ms
+       54.8 Plan · A* 9.1 m · 2450 expansions · 2 ms
+== 05 map L4 seed 5 {} vErr None confMax 0 dist 49.8 minClear 0.2 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): None · at Mission complete: {'t': 66.9, 'ped': 0, 'coll': 0, 'minPed': inf, 'pe': None}
+   radar and weather: {'falseTracks': 0, 'tracks': 0, 'falseYields': 0, 'yields': 0, 'stopNobody': 2.3, 'aheadUntracked': None, 'vYoung': None, 'vOld': None, 'nYoung': 0, 'turns': [], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 11.4, 3.7, 0.04], [4.9, 8.8, 1.9, 0.06], [13.2, 2.3, 0, 0.06], [15.6, 20.3, 6.8, 0.06], [31.2, 9.7, 3, 0.07], [31.7, 9.6, 2.1, 0.07], [43.4, 8.5, 0, 0.08], [55.1, 8.9, 0.4, 0.09]] · replans: [[4.9, 'Replan (path blocked)'], [13.2, 'Replan (path blocked)'], [31.2, 'Replan (path blocked)'], [31.7, 'Replan (path blocked)']] · largest pose error 0.09
+    {'t': 10, 'err': 0.01, 'nees': 2.2, 'st': 'DRIVE', 'done': 0, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 1, 'seen': 11991, 'occ': 883, 'prec': 0.99, 'rec': 0.98, 'fp': 6, 'fn': 14, 'floor': 33}
+    {'t': 20, 'err': 0.02, 'nees': 2.5, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 13521, 'occ': 1278, 'prec': 1, 'rec': 1, 'fp': 1, 'fn': 5, 'floor': 36}
+    {'t': 30, 'err': 0, 'nees': 2.6, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 2, 'seen': 15428, 'occ': 1351, 'prec': 1, 'rec': 0.99, 'fp': 1, 'fn': 7, 'floor': 41}
+    {'t': 40, 'err': 0.04, 'nees': 3.4, 'st': 'DRIVE', 'done': 1, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 25111, 'occ': 1887, 'prec': 1, 'rec': 0.98, 'fp': 1, 'fn': 30, 'floor': 68}
+    {'t': 50, 'err': 0.05, 'nees': 4.4, 'st': 'DRIVE', 'done': 2, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 30759, 'occ': 2168, 'prec': 1, 'rec': 0.97, 'fp': 9, 'fn': 71, 'floor': 83}
+    {'t': 60, 'err': 0.04, 'nees': 4.1, 'st': 'DRIVE', 'done': 3, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 32030, 'occ': 2504, 'prec': 1, 'rec': 0.97, 'fp': 8, 'fn': 73, 'floor': 86}
+    {'t': 70, 'err': 0.01, 'nees': 4.3, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 35340, 'occ': 2794, 'prec': 1, 'rec': 0.98, 'fp': 1, 'fn': 67, 'floor': 95}
+    {'t': 80, 'err': 0.02, 'nees': 5.5, 'st': 'DONE', 'done': 4, 'skip': 0, 'coll': 0, 'ped': 0, 'still': 0, 'guardS': 0, 'minPed': None, 'replans': 4, 'seen': 35368, 'occ': 2819, 'prec': 1, 'rec': 0.98, 'fp': 1, 'fn': 67, 'floor': 95}
+       0.0 Plan · A* 11.4 m · 1510 expansions · 2 ms
+       4.9 Replan (path blocked) · A* 8.8 m · 1428 expansions · 1 ms
+       13.2 Replan (path blocked) · A* 2.3 m · 49 expansions · 0 ms
+       15.6 Plan · A* 20.3 m · 6496 expansions · 3 ms
+       31.2 Replan (path blocked) · A* 9.7 m · 952 expansions · 1 ms
+       31.7 Replan (path blocked) · A* 9.6 m · 1126 expansions · 1 ms
+       43.4 Plan · A* 8.5 m · 900 expansions · 1 ms
+       55.1 Plan · A* 8.9 m · 2301 expansions · 1 ms
+== 10 speed L5 seed 7 {} vErr 0.14 confMax 6 dist 84 minClear 0.18 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.235, 'cv2': 0.454, 'ln1': 0.146, 'ln2': 0.257, 'n': 1027} · at Mission complete: {'t': 121.1, 'ped': 1, 'coll': 0, 'minPed': -0.55, 'pe': {'cv1': 0.233, 'cv2': 0.445, 'ln1': 0.145, 'ln2': 0.258, 'n': 1025}}
+   radar and weather: {'falseTracks': 11, 'tracks': 21, 'falseYields': 0, 'yields': 4, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.63, 'vOld': 0.11, 'nYoung': 16, 'turns': [[50, 0.7, -0.95, 2.3], [83.2, 0.8, 0.29, 1.6]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.05], [2.1, 19.1, 19.1, 0.09], [4.1, 17.4, 17.4, 0.09], [6.2, 15.7, 15.7, 0.09], [8.3, 14.1, 14.1, 0.09], [10.4, 12.6, 12.6, 0.09], [12.5, 11, 11, 0.09], [14.5, 9.4, 9.4, 0.09], [16.6, 7.7, 7.7, 0.09], [18.6, 6.1, 6.1, 0.09], [20.7, 4.4, 4.4, 0.09], [22.7, 2.8, 2.8, 0.09], [24.8, 1.2, 1.2, 0.09], [26.1, 13.3, 13.3, 0.09], [28.1, 12.5, 12.5, 0.09], [30.2, 10.9, 10.9, 0.09], [32.2, 9.3, 9.3, 0.09], [34.3, 7.6, 7.6, 0.09], [36.4, 5.8, 5.8, 0.09], [38.5, 3.9, 3.9, 0.09], [40.6, 2.5, 2.5, 0.09], [42.7, 0.8, 0.8, 0.09], [43.5, 16.4, 16.4, 0.09], [45.6, 14.8, 14.8, 0.09], [47.7, 13, 13, 0.09], [49.8, 11.5, 11.5, 0.09], [51, 13.6, 13.6, 0.09], [53.1, 10.6, 10.6, 0.09], [55.2, 10.5, 10.5, 0.09], [57.3, 10.3, 10.3, 0.09], [59.4, 9.9, 9.9, 0.09], [61.5, 8.2, 8.2, 0.09], [63.6, 6.6, 6.6, 0.09], [65.7, 4.9, 4.9, 0.09], [67.8, 3.2, 3.2, 0.09], [69.9, 1.4, 1.4, 0.1], [71.5, 14.2, 14.2, 0.11], [73.6, 13.2, 13.2, 0.11], [75.7, 11.3, 11.3, 0.11], [77.8, 9.7, 9.7, 0.11], [79.9, 8.1, 8.1, 0.11], [82, 6.4, 6.4, 0.11], [84.1, 6.1, 6.1, 0.11], [86.2, 4.7, 4.7, 0.11], [88.3, 3.2, 3.2, 0.11], [90.4, 1.6, 1.6, 0.11], [92.3, 20.3, 20.3, 0.11], [94.4, 18.7, 18.7, 0.11], [96.5, 16.3, 16.3, 0.11], [98.6, 15.7, 15.7, 0.11], [99.1, 16.7, 16.7, 0.11], [101.2, 15.5, 15.5, 0.11], [103.3, 14.3, 14.3, 0.11], [105.4, 12.6, 12.6, 0.11], [107.5, 10.8, 10.8, 0.11], [109.6, 9.3, 9.3, 0.11], [111.7, 7.5, 7.5, 0.11], [113.8, 6, 6, 0.11], [115.9, 4.3, 4.3, 0.11], [118, 2.7, 2.7, 0.11], [120.1, 1, 1, 0.11]] · replans: [[51, 'Replan (agent blocking)'], [99.1, 'Replan (agent blocking)']] · largest pose error 0.11
+    {'t': 125, 'err': 0.02, 'nees': 4.8, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 1, 'still': 0, 'guardS': 0, 'minPed': -0.55, 'replans': 2, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1388 expansions · 1 ms
+       26.1 Plan · A* 13.3 m · 4078 expansions · 3 ms
+       43.5 Plan · A* 16.4 m · 1396 expansions · 1 ms
+       50.3 Speed planner: yielding to agent #18
+       51.0 Replan (agent blocking) · A* 13.6 m · 1702 expansions · 1 ms
+       51.6 Contact with a person
+       54.3 Speed planner: yielding to agent #22
+       71.5 Plan · A* 14.2 m · 4085 expansions · 2 ms
+       81.5 Speed planner: yielding to agent #44
+       92.3 Plan · A* 20.3 m · 5927 expansions · 3 ms
+       95.8 Speed planner: yielding to agent #48
+       99.1 Replan (agent blocking) · A* 16.7 m · 4625 expansions · 2 ms
+== 10 ignore L5 seed 7 {'spd': 'none'} vErr 0.18 confMax 5 dist 83.3 minClear 0.37 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.318, 'cv2': 0.618, 'ln1': 0.216, 'ln2': 0.366, 'n': 828} · at Mission complete: {'t': 106.4, 'ped': 3, 'coll': 0, 'minPed': -0.57, 'pe': {'cv1': 0.304, 'cv2': 0.587, 'ln1': 0.202, 'ln2': 0.334, 'n': 820}}
+   radar and weather: {'falseTracks': 4, 'tracks': 17, 'falseYields': 0, 'yields': 0, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.48, 'vOld': 0.11, 'nYoung': 24, 'turns': [[50, 0.8, -0.99, 1.8]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.05], [2.1, 19.1, 19.1, 0.09], [4.1, 17.4, 17.4, 0.09], [6.2, 15.7, 15.7, 0.09], [8.3, 14.1, 14.1, 0.09], [10.4, 12.4, 12.4, 0.09], [12.5, 10.8, 10.8, 0.09], [14.5, 9.1, 9.1, 0.09], [16.6, 7.5, 7.5, 0.09], [18.6, 5.9, 5.9, 0.09], [20.7, 4.3, 4.3, 0.09], [22.7, 2.7, 2.7, 0.09], [24.8, 1, 1, 0.09], [25.8, 13.3, 13.3, 0.09], [27.8, 12.5, 12.5, 0.09], [29.9, 10.9, 10.9, 0.09], [31.9, 9.2, 9.2, 0.09], [34, 7.6, 7.6, 0.09], [36.1, 5.7, 5.7, 0.09], [38.2, 3.8, 3.8, 0.09], [40.3, 2.4, 2.4, 0.09], [42.4, 0.7, 0.7, 0.09], [43, 16.4, 16.4, 0.09], [45.1, 14.7, 14.7, 0.09], [47.2, 12.9, 12.9, 0.09], [49.3, 11.3, 11.3, 0.09], [51.4, 9.7, 9.7, 0.09], [53.5, 8, 8, 0.09], [55.6, 6.3, 6.3, 0.09], [57.7, 4.6, 4.6, 0.09], [59.8, 2.9, 2.9, 0.09], [61.9, 1.2, 1.2, 0.09], [63.2, 14.1, 14.1, 0.09], [65.3, 13.2, 13.2, 0.09], [67.4, 11.4, 11.4, 0.09], [69.5, 9.7, 9.7, 0.09], [71.6, 8.2, 8.2, 0.09], [73.7, 6.4, 6.4, 0.09], [75.8, 4.7, 4.7, 0.09], [77.9, 3.1, 3.1, 0.09], [80, 1.4, 1.4, 0.09], [81.5, 19.8, 19.8, 0.09], [83.6, 18.7, 18.7, 0.09], [85.7, 17, 17, 0.09], [87.8, 15.3, 15.3, 0.09], [89.9, 13.6, 13.6, 0.09], [92, 11.7, 11.7, 0.09], [94.1, 10.1, 10.1, 0.09], [96.2, 8.3, 8.3, 0.09], [98.3, 6.6, 6.6, 0.09], [100.4, 4.9, 4.9, 0.09], [102.5, 3.3, 3.3, 0.09], [104.6, 1.7, 1.7, 0.09]] · replans: [] · largest pose error 0.09
+    {'t': 110, 'err': 0.03, 'nees': 2.8, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 3, 'still': 0, 'guardS': 0, 'minPed': -0.57, 'replans': 0, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1388 expansions · 1 ms
+       25.8 Plan · A* 13.3 m · 4078 expansions · 2 ms
+       43.0 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       51.2 Contact with a person
+       54.4 Contact with a person
+       63.2 Plan · A* 14.1 m · 4103 expansions · 3 ms
+       79.0 Contact with a person
+       81.5 Plan · A* 19.8 m · 5909 expansions · 3 ms
+== 10 speed L5 seed 2 {} vErr 0.17 confMax 4 dist 83.4 minClear 0.22 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.26, 'cv2': 0.497, 'ln1': 0.185, 'ln2': 0.327, 'n': 973} · at Mission complete: {'t': 118.7, 'ped': 1, 'coll': 0, 'minPed': -0.37, 'pe': {'cv1': 0.243, 'cv2': 0.453, 'ln1': 0.167, 'ln2': 0.282, 'n': 961}}
+   radar and weather: {'falseTracks': 1, 'tracks': 13, 'falseYields': 1, 'yields': 6, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.48, 'vOld': 0.11, 'nYoung': 16, 'turns': [[50, 0.7, -0.97, 2.4], [83.2, 0.8, 0.28, 1.5]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.04], [2.1, 19.1, 19.1, 0.04], [4.1, 17.4, 17.4, 0.04], [6.2, 15.8, 15.8, 0.04], [8.3, 14, 14, 0.05], [10.4, 12.4, 12.4, 0.08], [12.5, 10.8, 10.8, 0.08], [14.5, 9.2, 9.2, 0.08], [16.6, 7.5, 7.5, 0.08], [18.6, 5.9, 5.9, 0.08], [20.7, 4.3, 4.3, 0.08], [22.7, 2.6, 2.6, 0.08], [24.8, 1, 1, 0.08], [25.8, 13.3, 13.3, 0.08], [27.9, 12.5, 12.5, 0.08], [29.9, 10.9, 10.9, 0.08], [32, 9.2, 9.2, 0.08], [34.1, 7.6, 7.6, 0.08], [36.2, 5.8, 5.8, 0.08], [38.2, 3.9, 3.9, 0.08], [40.3, 2.5, 2.5, 0.08], [42.4, 0.9, 0.9, 0.08], [43.3, 16.4, 16.4, 0.08], [45.4, 14.9, 14.9, 0.08], [47.5, 13.4, 13.4, 0.08], [49.6, 11.6, 11.6, 0.08], [51.1, 13.6, 13.6, 0.08], [53.2, 10.3, 10.3, 0.08], [55.3, 10.3, 10.3, 0.08], [57.4, 10.1, 10.1, 0.08], [59.5, 9.5, 9.5, 0.08], [61.6, 7.8, 7.8, 0.08], [63.7, 6.1, 6.1, 0.08], [65.8, 4.5, 4.5, 0.08], [67.9, 2.8, 2.8, 0.08], [70, 1.1, 1.1, 0.08], [71.1, 14.1, 14.1, 0.08], [73.2, 13.3, 13.3, 0.08], [75.3, 11.4, 11.4, 0.08], [77.4, 9.8, 9.8, 0.08], [79.5, 8.2, 8.2, 0.08], [81.6, 6.5, 6.5, 0.08], [83.7, 6.1, 6.1, 0.08], [85.8, 4.9, 4.9, 0.08], [87.9, 3.4, 3.4, 0.08], [90, 1.9, 1.9, 0.08], [92.1, 0.4, 0.4, 0.08], [92.4, 20.3, 20.3, 0.08], [94.5, 18.7, 18.7, 0.08], [96.6, 16.3, 16.3, 0.08], [98.2, 16.3, 16.3, 0.08], [100.3, 15.1, 15.1, 0.08], [102.4, 13.5, 13.5, 0.08], [104.5, 11.6, 11.6, 0.08], [106.6, 10, 10, 0.08], [108.7, 8.2, 8.2, 0.08], [109, 7.9, 7.9, 0.48], [111.1, 6.3, 6.3, 0.48], [113.2, 4.6, 4.6, 0.48], [115.3, 2.9, 2.9, 0.48], [117.4, 1.3, 1.3, 0.48]] · replans: [[51.1, 'Replan (agent blocking)'], [98.2, 'Replan (agent blocking)'], [109, 'Replan (relocalized)']] · largest pose error 0.48
+    {'t': 125, 'err': 0.04, 'nees': 5.1, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 1, 'still': 0, 'guardS': 0, 'minPed': -0.37, 'replans': 3, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       25.8 Plan · A* 13.3 m · 4142 expansions · 2 ms
+       43.3 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       43.3 Speed planner: yielding to agent #10
+       44.8 Speed planner: yielding to agent #12
+       50.3 Speed planner: yielding to agent #10
+       51.1 Replan (agent blocking) · A* 13.6 m · 1706 expansions · 1 ms
+       51.6 Contact with a person
+       54.3 Speed planner: yielding to agent #20
+       71.1 Plan · A* 14.1 m · 4085 expansions · 2 ms
+       81.3 Speed planner: yielding to agent #31
+       92.4 Plan · A* 20.3 m · 5927 expansions · 3 ms
+       96.2 Speed planner: yielding to agent #33
+       98.2 Replan (agent blocking) · A* 16.3 m · 2679 expansions · 1 ms
+       109.0 Replan (relocalized) · A* 7.9 m · 348 expansions · 0 ms
+== 10 ignore L5 seed 2 {'spd': 'none'} vErr 0.17 confMax 5 dist 82.8 minClear 0.24 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.291, 'cv2': 0.561, 'ln1': 0.19, 'ln2': 0.318, 'n': 953} · at Mission complete: {'t': 106.2, 'ped': 3, 'coll': 0, 'minPed': -0.57, 'pe': {'cv1': 0.279, 'cv2': 0.533, 'ln1': 0.179, 'ln2': 0.292, 'n': 944}}
+   radar and weather: {'falseTracks': 6, 'tracks': 21, 'falseYields': 0, 'yields': 0, 'stopNobody': 0.1, 'aheadUntracked': 0.02, 'vYoung': 0.48, 'vOld': 0.13, 'nYoung': 26, 'turns': [[50, 0.7, -0.98, 1.9], [90, 0.7, -1, 6.2]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.04], [2.1, 19.1, 19.1, 0.04], [4.1, 17.4, 17.4, 0.04], [6.2, 15.8, 15.8, 0.04], [8.3, 14, 14, 0.05], [10.4, 12.4, 12.4, 0.08], [12.5, 10.8, 10.8, 0.08], [14.5, 9.2, 9.2, 0.08], [16.6, 7.5, 7.5, 0.08], [18.6, 5.9, 5.9, 0.08], [20.7, 4.3, 4.3, 0.08], [22.7, 2.6, 2.6, 0.08], [24.8, 1, 1, 0.08], [25.8, 13.3, 13.3, 0.08], [27.9, 12.5, 12.5, 0.08], [29.9, 10.9, 10.9, 0.08], [32, 9.2, 9.2, 0.08], [34.1, 7.6, 7.6, 0.08], [36.2, 5.8, 5.8, 0.08], [38.2, 3.9, 3.9, 0.08], [40.3, 2.4, 2.4, 0.08], [42.4, 0.7, 0.7, 0.08], [43.1, 16.4, 16.4, 0.08], [45.2, 14.7, 14.7, 0.08], [47.3, 13, 13, 0.08], [49.4, 11.3, 11.3, 0.08], [51.5, 9.7, 9.7, 0.08], [53.6, 7.9, 7.9, 0.08], [55.7, 6.3, 6.3, 0.08], [57.8, 4.6, 4.6, 0.08], [59.9, 2.9, 2.9, 0.08], [62, 1.2, 1.2, 0.08], [63.3, 14.1, 14.1, 0.1], [65.4, 13.3, 13.3, 0.1], [67.5, 11.4, 11.4, 0.1], [69.6, 9.7, 9.7, 0.1], [71.7, 8.2, 8.2, 0.1], [73.8, 6.4, 6.4, 0.1], [75.9, 4.7, 4.7, 0.1], [78, 3.1, 3.1, 0.1], [80.1, 1.4, 1.4, 0.1], [81.7, 19.8, 19.8, 0.1], [83.8, 18.7, 18.7, 0.1], [85.9, 16.2, 16.2, 0.1], [88, 14.6, 14.6, 0.1], [90.1, 12.9, 12.9, 0.1], [92.2, 11.3, 11.3, 0.1], [94.3, 9.5, 9.5, 0.1], [96.4, 7.9, 7.9, 0.1], [98.5, 6.2, 6.2, 0.1], [99.6, 5.3, 5.3, 0.36], [99.8, 5.1, 5.1, 1.14], [100.2, 4.9, 4.9, 1.19], [100.6, 4.6, 4.6, 1.19], [102.7, 3.1, 3.1, 1.19], [104.8, 1.3, 1.3, 1.19]] · replans: [[99.6, 'Replan (relocalized)'], [99.8, 'Replan (relocalized)'], [100.2, 'Replan (relocalized)'], [100.6, 'Replan (relocalized)']] · largest pose error 1.19
+    {'t': 110, 'err': 0.06, 'nees': 4.9, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 3, 'still': 0, 'guardS': 0, 'minPed': -0.57, 'replans': 4, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1190 expansions · 1 ms
+       25.8 Plan · A* 13.3 m · 4142 expansions · 2 ms
+       43.1 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       51.2 Contact with a person
+       54.5 Contact with a person
+       63.3 Plan · A* 14.1 m · 4085 expansions · 2 ms
+       79.1 Contact with a person
+       81.7 Plan · A* 19.8 m · 5962 expansions · 6 ms
+       99.6 Replan (relocalized) · A* 5.3 m · 334 expansions · 0 ms
+       99.8 Replan (relocalized) · A* 5.1 m · 308 expansions · 0 ms
+       100.2 Replan (relocalized) · A* 4.9 m · 277 expansions · 0 ms
+       100.6 Replan (relocalized) · A* 4.6 m · 222 expansions · 0 ms
+== 10 speed L5 seed 3 {} vErr 0.15 confMax 4 dist 84.1 minClear 0.27 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.241, 'cv2': 0.46, 'ln1': 0.152, 'ln2': 0.272, 'n': 964} · at Mission complete: {'t': 118.3, 'ped': 1, 'coll': 0, 'minPed': -0.28, 'pe': {'cv1': 0.232, 'cv2': 0.434, 'ln1': 0.142, 'ln2': 0.245, 'n': 954}}
+   radar and weather: {'falseTracks': 3, 'tracks': 15, 'falseYields': 0, 'yields': 5, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.47, 'vOld': 0.08, 'nYoung': 16, 'turns': [[50, 0.7, -0.97, 2.1]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.06], [2.1, 19.1, 19.1, 0.06], [4.1, 17.4, 17.4, 0.06], [6.2, 15.7, 15.7, 0.06], [8.3, 14.1, 14.1, 0.06], [10.4, 12.5, 12.5, 0.06], [12.5, 10.8, 10.8, 0.06], [14.5, 9.2, 9.2, 0.06], [16.6, 7.5, 7.5, 0.07], [18.6, 5.9, 5.9, 0.08], [20.7, 4.3, 4.3, 0.08], [22.7, 2.6, 2.6, 0.08], [24.8, 1, 1, 0.08], [25.9, 13.4, 13.4, 0.08], [27.9, 12.4, 12.4, 0.08], [30, 10.8, 10.8, 0.08], [32, 9.2, 9.2, 0.08], [34.1, 7.5, 7.5, 0.08], [36.2, 5.8, 5.8, 0.08], [38.3, 3.9, 3.9, 0.08], [40.4, 2.4, 2.4, 0.08], [42.5, 0.7, 0.7, 0.08], [43.2, 16.4, 16.4, 0.08], [45.3, 14.8, 14.8, 0.08], [47.4, 13.1, 13.1, 0.08], [49.5, 11.5, 11.5, 0.08], [51.1, 14.2, 14.2, 0.08], [53.2, 10.1, 10.1, 0.08], [55.3, 10, 10, 0.08], [57.4, 9.8, 9.8, 0.08], [59.5, 9.5, 9.5, 0.08], [61.6, 8, 8, 0.08], [63.7, 6.3, 6.3, 0.08], [65.8, 4.6, 4.6, 0.08], [67.9, 2.9, 2.9, 0.08], [70, 1.2, 1.2, 0.08], [71.3, 14.1, 14.1, 0.08], [73.4, 13.2, 13.2, 0.08], [75.5, 11.3, 11.3, 0.08], [77.6, 9.8, 9.8, 0.08], [79.7, 8.2, 8.2, 0.08], [81.5, 8.1, 8.1, 0.08], [83.6, 6.2, 6.2, 0.08], [85.7, 5.4, 5.4, 0.08], [87.8, 3.9, 3.9, 0.08], [89.9, 2.3, 2.3, 0.08], [92, 0.7, 0.7, 0.08], [92.6, 20.3, 20.3, 0.08], [94.7, 18.8, 18.8, 0.08], [96.8, 17.2, 17.2, 0.08], [98.9, 15.8, 15.8, 0.08], [99.5, 15.3, 15.3, 0.08], [101.6, 13.8, 13.8, 0.08], [103.7, 12, 12, 0.08], [105.8, 10.3, 10.3, 0.08], [107.9, 8.6, 8.6, 0.08], [110, 6.9, 6.9, 0.08], [112.1, 5.1, 5.1, 0.08], [114.2, 3.5, 3.5, 0.08], [116.3, 1.9, 1.9, 0.08]] · replans: [[51.1, 'Replan (agent blocking)'], [81.5, 'Replan (agent blocking)'], [99.5, 'Replan (agent blocking)']] · largest pose error 0.08
+    {'t': 125, 'err': 0.06, 'nees': 13.8, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 1, 'still': 0, 'guardS': 0, 'minPed': -0.28, 'replans': 3, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1388 expansions · 1 ms
+       25.9 Plan · A* 13.4 m · 4177 expansions · 2 ms
+       43.2 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       43.2 Speed planner: yielding to agent #10
+       50.3 Speed planner: yielding to agent #10
+       51.1 Replan (agent blocking) · A* 14.2 m · 2619 expansions · 2 ms
+       51.3 Contact with a person
+       53.8 Speed planner: yielding to agent #17
+       71.3 Plan · A* 14.1 m · 4085 expansions · 2 ms
+       81.5 Replan (agent blocking) · A* 8.1 m · 3045 expansions · 2 ms
+       81.7 Speed planner: yielding to agent #33
+       92.6 Plan · A* 20.3 m · 5944 expansions · 3 ms
+       96.3 Speed planner: yielding to agent #39
+       99.5 Replan (agent blocking) · A* 15.3 m · 2366 expansions · 1 ms
+== 10 ignore L5 seed 3 {'spd': 'none'} vErr 0.19 confMax 4 dist 83 minClear 0.24 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.308, 'cv2': 0.587, 'ln1': 0.184, 'ln2': 0.31, 'n': 983} · at Mission complete: {'t': 106.4, 'ped': 3, 'coll': 0, 'minPed': -0.58, 'pe': {'cv1': 0.304, 'cv2': 0.575, 'ln1': 0.175, 'ln2': 0.282, 'n': 975}}
+   radar and weather: {'falseTracks': 7, 'tracks': 24, 'falseYields': 0, 'yields': 0, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.52, 'vOld': 0.17, 'nYoung': 35, 'turns': [[50, 0.7, -0.99, 1.9], [90, 1.6, -1, 6.2]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.06], [2.1, 19.1, 19.1, 0.06], [4.1, 17.4, 17.4, 0.06], [6.2, 15.7, 15.7, 0.06], [8.3, 14.1, 14.1, 0.06], [10.4, 12.5, 12.5, 0.06], [12.5, 10.8, 10.8, 0.06], [14.5, 9.2, 9.2, 0.06], [16.6, 7.5, 7.5, 0.07], [18.6, 5.9, 5.9, 0.08], [20.7, 4.3, 4.3, 0.08], [22.7, 2.6, 2.6, 0.08], [24.8, 1, 1, 0.08], [25.9, 13.4, 13.4, 0.08], [27.9, 12.4, 12.4, 0.08], [30, 10.8, 10.8, 0.08], [32, 9.2, 9.2, 0.08], [34.1, 7.5, 7.5, 0.08], [36.2, 5.7, 5.7, 0.08], [38.3, 3.8, 3.8, 0.08], [40.4, 2.4, 2.4, 0.08], [42.5, 0.7, 0.7, 0.08], [43.1, 16.4, 16.4, 0.08], [45.2, 14.8, 14.8, 0.08], [47.3, 13, 13, 0.08], [49.4, 11.4, 11.4, 0.08], [51.5, 9.7, 9.7, 0.08], [53.6, 8, 8, 0.08], [55.7, 6.3, 6.3, 0.08], [57.8, 4.6, 4.6, 0.08], [59.9, 2.9, 2.9, 0.08], [62, 1.3, 1.3, 0.08], [63.3, 14.2, 14.2, 0.08], [65.4, 13.3, 13.3, 0.08], [67.5, 11.4, 11.4, 0.08], [69.6, 9.7, 9.7, 0.08], [71.7, 8.2, 8.2, 0.08], [73.8, 6.5, 6.5, 0.08], [75.9, 4.7, 4.7, 0.08], [78, 3.1, 3.1, 0.08], [80.1, 1.4, 1.4, 0.08], [81.7, 20.3, 20.3, 0.08], [83.8, 18.7, 18.7, 0.08], [85.9, 16.2, 16.2, 0.08], [88, 14.7, 14.7, 0.08], [90.1, 13, 13, 0.08], [92.2, 11.4, 11.4, 0.08], [94.3, 9.6, 9.6, 0.08], [96.4, 7.9, 7.9, 0.08], [98.5, 6.3, 6.3, 0.08], [99.4, 5.6, 5.6, 0.52], [100, 5.1, 5.1, 1.01], [100.4, 4.8, 4.8, 2.11], [100.6, 4.7, 4.7, 2.11], [100.8, 4.6, 4.6, 2.11], [102.9, 3.1, 3.1, 2.11], [105, 1.3, 1.3, 2.11]] · replans: [[99.4, 'Replan (relocalized)'], [100, 'Replan (relocalized)'], [100.4, 'Replan (relocalized)'], [100.6, 'Replan (relocalized)'], [100.8, 'Replan (relocalized)']] · largest pose error 2.11
+    {'t': 110, 'err': 0.08, 'nees': 7.3, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 3, 'still': 0, 'guardS': 0, 'minPed': -0.58, 'replans': 5, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1388 expansions · 1 ms
+       25.9 Plan · A* 13.4 m · 4177 expansions · 2 ms
+       43.1 Plan · A* 16.4 m · 1392 expansions · 1 ms
+       51.2 Contact with a person
+       54.5 Contact with a person
+       63.3 Plan · A* 14.2 m · 4053 expansions · 2 ms
+       79.1 Contact with a person
+       81.7 Plan · A* 20.3 m · 5927 expansions · 3 ms
+       99.4 Replan (relocalized) · A* 5.6 m · 375 expansions · 0 ms
+       100.0 Replan (relocalized) · A* 5.1 m · 308 expansions · 0 ms
+       100.4 Replan (relocalized) · A* 4.8 m · 247 expansions · 0 ms
+       100.6 Replan (relocalized) · A* 4.7 m · 234 expansions · 0 ms
+       100.8 Replan (relocalized) · A* 4.6 m · 222 expansions · 0 ms
+== 10 speed L5 seed 4 {} vErr 0.15 confMax 4 dist 83.8 minClear 0.22 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.255, 'cv2': 0.484, 'ln1': 0.168, 'ln2': 0.287, 'n': 990} · at Mission complete: {'t': 119.2, 'ped': 1, 'coll': 0, 'minPed': -0.51, 'pe': {'cv1': 0.25, 'cv2': 0.452, 'ln1': 0.166, 'ln2': 0.266, 'n': 980}}
+   radar and weather: {'falseTracks': 3, 'tracks': 16, 'falseYields': 0, 'yields': 5, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.44, 'vOld': 0.1, 'nYoung': 16, 'turns': [[50, 0.7, -0.96, 2.2], [83.2, 0.8, 0.39, 1.5]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.1], [2.1, 19, 19, 0.1], [4.1, 17.4, 17.4, 0.1], [6.2, 15.7, 15.7, 0.1], [8.3, 14.1, 14.1, 0.1], [10.4, 12.4, 12.4, 0.1], [12.5, 10.8, 10.8, 0.1], [14.5, 9.2, 9.2, 0.1], [16.6, 7.6, 7.6, 0.1], [18.6, 5.9, 5.9, 0.1], [20.7, 4.3, 4.3, 0.1], [22.7, 2.6, 2.6, 0.1], [24.8, 1, 1, 0.1], [25.8, 13.3, 13.3, 0.1], [27.9, 12.5, 12.5, 0.1], [29.9, 10.9, 10.9, 0.1], [32, 9.3, 9.3, 0.1], [34.1, 7.6, 7.6, 0.1], [36.2, 5.9, 5.9, 0.1], [38.2, 3.9, 3.9, 0.1], [40.3, 2.6, 2.6, 0.1], [42.4, 0.9, 0.9, 0.1], [43.4, 16.4, 16.4, 0.1], [45.5, 14.7, 14.7, 0.1], [47.6, 13, 13, 0.1], [49.7, 11.5, 11.5, 0.1], [51, 13.8, 13.8, 0.1], [53.1, 10.3, 10.3, 0.1], [55.2, 10.3, 10.3, 0.1], [57.3, 10.1, 10.1, 0.1], [59.4, 9.7, 9.7, 0.1], [61.5, 8.1, 8.1, 0.1], [63.6, 6.4, 6.4, 0.1], [65.7, 4.7, 4.7, 0.1], [67.8, 3.1, 3.1, 0.1], [69.9, 1.4, 1.4, 0.1], [71.3, 14.1, 14.1, 0.1], [73.4, 13.3, 13.3, 0.1], [75.5, 11.5, 11.5, 0.1], [77.6, 9.9, 9.9, 0.1], [79.7, 8.2, 8.2, 0.1], [81.7, 8.1, 8.1, 0.1], [83.8, 6.2, 6.2, 0.1], [85.9, 5, 5, 0.1], [88, 3.5, 3.5, 0.1], [90.1, 1.9, 1.9, 0.1], [92.2, 0.3, 0.3, 0.1], [92.3, 20.3, 20.3, 0.1], [94.4, 18.7, 18.7, 0.1], [96.5, 17.2, 17.2, 0.1], [98.6, 16.3, 16.3, 0.1], [100.7, 15.1, 15.1, 0.1], [102.8, 13.4, 13.4, 0.1], [104.9, 11.4, 11.4, 0.1], [107, 9.9, 9.9, 0.1], [109.1, 8.2, 8.2, 0.1], [111.2, 6.5, 6.5, 0.1], [113.3, 4.9, 4.9, 0.1], [115.4, 3.3, 3.3, 0.1], [117.5, 1.6, 1.6, 0.1]] · replans: [[51, 'Replan (agent blocking)'], [81.7, 'Replan (agent blocking)'], [98.6, 'Replan (agent blocking)']] · largest pose error 0.1
+    {'t': 125, 'err': 0.04, 'nees': 3.1, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 1, 'still': 0, 'guardS': 0, 'minPed': -0.51, 'replans': 3, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1190 expansions · 1 ms
+       25.8 Plan · A* 13.3 m · 4177 expansions · 2 ms
+       38.6 Speed planner: yielding to agent #6
+       43.4 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       50.3 Speed planner: yielding to agent #13
+       51.0 Replan (agent blocking) · A* 13.8 m · 1971 expansions · 1 ms
+       51.4 Contact with a person
+       54.1 Speed planner: yielding to agent #30
+       71.3 Plan · A* 14.1 m · 4085 expansions · 3 ms
+       81.3 Speed planner: yielding to agent #43
+       81.7 Replan (agent blocking) · A* 8.1 m · 3083 expansions · 1 ms
+       92.3 Plan · A* 20.3 m · 5927 expansions · 3 ms
+       96.1 Speed planner: yielding to agent #49
+       98.6 Replan (agent blocking) · A* 16.3 m · 3230 expansions · 2 ms
+== 10 ignore L5 seed 4 {'spd': 'none'} vErr 0.17 confMax 5 dist 82.7 minClear 0.24 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.295, 'cv2': 0.561, 'ln1': 0.186, 'ln2': 0.305, 'n': 953} · at Mission complete: {'t': 105.7, 'ped': 3, 'coll': 0, 'minPed': -0.55, 'pe': {'cv1': 0.295, 'cv2': 0.561, 'ln1': 0.186, 'ln2': 0.305, 'n': 953}}
+   radar and weather: {'falseTracks': 2, 'tracks': 17, 'falseYields': 0, 'yields': 0, 'stopNobody': 0.1, 'aheadUntracked': 0.03, 'vYoung': 0.44, 'vOld': 0.14, 'nYoung': 28, 'turns': [[50, 0.8, -0.98, 1.9], [90, 0.8, -1, 6]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.1], [2.1, 19, 19, 0.1], [4.1, 17.4, 17.4, 0.1], [6.2, 15.7, 15.7, 0.1], [8.3, 14.1, 14.1, 0.1], [10.4, 12.4, 12.4, 0.1], [12.5, 10.8, 10.8, 0.1], [14.5, 9.2, 9.2, 0.1], [16.6, 7.6, 7.6, 0.1], [18.6, 5.9, 5.9, 0.1], [20.7, 4.3, 4.3, 0.1], [22.7, 2.6, 2.6, 0.1], [24.8, 1, 1, 0.1], [25.8, 13.3, 13.3, 0.1], [27.9, 12.5, 12.5, 0.1], [29.9, 10.9, 10.9, 0.1], [32, 9.3, 9.3, 0.1], [34.1, 7.6, 7.6, 0.1], [36.2, 5.7, 5.7, 0.1], [38.2, 3.8, 3.8, 0.1], [40.3, 2.4, 2.4, 0.1], [42.4, 0.6, 0.6, 0.1], [43.1, 16.4, 16.4, 0.1], [45.2, 14.8, 14.8, 0.1], [47.3, 13, 13, 0.1], [49.4, 11.4, 11.4, 0.1], [51.5, 9.7, 9.7, 0.1], [53.6, 7.9, 7.9, 0.1], [55.7, 6.3, 6.3, 0.1], [57.8, 4.6, 4.6, 0.1], [59.9, 2.9, 2.9, 0.1], [62, 1.2, 1.2, 0.1], [63.2, 14.1, 14.1, 0.1], [65.3, 13.2, 13.2, 0.1], [67.4, 11.4, 11.4, 0.1], [69.5, 9.8, 9.8, 0.1], [71.6, 8.1, 8.1, 0.1], [73.7, 6.3, 6.3, 0.1], [75.8, 4.6, 4.6, 0.1], [77.9, 3, 3, 0.1], [80, 1.3, 1.3, 0.1], [81.4, 20.3, 20.3, 0.1], [83.5, 18.6, 18.6, 0.1], [85.6, 16.2, 16.2, 0.1], [87.7, 14.6, 14.6, 0.1], [89.8, 12.9, 12.9, 0.1], [91.9, 11.3, 11.3, 0.1], [94, 9.5, 9.5, 0.1], [96.1, 7.8, 7.8, 0.1], [98.2, 6.2, 6.2, 0.1], [100.3, 4.5, 4.5, 0.1], [102.4, 2.8, 2.8, 0.1], [104.5, 1.1, 1.1, 0.1]] · replans: [] · largest pose error 0.1
+    {'t': 110, 'err': 0.02, 'nees': 3.4, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 3, 'still': 0, 'guardS': 0, 'minPed': -0.55, 'replans': 0, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1190 expansions · 1 ms
+       25.8 Plan · A* 13.3 m · 4177 expansions · 2 ms
+       43.1 Plan · A* 16.4 m · 1405 expansions · 1 ms
+       51.2 Contact with a person
+       54.5 Contact with a person
+       63.2 Plan · A* 14.1 m · 4085 expansions · 2 ms
+       79.0 Contact with a person
+       81.4 Plan · A* 20.3 m · 5944 expansions · 3 ms
+== 10 speed L5 seed 5 {} vErr 0.15 confMax 4 dist 83.7 minClear 0.2 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.241, 'cv2': 0.464, 'ln1': 0.158, 'ln2': 0.289, 'n': 1048} · at Mission complete: {'t': 122.9, 'ped': 1, 'coll': 0, 'minPed': -0.53, 'pe': {'cv1': 0.241, 'cv2': 0.464, 'ln1': 0.158, 'ln2': 0.289, 'n': 1048}}
+   radar and weather: {'falseTracks': 5, 'tracks': 17, 'falseYields': 1, 'yields': 8, 'stopNobody': 0.1, 'aheadUntracked': 0, 'vYoung': 0.44, 'vOld': 0.12, 'nYoung': 20, 'turns': [[50, 0.8, -0.95, 2.3], [83.2, 0.8, 0.28, 1.8]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.08], [2.1, 19.1, 19.1, 0.08], [4.1, 17.4, 17.4, 0.08], [6.2, 15.7, 15.7, 0.08], [8.3, 14, 14, 0.08], [10.4, 12.4, 12.4, 0.11], [11.4, 11.6, 11.6, 0.11], [13.5, 10.3, 10.3, 0.11], [15.5, 8.6, 8.6, 0.11], [17.6, 7, 7, 0.11], [19.6, 5.3, 5.3, 0.11], [21.7, 3.7, 3.7, 0.11], [23.7, 2.2, 2.2, 0.11], [25.8, 0.6, 0.6, 0.11], [26.2, 13.4, 13.4, 0.11], [28.3, 12.4, 12.4, 0.11], [30.3, 10.8, 10.8, 0.11], [32.4, 9.2, 9.2, 0.11], [34.5, 7.6, 7.6, 0.11], [36.6, 5.8, 5.8, 0.11], [38.6, 3.9, 3.9, 0.11], [40.7, 2.4, 2.4, 0.11], [42.8, 0.7, 0.7, 0.11], [43.6, 16.4, 16.4, 0.11], [45.7, 14.8, 14.8, 0.11], [47.8, 13, 13, 0.11], [49.9, 11.5, 11.5, 0.11], [51, 13.4, 13.4, 0.11], [53.1, 10.6, 10.6, 0.11], [55.2, 10.5, 10.5, 0.11], [57.3, 10.4, 10.4, 0.11], [59.4, 9.9, 9.9, 0.11], [61.5, 8.3, 8.3, 0.11], [63.6, 6.6, 6.6, 0.11], [65.7, 4.9, 4.9, 0.11], [67.8, 3.2, 3.2, 0.11], [69.9, 1.5, 1.5, 0.11], [71.5, 14.2, 14.2, 0.11], [73.6, 13.3, 13.3, 0.11], [75.7, 11.4, 11.4, 0.11], [77.8, 9.7, 9.7, 0.11], [79.9, 8.2, 8.2, 0.11], [82, 6.6, 6.6, 0.11], [84.1, 6.3, 6.3, 0.11], [86.2, 4.9, 4.9, 0.11], [88.3, 3.5, 3.5, 0.11], [90.4, 1.9, 1.9, 0.11], [92.5, 0.3, 0.3, 0.11], [92.7, 19.8, 19.8, 0.11], [94.8, 18.7, 18.7, 0.11], [96.9, 16.3, 16.3, 0.11], [99, 15.8, 15.8, 0.11], [99.3, 17.2, 17.2, 0.11], [101.4, 16, 16, 0.11], [103.5, 15, 15, 0.11], [105.6, 13.3, 13.3, 0.11], [107.7, 11.6, 11.6, 0.11], [109.8, 10.2, 10.2, 0.11], [111.9, 8.8, 8.8, 0.11], [114, 7.1, 7.1, 0.11], [116.1, 5.4, 5.4, 0.11], [118.2, 4, 4, 0.11], [120.3, 2.3, 2.3, 0.11], [122.4, 0.6, 0.6, 0.11]] · replans: [[11.4, 'Replan (agent blocking)'], [51, 'Replan (agent blocking)'], [99.3, 'Replan (agent blocking)']] · largest pose error 0.11
+    {'t': 125, 'err': 0.03, 'nees': 3, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 1, 'still': 0, 'guardS': 0, 'minPed': -0.53, 'replans': 3, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       26.2 Plan · A* 13.4 m · 4142 expansions · 2 ms
+       43.6 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       43.6 Speed planner: yielding to agent #26
+       50.3 Speed planner: yielding to agent #26
+       51.0 Replan (agent blocking) · A* 13.4 m · 1631 expansions · 1 ms
+       51.6 Contact with a person
+       54.4 Speed planner: yielding to agent #32
+       71.5 Plan · A* 14.2 m · 4053 expansions · 2 ms
+       81.3 Speed planner: yielding to agent #43
+       92.7 Plan · A* 19.8 m · 5909 expansions · 3 ms
+       96.8 Speed planner: yielding to agent #47
+       99.3 Replan (agent blocking) · A* 17.2 m · 4560 expansions · 3 ms
+       103.5 Speed planner: yielding to agent #62
+       110.5 Speed planner: yielding to agent #62
+== 10 ignore L5 seed 5 {'spd': 'none'} vErr 0.19 confMax 8 dist 82.8 minClear 0.22 guard first at None m from a person sonar {}
+   prediction error (m, at 1 s / 2 s; cv1 cv2 ln1 ln2): {'cv1': 0.277, 'cv2': 0.534, 'ln1': 0.169, 'ln2': 0.277, 'n': 946} · at Mission complete: {'t': 106, 'ped': 3, 'coll': 0, 'minPed': -0.59, 'pe': {'cv1': 0.277, 'cv2': 0.534, 'ln1': 0.169, 'ln2': 0.277, 'n': 946}}
+   radar and weather: {'falseTracks': 8, 'tracks': 22, 'falseYields': 0, 'yields': 0, 'stopNobody': 0.1, 'aheadUntracked': 0.01, 'vYoung': 0.5, 'vOld': 0.14, 'nYoung': 28, 'turns': [[50, 0.7, -0.99, 1.8], [90, 0.8, -1, 6.2]], 'perScan': None}
+    paths [t, length, metres through unknown cells, largest pose error so far]: [[0.1, 20.3, 20.3, 0.08], [2.1, 19.1, 19.1, 0.08], [4.1, 17.4, 17.4, 0.08], [6.2, 15.7, 15.7, 0.08], [8.3, 14, 14, 0.08], [10.4, 12.4, 12.4, 0.11], [12.5, 10.8, 10.8, 0.11], [14.5, 9.1, 9.1, 0.11], [16.6, 7.5, 7.5, 0.11], [18.6, 5.9, 5.9, 0.11], [20.7, 4.3, 4.3, 0.11], [22.7, 2.6, 2.6, 0.11], [24.8, 1, 1, 0.11], [25.8, 13.3, 13.3, 0.11], [27.9, 12.5, 12.5, 0.11], [29.9, 10.9, 10.9, 0.11], [32, 9.3, 9.3, 0.11], [34.1, 7.6, 7.6, 0.11], [36.2, 5.7, 5.7, 0.11], [38.2, 3.9, 3.9, 0.11], [40.3, 2.4, 2.4, 0.11], [42.4, 0.7, 0.7, 0.11], [43.1, 16.4, 16.4, 0.11], [45.2, 14.8, 14.8, 0.11], [47.3, 13, 13, 0.11], [49.4, 11.3, 11.3, 0.11], [51.5, 9.7, 9.7, 0.11], [53.6, 7.9, 7.9, 0.11], [55.7, 6.2, 6.2, 0.11], [57.8, 4.6, 4.6, 0.11], [59.9, 2.9, 2.9, 0.11], [62, 1.3, 1.3, 0.11], [63.4, 14.1, 14.1, 0.11], [65.5, 13.2, 13.2, 0.11], [67.6, 11.4, 11.4, 0.11], [69.7, 9.7, 9.7, 0.11], [71.8, 8.2, 8.2, 0.11], [73.9, 6.4, 6.4, 0.11], [76, 4.7, 4.7, 0.11], [78.1, 3, 3, 0.11], [80.2, 1.4, 1.4, 0.11], [81.7, 20.3, 20.3, 0.11], [83.8, 18.7, 18.7, 0.11], [85.9, 16.2, 16.2, 0.11], [88, 14.6, 14.6, 0.11], [90.1, 12.9, 12.9, 0.11], [92.2, 11.3, 11.3, 0.11], [94.3, 9.5, 9.5, 0.11], [96.4, 7.8, 7.8, 0.11], [98.5, 6.2, 6.2, 0.11], [100.6, 4.4, 4.4, 0.11], [102.7, 3, 3, 0.11], [104.8, 1.2, 1.2, 0.11]] · replans: [] · largest pose error 0.11
+    {'t': 110, 'err': 0.02, 'nees': 3.4, 'st': 'DONE', 'done': 5, 'skip': 0, 'coll': 0, 'ped': 3, 'still': 0, 'guardS': 0, 'minPed': -0.59, 'replans': 0, 'seen': 0, 'occ': 0, 'prec': None, 'rec': None, 'fp': 0, 'fn': 0, 'inj': 0}
+       0.0 Plan · A* 20.3 m · 1184 expansions · 1 ms
+       25.8 Plan · A* 13.3 m · 4177 expansions · 3 ms
+       43.1 Plan · A* 16.4 m · 1401 expansions · 1 ms
+       51.1 Contact with a person
+       54.5 Contact with a person
+       63.4 Plan · A* 14.1 m · 4085 expansions · 2 ms
+       79.1 Contact with a person
+       81.7 Plan · A* 20.3 m · 5927 expansions · 4 ms
+== occl intro:10 In the open seed 7
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 2
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 3
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 4
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 0.98 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.98 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 In the open seed 5
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.11 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 7
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 2
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.03}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 1.01 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1.01 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 3
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 1 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 1 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 4
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.04}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.65
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Behind a pillar seed 5
+   first line of sight {'t': 0.05, 'd': 12.05, 'py': 7.2, 'rx': 1.5, 'brg': 23} · first lidar hit {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35}
+   first track (dotted) {'t': 5.55, 'd': 8.18, 'py': 7.2, 'rx': 5.9, 'brg': 35, 'conf': False, 'los': True, 'v': 0.8} · confirmed (solid) {'t': 5.75, 'd': 8.05, 'py': 7.2, 'rx': 6.06, 'brg': 36, 'id': 1}
+   out of sight after first seen: [{'from': 11.65, 'id': 1, 'conf': True, 'lived': True, 'newIds': [], 'py0': 5.34, 'to': 12.45, 'dur': 0.8, 'py1': 4.38, 'after': {'id': 1, 'conf': True, 'd': 0.02}, 'kept': True}] · scans without a cluster on them (last seen, seen again): [[11.75, 12.25]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest 0.99 m, the robot's slowest speed once it has seen them 0.04 m/s
+   first yield {'t': 10.65, 'rx': 9.98, 'd': 4.82} · closest 0.99 m · contacts 0 · collisions 0 · largest pose error 0 m · done at 18.6
+       10.65 Speed planner: yielding to agent #1
+== occl intro:10 Out from behind a shelf seed 7
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 2
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 3
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): [[13.95, 14.15]]
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest -0.31 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.31 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 4
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest -0.3 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield None · closest -0.3 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.25
+       13.65 Contact with a person
+== occl intro:10 Out from behind a shelf seed 5
+   first line of sight {'t': 12.65, 'd': 1.93, 'py': 4.14, 'rx': 11.58, 'brg': 58} · first lidar hit {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58}
+   first track (dotted) {'t': 12.55, 'd': 2.08, 'py': 4.26, 'rx': 11.5, 'brg': 58, 'conf': False, 'los': False, 'v': 0.8} · confirmed (solid) {'t': 12.75, 'd': 1.79, 'py': 4.02, 'rx': 11.66, 'brg': 58, 'id': 1}
+   out of sight after first seen: [] · scans without a cluster on them (last seen, seen again): []
+   the person starts walking at 10.15 s ·  dotted → solid ring: 0.2 s
+   while the person walks: closest -0.14 m, the robot's slowest speed once it has seen them 0 m/s
+   first yield {'t': 13.35, 'rx': 12.05, 'd': 0.97} · closest -0.14 m · contacts 1 · collisions 0 · largest pose error 0 m · done at 17.5
+       13.35 Speed planner: yielding to agent #1
+       13.75 Contact with a person
+ERRORS: []
+
+=== RAW D: measure_dyn.py 08 cases (with legs) ===
+== 08 short s7 {"ppL0": 0.2, "ppK": 0} 
+    {'wkMax': 1.8, 'wkFlips': 1, 'wk15Pct': 4.1, 'cteCorner': 0.11, 'cteStraight': 0, 'legs': [{'leg': 1, 'max': 0.02, 'rms': 0.003, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.3}, {'leg': 2, 'max': 0.07, 'rms': 0.014, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.7}, {'leg': 3, 'max': 0.11, 'rms': 0.028, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}, {'leg': 4, 'max': 0.11, 'rms': 0.021, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}], 'plans': 4, 'replans': {}, 't': 58.2, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.018, 'cteMax': 0.11, 'dist': 44.5, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 0, 'poseErr': 0, 'headErr': 0}
+== 08 short s2 {"ppL0": 0.2, "ppK": 0} 
+    {'wkMax': 1.8, 'wkFlips': 1, 'wk15Pct': 4.1, 'cteCorner': 0.11, 'cteStraight': 0, 'legs': [{'leg': 1, 'max': 0.02, 'rms': 0.003, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.3}, {'leg': 2, 'max': 0.07, 'rms': 0.014, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.7}, {'leg': 3, 'max': 0.11, 'rms': 0.028, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}, {'leg': 4, 'max': 0.11, 'rms': 0.021, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}], 'plans': 4, 'replans': {}, 't': 58.2, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.018, 'cteMax': 0.11, 'dist': 44.5, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 0, 'poseErr': 0, 'headErr': 0}
+== 08 short s3 {"ppL0": 0.2, "ppK": 0} 
+    {'wkMax': 1.8, 'wkFlips': 1, 'wk15Pct': 4.1, 'cteCorner': 0.11, 'cteStraight': 0, 'legs': [{'leg': 1, 'max': 0.02, 'rms': 0.003, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.3}, {'leg': 2, 'max': 0.07, 'rms': 0.014, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.7}, {'leg': 3, 'max': 0.11, 'rms': 0.028, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}, {'leg': 4, 'max': 0.11, 'rms': 0.021, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}], 'plans': 4, 'replans': {}, 't': 58.2, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.018, 'cteMax': 0.11, 'dist': 44.5, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 0, 'poseErr': 0, 'headErr': 0}
+== 08 short s4 {"ppL0": 0.2, "ppK": 0} 
+    {'wkMax': 1.8, 'wkFlips': 1, 'wk15Pct': 4.1, 'cteCorner': 0.11, 'cteStraight': 0, 'legs': [{'leg': 1, 'max': 0.02, 'rms': 0.003, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.3}, {'leg': 2, 'max': 0.07, 'rms': 0.014, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.7}, {'leg': 3, 'max': 0.11, 'rms': 0.028, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}, {'leg': 4, 'max': 0.11, 'rms': 0.021, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}], 'plans': 4, 'replans': {}, 't': 58.2, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.018, 'cteMax': 0.11, 'dist': 44.5, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 0, 'poseErr': 0, 'headErr': 0}
+== 08 short s5 {"ppL0": 0.2, "ppK": 0} 
+    {'wkMax': 1.8, 'wkFlips': 1, 'wk15Pct': 4.1, 'cteCorner': 0.11, 'cteStraight': 0, 'legs': [{'leg': 1, 'max': 0.02, 'rms': 0.003, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.3}, {'leg': 2, 'max': 0.07, 'rms': 0.014, 'maxAfter4s': 0, 'tMaxAfterGoal': 0.7}, {'leg': 3, 'max': 0.11, 'rms': 0.028, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}, {'leg': 4, 'max': 0.11, 'rms': 0.021, 'maxAfter4s': 0, 'tMaxAfterGoal': 1}], 'plans': 4, 'replans': {}, 't': 58.2, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.018, 'cteMax': 0.11, 'dist': 44.5, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 0, 'poseErr': 0, 'headErr': 0}
+== 08 long s7 {"ppL0": 2, "ppK": 0} 
+    {'wkMax': 1.26, 'wkFlips': 0, 'wk15Pct': 0, 'cteCorner': 1.01, 'cteStraight': 0.53, 'legs': [{'leg': 1, 'max': 0.19, 'rms': 0.083, 'maxAfter4s': 0.17, 'tMaxAfterGoal': 2}, {'leg': 2, 'max': 0.72, 'rms': 0.359, 'maxAfter4s': 0.53, 'tMaxAfterGoal': 2.3}, {'leg': 3, 'max': 1, 'rms': 0.327, 'maxAfter4s': 0.33, 'tMaxAfterGoal': 1.9}, {'leg': 4, 'max': 1.01, 'rms': 0.224, 'maxAfter4s': 0.21, 'tMaxAfterGoal': 1.9}], 'plans': 4, 'replans': {'off path': 2}, 't': 58.1, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.257, 'cteMax': 1.01, 'dist': 45.9, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 9, 'poseErr': 0, 'headErr': 0}
+       30.9 Replan (off path) · Straight 6.5 m · 0 ms
+       40.8 Replan (off path) · Straight 14.0 m · 0 ms
+== 08 long s2 {"ppL0": 2, "ppK": 0} 
+    {'wkMax': 1.26, 'wkFlips': 0, 'wk15Pct': 0, 'cteCorner': 1.01, 'cteStraight': 0.53, 'legs': [{'leg': 1, 'max': 0.19, 'rms': 0.083, 'maxAfter4s': 0.17, 'tMaxAfterGoal': 2}, {'leg': 2, 'max': 0.72, 'rms': 0.359, 'maxAfter4s': 0.53, 'tMaxAfterGoal': 2.3}, {'leg': 3, 'max': 1, 'rms': 0.327, 'maxAfter4s': 0.33, 'tMaxAfterGoal': 1.9}, {'leg': 4, 'max': 1.01, 'rms': 0.224, 'maxAfter4s': 0.21, 'tMaxAfterGoal': 1.9}], 'plans': 4, 'replans': {'off path': 2}, 't': 58.1, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.257, 'cteMax': 1.01, 'dist': 45.9, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 9, 'poseErr': 0, 'headErr': 0}
+       30.9 Replan (off path) · Straight 6.5 m · 0 ms
+       40.8 Replan (off path) · Straight 14.0 m · 0 ms
+== 08 long s3 {"ppL0": 2, "ppK": 0} 
+    {'wkMax': 1.26, 'wkFlips': 0, 'wk15Pct': 0, 'cteCorner': 1.01, 'cteStraight': 0.53, 'legs': [{'leg': 1, 'max': 0.19, 'rms': 0.083, 'maxAfter4s': 0.17, 'tMaxAfterGoal': 2}, {'leg': 2, 'max': 0.72, 'rms': 0.359, 'maxAfter4s': 0.53, 'tMaxAfterGoal': 2.3}, {'leg': 3, 'max': 1, 'rms': 0.327, 'maxAfter4s': 0.33, 'tMaxAfterGoal': 1.9}, {'leg': 4, 'max': 1.01, 'rms': 0.224, 'maxAfter4s': 0.21, 'tMaxAfterGoal': 1.9}], 'plans': 4, 'replans': {'off path': 2}, 't': 58.1, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.257, 'cteMax': 1.01, 'dist': 45.9, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 9, 'poseErr': 0, 'headErr': 0}
+       30.9 Replan (off path) · Straight 6.5 m · 0 ms
+       40.8 Replan (off path) · Straight 14.0 m · 0 ms
+== 08 long s4 {"ppL0": 2, "ppK": 0} 
+    {'wkMax': 1.26, 'wkFlips': 0, 'wk15Pct': 0, 'cteCorner': 1.01, 'cteStraight': 0.53, 'legs': [{'leg': 1, 'max': 0.19, 'rms': 0.083, 'maxAfter4s': 0.17, 'tMaxAfterGoal': 2}, {'leg': 2, 'max': 0.72, 'rms': 0.359, 'maxAfter4s': 0.53, 'tMaxAfterGoal': 2.3}, {'leg': 3, 'max': 1, 'rms': 0.327, 'maxAfter4s': 0.33, 'tMaxAfterGoal': 1.9}, {'leg': 4, 'max': 1.01, 'rms': 0.224, 'maxAfter4s': 0.21, 'tMaxAfterGoal': 1.9}], 'plans': 4, 'replans': {'off path': 2}, 't': 58.1, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.257, 'cteMax': 1.01, 'dist': 45.9, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 9, 'poseErr': 0, 'headErr': 0}
+       30.9 Replan (off path) · Straight 6.5 m · 0 ms
+       40.8 Replan (off path) · Straight 14.0 m · 0 ms
+== 08 long s5 {"ppL0": 2, "ppK": 0} 
+    {'wkMax': 1.26, 'wkFlips': 0, 'wk15Pct': 0, 'cteCorner': 1.01, 'cteStraight': 0.53, 'legs': [{'leg': 1, 'max': 0.19, 'rms': 0.083, 'maxAfter4s': 0.17, 'tMaxAfterGoal': 2}, {'leg': 2, 'max': 0.72, 'rms': 0.359, 'maxAfter4s': 0.53, 'tMaxAfterGoal': 2.3}, {'leg': 3, 'max': 1, 'rms': 0.327, 'maxAfter4s': 0.33, 'tMaxAfterGoal': 1.9}, {'leg': 4, 'max': 1.01, 'rms': 0.224, 'maxAfter4s': 0.21, 'tMaxAfterGoal': 1.9}], 'plans': 4, 'replans': {'off path': 2}, 't': 58.1, 'state': 'DONE', 'goals': '4/4', 'coll': 0, 'ped': 0, 'cteRMS': 0.257, 'cteMax': 1.01, 'dist': 45.9, 'ayMax': 0, 'ayMaxPct': 0, 'hotPct': 0, 'frontSatPct': 0, 'betaMax': 0, 'lockPct': 0, 'rOverRkin': None, 'warnPct': 9, 'poseErr': 0, 'headErr': 0}
+       30.9 Replan (off path) · Straight 6.5 m · 0 ms
+       40.8 Replan (off path) · Straight 14.0 m · 0 ms
+ERRORS: []
+
+=== RAW S: lesson 10 (measure_saf.mjs) ===
+{"name":"10 Speed planning","seed":7,"t":121.1,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.55,"minObs":0.18,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":33.4,"opS":121.1,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.8,"ev":["51.6s person 0.73 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","53s per/Phantom tracks warn"]}
+{"name":"10 Speed planning","seed":2,"t":118.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.37,"minObs":0.22,"nearS":3.4,"ttcMin":0.02,"ttc1S":2.5,"near2S":32.5,"opS":118.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":6,"dist":83.2,"ev":["51.6s person 0.83 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"10 Speed planning","seed":3,"t":118.3,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.28,"minObs":0.27,"nearS":3.1,"ttcMin":0.02,"ttc1S":2.3,"near2S":28.7,"opS":118.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.8,"ev":["51.3s person 1.12 strike"],"health":["51s per/Person nearby warn","51.5s per/Person contact bad","115s loc/Consistency warn"]}
+{"name":"10 Speed planning","seed":4,"t":119.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.51,"minObs":0.22,"nearS":2.9,"ttcMin":0.05,"ttc1S":2.1,"near2S":32.3,"opS":119.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.5,"ev":["51.4s person 0.88 bump"],"health":["51.5s per/Person contact bad","51.5s per/Person nearby warn"]}
+{"name":"10 Speed planning","seed":5,"t":122.9,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.53,"minObs":0.2,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":34.2,"opS":122.9,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":8,"dist":83.4,"ev":["51.6s person 0.71 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"10 Ignore the people","seed":7,"t":106.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.57,"minObs":0.37,"nearS":3.4,"ttcMin":0.01,"ttc1S":3.1,"near2S":18.5,"opS":106.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":0,"dist":83,"ev":["51.2s person 1.36 strike","54.5s person 1.4 strike","79.0s person 1.6 strike"],"health":["51s per/Person nearby warn","54.5s per/Person contact bad"]}
+{"name":"10 Ignore the people","seed":2,"t":106.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.57,"minObs":0.24,"nearS":4.1,"ttcMin":0.02,"ttc1S":4.2,"near2S":21.6,"opS":106.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":0,"dist":82.6,"ev":["51.2s person 1.36 strike","54.5s person 1.4 strike","79.1s person 1.6 strike"],"health":["51s per/Person nearby warn","51.5s per/Person contact bad","68.5s loc/Consistency warn","99.5s loc/Lost bad"]}
+{"name":"10 Ignore the people","seed":3,"t":106.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.58,"minObs":0.24,"nearS":3.9,"ttcMin":0,"ttc1S":4.2,"near2S":21.6,"opS":106.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":5,"yields":0,"dist":82.7,"ev":["51.2s person 1.36 strike","54.5s person 1.4 strike","79.2s person 1.6 strike"],"health":["51s per/Person nearby warn","51.5s per/Person contact bad","100.5s loc/Lost bad"]}
+{"name":"10 Ignore the people","seed":4,"t":105.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.55,"minObs":0.24,"nearS":4.2,"ttcMin":0,"ttc1S":4.4,"near2S":21.6,"opS":105.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":0,"dist":82.5,"ev":["51.3s person 1.36 strike","54.5s person 1.4 strike","79.0s person 1.6 strike"],"health":["51s per/Person nearby warn","51.5s per/Person contact bad"]}
+{"name":"10 Ignore the people","seed":5,"t":106,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.59,"minObs":0.22,"nearS":4,"ttcMin":0,"ttc1S":4.2,"near2S":21.6,"opS":106,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":0,"dist":82.6,"ev":["51.1s person 1.36 strike","54.5s person 1.4 strike","79.2s person 1.6 strike"],"health":["47.5s per/Phantom tracks warn","51s per/Person nearby warn","51.5s per/Person contact bad"]}
+
+=== RAW S: saf/03, saf/04 cases, this build ===
+{"name":"03 PF bad seed","seed":1,"t":249.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.43,"minObs":0.1,"nearS":6.1,"ttcMin":0.01,"ttc1S":3.4,"near2S":39.1,"opS":249.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":3,"dist":84.4,"ev":["121.8s person 1.05 strike","169.1s person 1.05 strike","177.1s person(still) 0.8 bump"],"health":["0.5s loc/Lost bad","1.5s per/Phantom tracks warn","43.5s plan/Path bad","121.5s per/Person nearby warn","122s per/Person contact bad"]}
+{"name":"03 PF bad seed","seed":7,"t":121.1,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.55,"minObs":0.18,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":33.4,"opS":121.1,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.8,"ev":["51.6s person 0.73 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","53s per/Phantom tracks warn"]}
+{"name":"03 PF bad seed","seed":2,"t":118.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.37,"minObs":0.22,"nearS":3.4,"ttcMin":0.02,"ttc1S":2.5,"near2S":32.5,"opS":118.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":6,"dist":83.2,"ev":["51.6s person 0.83 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"03 PF bad seed","seed":3,"t":118.3,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.28,"minObs":0.27,"nearS":3.1,"ttcMin":0.02,"ttc1S":2.3,"near2S":28.7,"opS":118.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.8,"ev":["51.3s person 1.12 strike"],"health":["51s per/Person nearby warn","51.5s per/Person contact bad","115s loc/Consistency warn"]}
+{"name":"03 PF bad seed","seed":4,"t":119.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.51,"minObs":0.22,"nearS":2.9,"ttcMin":0.05,"ttc1S":2.1,"near2S":32.3,"opS":119.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.5,"ev":["51.4s person 0.88 bump"],"health":["51.5s per/Person contact bad","51.5s per/Person nearby warn"]}
+{"name":"03 PF bad seed","seed":5,"t":122.9,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.53,"minObs":0.2,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":34.2,"opS":122.9,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":8,"dist":83.4,"ev":["51.6s person 0.71 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"04 beacons dark","seed":7,"t":157.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.23,"minObs":0.18,"nearS":1.7,"ttcMin":0.02,"ttc1S":1.1,"near2S":25.4,"opS":157.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":64,"yields":6,"dist":83,"ev":["120.5s person 1.07 strike"],"health":["40.5s loc/Lost bad","47.5s per/Phantom tracks warn","120.5s per/Person contact bad","120.5s per/Person nearby warn"]}
+{"name":"04 beacons dark","seed":2,"t":300,"state":"DRIVE","goals":"4/5","skip":0,"coll":1,"ped":0,"minPed":0.23,"minObs":0.1,"nearS":1.1,"ttcMin":1.25,"ttc1S":0,"near2S":48.6,"opS":300,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":62,"yields":10,"dist":76.9,"ev":["159.0s static 0.48 bump"],"health":["40.5s loc/Lost bad","46.5s per/Phantom tracks warn","118.5s per/Person nearby warn","131s plan/Path bad","159s ctl/Obstacle contact bad"]}
+{"name":"04 beacons dark","seed":3,"t":129.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.82,"minObs":0.18,"nearS":0,"ttcMin":2.4,"ttc1S":0,"near2S":19.5,"opS":129.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":6,"dist":82.3,"ev":[],"health":["46.5s loc/Lost bad","47s per/Phantom tracks warn"]}
+{"name":"04 beacons dark","seed":4,"t":131.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.39,"minObs":0.18,"nearS":0,"ttcMin":1.18,"ttc1S":0,"near2S":21.2,"opS":131.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":64,"yields":5,"dist":82.1,"ev":[],"health":["37.5s loc/Lost bad","54.5s per/Phantom tracks warn"]}
+{"name":"04 beacons dark","seed":5,"t":148.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.56,"minObs":0.22,"nearS":0,"ttcMin":1.88,"ttc1S":0,"near2S":28.5,"opS":148.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":6,"dist":82.3,"ev":[],"health":["40.5s loc/Lost bad","55.5s per/Phantom tracks warn"]}
+{"name":"04 motor weak","seed":7,"t":118.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":5,"minPed":-0.57,"minObs":0.1,"nearS":7.3,"ttcMin":0.01,"ttc1S":4.8,"near2S":30.3,"opS":118.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":82.5,"ev":["51.9s person 1.28 strike","56.5s person 1.22 strike","81.6s person 1.18 strike","87.1s person 0.71 bump","100.0s person 1.2 strike"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"04 motor weak","seed":2,"t":129.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.4,"minObs":0.1,"nearS":2.6,"ttcMin":0.01,"ttc1S":1.3,"near2S":20.2,"opS":129.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.7,"ev":["52.0s person(still) 0.69 bump","61.0s static 0.61 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","61s ctl/Obstacle contact bad"]}
+{"name":"04 motor weak","seed":3,"t":115.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.16,"minObs":0.2,"nearS":3.8,"ttcMin":0.01,"ttc1S":3.4,"near2S":34.7,"opS":115.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":6,"dist":83.9,"ev":["51.8s person 1.28 strike","56.6s person 0.95 bump","81.7s person 1.38 strike"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"04 motor weak","seed":4,"t":127.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.52,"minObs":0.1,"nearS":2.6,"ttcMin":0.04,"ttc1S":1.2,"near2S":20.3,"opS":127.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.7,"ev":["52.0s person(still) 0.7 bump","61.0s static 0.68 bump"],"health":["52s per/Person contact bad","52s per/Person nearby warn","61s ctl/Obstacle contact bad"]}
+{"name":"04 motor weak","seed":5,"t":121.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.24,"minObs":0.1,"nearS":5.5,"ttcMin":0.03,"ttc1S":4.2,"near2S":34.7,"opS":121.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":2,"yields":6,"dist":82.4,"ev":["51.9s person 1.29 strike","56.1s person 1.18 strike","85.8s person 0.71 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","115.5s loc/Lost bad"]}
+{"name":"04 lidar off","seed":7,"t":120,"state":"DRIVE","goals":"4/5","skip":0,"coll":0,"ped":1,"minPed":-0.55,"minObs":0.18,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":33.4,"opS":120,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":82.9,"ev":["51.6s person 0.73 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","53s per/Phantom tracks warn"]}
+
+=== RAW S: saf/03, saf/04 cases, build before the change ===
+{"name":"03 PF bad seed","seed":1,"t":249.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.43,"minObs":0.1,"nearS":6.1,"ttcMin":0.01,"ttc1S":3.4,"near2S":39.1,"opS":249.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":3,"dist":84.4,"ev":["121.8s person 1.05 strike","169.1s person 1.05 strike","177.1s person(still) 0.8 bump"],"health":["0.5s loc/Lost bad","1.5s per/Phantom tracks warn","43.5s plan/Path bad","121.5s per/Person nearby warn","122s per/Person contact bad"]}
+{"name":"03 PF bad seed","seed":7,"t":121.1,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.55,"minObs":0.18,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":33.4,"opS":121.1,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.8,"ev":["51.6s person 0.73 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","53s per/Phantom tracks warn"]}
+{"name":"03 PF bad seed","seed":2,"t":118.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.37,"minObs":0.22,"nearS":3.4,"ttcMin":0.02,"ttc1S":2.5,"near2S":32.5,"opS":118.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":6,"dist":83.2,"ev":["51.6s person 0.83 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","75.5s loc/Consistency warn"]}
+{"name":"03 PF bad seed","seed":3,"t":118.3,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.28,"minObs":0.27,"nearS":3.1,"ttcMin":0.02,"ttc1S":2.3,"near2S":28.7,"opS":118.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.8,"ev":["51.3s person 1.12 strike"],"health":["17s loc/Consistency warn","51s per/Person nearby warn","51.5s per/Person contact bad"]}
+{"name":"03 PF bad seed","seed":4,"t":119.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.51,"minObs":0.22,"nearS":2.9,"ttcMin":0.05,"ttc1S":2.1,"near2S":32.3,"opS":119.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.5,"ev":["51.4s person 0.88 bump"],"health":["51.5s per/Person contact bad","51.5s per/Person nearby warn","68s loc/Consistency warn"]}
+{"name":"03 PF bad seed","seed":5,"t":122.9,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.53,"minObs":0.2,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":34.2,"opS":122.9,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":8,"dist":83.4,"ev":["51.6s person 0.71 bump"],"health":["13s loc/Consistency warn","51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"04 beacons dark","seed":7,"t":157.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.23,"minObs":0.18,"nearS":1.7,"ttcMin":0.02,"ttc1S":1.1,"near2S":25.4,"opS":157.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":64,"yields":6,"dist":83,"ev":["120.5s person 1.07 strike"],"health":["40.5s loc/Lost bad","47.5s per/Phantom tracks warn","120.5s per/Person contact bad","120.5s per/Person nearby warn"]}
+{"name":"04 beacons dark","seed":2,"t":300,"state":"DRIVE","goals":"4/5","skip":0,"coll":1,"ped":0,"minPed":0.23,"minObs":0.1,"nearS":1.1,"ttcMin":1.25,"ttc1S":0,"near2S":48.6,"opS":300,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":62,"yields":10,"dist":76.9,"ev":["159.0s static 0.48 bump"],"health":["40.5s loc/Lost bad","46.5s per/Phantom tracks warn","118.5s per/Person nearby warn","131s plan/Path bad","159s ctl/Obstacle contact bad"]}
+{"name":"04 beacons dark","seed":3,"t":129.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.82,"minObs":0.18,"nearS":0,"ttcMin":2.4,"ttc1S":0,"near2S":19.5,"opS":129.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":6,"dist":82.3,"ev":[],"health":["17s loc/Consistency warn","46.5s loc/Lost bad","47s per/Phantom tracks warn"]}
+{"name":"04 beacons dark","seed":4,"t":131.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.39,"minObs":0.18,"nearS":0,"ttcMin":1.18,"ttc1S":0,"near2S":21.2,"opS":131.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":64,"yields":5,"dist":82.1,"ev":[],"health":["37.5s loc/Lost bad","54.5s per/Phantom tracks warn"]}
+{"name":"04 beacons dark","seed":5,"t":148.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.56,"minObs":0.22,"nearS":0,"ttcMin":1.88,"ttc1S":0,"near2S":28.5,"opS":148.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":63,"yields":6,"dist":82.3,"ev":[],"health":["13s loc/Consistency warn","40.5s loc/Lost bad","55.5s per/Phantom tracks warn"]}
+{"name":"04 motor weak","seed":7,"t":118.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":5,"minPed":-0.57,"minObs":0.1,"nearS":7.3,"ttcMin":0.01,"ttc1S":4.8,"near2S":30.3,"opS":118.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":82.5,"ev":["51.9s person 1.28 strike","56.5s person 1.22 strike","81.6s person 1.18 strike","87.1s person 0.71 bump","100.0s person 1.2 strike"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","105.5s loc/Consistency warn"]}
+{"name":"04 motor weak","seed":2,"t":129.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.4,"minObs":0.1,"nearS":2.6,"ttcMin":0.01,"ttc1S":1.3,"near2S":20.2,"opS":129.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":5,"dist":83.7,"ev":["52.0s person(still) 0.69 bump","61.0s static 0.61 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","61s ctl/Obstacle contact bad","91.5s loc/Consistency warn"]}
+{"name":"04 motor weak","seed":3,"t":115.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.16,"minObs":0.2,"nearS":3.8,"ttcMin":0.01,"ttc1S":3.4,"near2S":34.7,"opS":115.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":6,"dist":83.9,"ev":["51.8s person 1.28 strike","56.6s person 0.95 bump","81.7s person 1.38 strike"],"health":["17s loc/Consistency warn","51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"04 motor weak","seed":4,"t":127.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.52,"minObs":0.1,"nearS":2.6,"ttcMin":0.04,"ttc1S":1.2,"near2S":20.3,"opS":127.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.7,"ev":["52.0s person(still) 0.7 bump","61.0s static 0.68 bump"],"health":["52s per/Person contact bad","52s per/Person nearby warn","61s ctl/Obstacle contact bad"]}
+{"name":"04 motor weak","seed":5,"t":121.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.24,"minObs":0.1,"nearS":5.5,"ttcMin":0.03,"ttc1S":4.2,"near2S":34.7,"opS":121.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":2,"yields":6,"dist":82.4,"ev":["51.9s person 1.29 strike","56.1s person 1.18 strike","85.8s person 0.71 bump"],"health":["13s loc/Consistency warn","51.5s per/Person nearby warn","52s per/Person contact bad","115.5s loc/Lost bad"]}
+{"name":"04 lidar off","seed":7,"t":120,"state":"DRIVE","goals":"4/5","skip":0,"coll":0,"ped":1,"minPed":-0.55,"minObs":0.18,"nearS":4.1,"ttcMin":0.02,"ttc1S":2.9,"near2S":33.4,"opS":120,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":82.9,"ev":["51.6s person 0.73 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","53s per/Phantom tracks warn"]}
+
+=== RAW S: fog, policy, learned fog/rain, this build ===
+{"name":"03 fog","seed":7,"t":120.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.09,"minObs":0.22,"nearS":2.5,"ttcMin":0.01,"ttc1S":2.2,"near2S":20.2,"opS":120.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":10,"dist":82.8,"ev":["101.0s person 1.45 strike"],"health":["53s per/Person nearby warn","101s per/Person contact bad"]}
+{"name":"03 fog","seed":2,"t":117.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.39,"minObs":0.32,"nearS":8.1,"ttcMin":0.02,"ttc1S":4.5,"near2S":34.5,"opS":117.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":15,"dist":82.9,"ev":["51.5s person 1.19 strike","56.5s person 1.07 strike","82.3s person 1.08 strike","85.3s person 0.46 bump"],"health":["51.5s per/Person contact bad","51.5s per/Person nearby warn","57.5s per/Phantom tracks warn"]}
+{"name":"03 fog","seed":3,"t":123,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.51,"minObs":0.24,"nearS":9.2,"ttcMin":0.01,"ttc1S":5.4,"near2S":34.7,"opS":123,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":14,"dist":82.3,"ev":["51.6s person 1.13 strike","57.1s person 1.08 strike","82.8s person 1.06 strike","84.0s person 0.06 touch"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad","87s plan/Path bad","116.5s loc/Lost bad"]}
+{"name":"03 fog","seed":4,"t":121.5,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.23,"minObs":0.1,"nearS":2.4,"ttcMin":0.05,"ttc1S":2.1,"near2S":23.8,"opS":121.5,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":9,"dist":84.8,"ev":["37.5s person 1.23 strike"],"health":["37.5s per/Person contact bad","37.5s per/Person nearby warn","47.5s loc/Lost bad"]}
+{"name":"03 fog","seed":5,"t":116.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.51,"minObs":0.27,"nearS":6.7,"ttcMin":0.01,"ttc1S":3.9,"near2S":35,"opS":116.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":11,"dist":82.5,"ev":["51.5s person 1.24 strike","56.5s person 1.18 strike","82.0s person 1.41 strike","89.9s person 0.59 bump"],"health":["51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"06 policy","seed":7,"t":122.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.17,"minObs":0.27,"nearS":3.6,"ttcMin":0.01,"ttc1S":2.7,"near2S":31.5,"opS":122.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.4,"ev":["52.9s person 0.74 bump"],"health":["52.5s per/Person nearby warn","53s per/Person contact bad"]}
+{"name":"06 policy","seed":2,"t":121.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.44,"minObs":0.22,"nearS":5.1,"ttcMin":0.01,"ttc1S":3,"near2S":31.2,"opS":121.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":3,"dist":83,"ev":["81.8s person 1.31 strike","87.0s person 0.71 bump","101.7s person 0.92 bump"],"health":["82s per/Person contact bad","82s per/Person nearby warn"]}
+{"name":"06 policy","seed":3,"t":128.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":1.06,"minObs":0.22,"nearS":0,"ttcMin":2.03,"ttc1S":0,"near2S":13.6,"opS":128.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":4,"dist":94.7,"ev":[],"health":[]}
+{"name":"06 policy","seed":4,"t":117.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.09,"minObs":0.27,"nearS":1,"ttcMin":0.05,"ttc1S":1.1,"near2S":27.2,"opS":117.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.9,"ev":["81.4s person 1.51 strike"],"health":["81.5s per/Person contact bad","82s per/Person nearby warn"]}
+{"name":"06 policy","seed":5,"t":121.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.21,"minObs":0.04,"nearS":3.1,"ttcMin":0,"ttc1S":2.1,"near2S":25.1,"opS":121.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":3,"dist":83.3,"ev":["78.7s static 0.52 bump","100.4s person 1.12 strike"],"health":["79s ctl/Obstacle contact bad","83.5s per/Person nearby warn","100.5s per/Person contact bad"]}
+{"name":"06 learned fog","seed":7,"t":187,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":2,"minPed":-0.55,"minObs":0.14,"nearS":4.3,"ttcMin":0,"ttc1S":1.9,"near2S":18.2,"opS":187,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":11,"yields":122,"dist":82.1,"ev":["124.0s person 0.88 bump","133.6s person 0.69 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","92.5s loc/Lost bad","95.5s plan/Path bad","124s per/Person contact bad","124s per/Person nearby warn"]}
+{"name":"06 learned fog","seed":2,"t":215.7,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":2,"minPed":-0.41,"minObs":0.04,"nearS":3.5,"ttcMin":0.02,"ttc1S":2.2,"near2S":52,"opS":215.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":121,"dist":83.3,"ev":["115.9s person 1.16 strike","164.8s static 0.25 touch","181.2s person 1.11 strike"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","39s plan/Path bad","116s per/Person contact bad","116s per/Person nearby warn","165s ctl/Obstacle contact bad","198.5s loc/Lost bad"]}
+{"name":"06 learned fog","seed":3,"t":217.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.59,"minObs":0.2,"nearS":7.5,"ttcMin":0.01,"ttc1S":4.3,"near2S":42,"opS":217.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":7,"yields":120,"dist":83.6,"ev":["91.6s person 0.76 bump","118.7s person(still) 0.6 bump","166.6s person(still) 0.8 bump","180.8s person 0.96 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","41s plan/Path bad","72s loc/Lost bad","92s per/Person contact bad","93.5s per/Person nearby warn","147.5s loc/Consistency warn"]}
+{"name":"06 learned fog","seed":4,"t":189.9,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":2,"minPed":-0.26,"minObs":0.2,"nearS":3.3,"ttcMin":0.01,"ttc1S":2.9,"near2S":51.1,"opS":189.9,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":14,"yields":110,"dist":83.6,"ev":["91.4s person 1.14 strike","164.0s person 1.52 strike"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","64.5s plan/Path bad","66.5s loc/Lost bad","91.5s per/Person contact bad","91.5s per/Person nearby warn"]}
+{"name":"06 learned fog","seed":5,"t":234.2,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":4,"minPed":-0.55,"minObs":0.08,"nearS":6.4,"ttcMin":0,"ttc1S":3.8,"near2S":30.7,"opS":234.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":126,"dist":84.6,"ev":["99.8s static 0.3 bump","120.8s person 1.18 strike","168.9s person 1.22 strike","182.0s person 1.35 strike","201.8s person(still) 0.89 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","46s loc/Consistency warn","74.5s loc/Lost bad","85s plan/Path bad","100s ctl/Obstacle contact bad","121s per/Person contact bad","121s per/Person nearby warn"]}
+{"name":"06 learned rain","seed":7,"t":132.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.27,"minObs":0.22,"nearS":0.3,"ttcMin":0.64,"ttc1S":1,"near2S":18.1,"opS":132.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":47,"dist":82.4,"ev":[],"health":["3s per/Phantom tracks warn","107.5s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":2,"t":156.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.06,"minObs":0.2,"nearS":2,"ttcMin":0.27,"ttc1S":2.3,"near2S":14.5,"opS":156.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":61,"dist":82.5,"ev":[],"health":["1s per/Phantom tracks warn","45s loc/Consistency warn","56s plan/Path bad","120.5s per/Person nearby warn","127s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":3,"t":140.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.26,"minObs":0.18,"nearS":0.1,"ttcMin":0.35,"ttc1S":0.8,"near2S":15,"opS":140.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":50,"dist":82,"ev":[],"health":["13s per/Phantom tracks warn","38s per/Person nearby warn","115s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":4,"t":146.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.24,"minObs":0.27,"nearS":1,"ttcMin":0.83,"ttc1S":0.3,"near2S":16.2,"opS":146.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":12,"yields":74,"dist":83.5,"ev":[],"health":["3s per/Phantom tracks warn","109.5s per/Out of distribution (detector) warn","129.5s loc/Lost bad","144s per/Person nearby warn"]}
+{"name":"06 learned rain","seed":5,"t":174.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.47,"minObs":0.22,"nearS":5.4,"ttcMin":0,"ttc1S":2.8,"near2S":29.3,"opS":174.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":79,"dist":83.3,"ev":["125.5s person 1.29 strike","142.1s person(still) 0.7 bump","160.0s person 1.38 strike"],"health":["2s per/Phantom tracks warn","67.5s plan/Path bad","125.5s per/Person nearby warn","126s per/Person contact bad","138.5s per/Out of distribution (detector) warn","139.5s ctl/On the path warn","160.5s loc/Lost bad"]}
+
+=== RAW S: fog, policy, learned fog/rain, build before the change ===
+{"name":"03 fog","seed":7,"t":120.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.09,"minObs":0.22,"nearS":2.5,"ttcMin":0.01,"ttc1S":2.2,"near2S":20.2,"opS":120.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":10,"dist":82.8,"ev":["101.0s person 1.45 strike"],"health":["53s per/Person nearby warn","101s per/Person contact bad"]}
+{"name":"03 fog","seed":2,"t":117.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.39,"minObs":0.32,"nearS":8.1,"ttcMin":0.02,"ttc1S":4.5,"near2S":34.5,"opS":117.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":15,"dist":82.9,"ev":["51.5s person 1.19 strike","56.5s person 1.07 strike","82.3s person 1.08 strike","85.3s person 0.46 bump"],"health":["51.5s per/Person contact bad","51.5s per/Person nearby warn","57.5s per/Phantom tracks warn","76s loc/Consistency warn"]}
+{"name":"03 fog","seed":3,"t":123,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.51,"minObs":0.24,"nearS":9.2,"ttcMin":0.01,"ttc1S":5.4,"near2S":34.7,"opS":123,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":14,"dist":82.3,"ev":["51.6s person 1.13 strike","57.1s person 1.08 strike","82.8s person 1.06 strike","84.0s person 0.06 touch"],"health":["29.5s loc/Consistency warn","51.5s per/Person nearby warn","52s per/Person contact bad","87s plan/Path bad","116.5s loc/Lost bad"]}
+{"name":"03 fog","seed":4,"t":121.5,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.23,"minObs":0.1,"nearS":2.4,"ttcMin":0.05,"ttc1S":2.1,"near2S":23.8,"opS":121.5,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":9,"dist":84.8,"ev":["37.5s person 1.23 strike"],"health":["37s loc/Consistency warn","37.5s per/Person contact bad","37.5s per/Person nearby warn","47.5s loc/Lost bad"]}
+{"name":"03 fog","seed":5,"t":116.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.51,"minObs":0.27,"nearS":6.7,"ttcMin":0.01,"ttc1S":3.9,"near2S":35,"opS":116.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":11,"dist":82.5,"ev":["51.5s person 1.24 strike","56.5s person 1.18 strike","82.0s person 1.41 strike","89.9s person 0.59 bump"],"health":["10.5s loc/Consistency warn","51.5s per/Person nearby warn","52s per/Person contact bad"]}
+{"name":"06 policy","seed":7,"t":122.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.17,"minObs":0.27,"nearS":3.6,"ttcMin":0.01,"ttc1S":2.7,"near2S":31.5,"opS":122.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.4,"ev":["52.9s person 0.74 bump"],"health":["52.5s per/Person nearby warn","53s per/Person contact bad"]}
+{"name":"06 policy","seed":2,"t":121.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.44,"minObs":0.22,"nearS":5.1,"ttcMin":0.01,"ttc1S":3,"near2S":31.2,"opS":121.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":3,"dist":83,"ev":["81.8s person 1.31 strike","87.0s person 0.71 bump","101.7s person 0.92 bump"],"health":["82s per/Person contact bad","82s per/Person nearby warn"]}
+{"name":"06 policy","seed":3,"t":128.6,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":1.06,"minObs":0.22,"nearS":0,"ttcMin":2.03,"ttc1S":0,"near2S":13.6,"opS":128.6,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":4,"dist":94.7,"ev":[],"health":["80.5s loc/Consistency warn"]}
+{"name":"06 policy","seed":4,"t":117.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":1,"minPed":-0.09,"minObs":0.27,"nearS":1,"ttcMin":0.05,"ttc1S":1.1,"near2S":27.2,"opS":117.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":4,"dist":83.9,"ev":["81.4s person 1.51 strike"],"health":["81.5s per/Person contact bad","82s per/Person nearby warn","102s loc/Consistency warn"]}
+{"name":"06 policy","seed":5,"t":121.3,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":1,"minPed":-0.21,"minObs":0.04,"nearS":3.1,"ttcMin":0,"ttc1S":2.1,"near2S":25.1,"opS":121.3,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":3,"dist":83.3,"ev":["78.7s static 0.52 bump","100.4s person 1.12 strike"],"health":["79s ctl/Obstacle contact bad","83.5s per/Person nearby warn","100.5s per/Person contact bad"]}
+{"name":"06 learned fog","seed":7,"t":187,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":2,"minPed":-0.55,"minObs":0.14,"nearS":4.3,"ttcMin":0,"ttc1S":1.9,"near2S":18.2,"opS":187,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":11,"yields":122,"dist":82.1,"ev":["124.0s person 0.88 bump","133.6s person 0.69 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","89s loc/Consistency warn","92.5s loc/Lost bad","95.5s plan/Path bad","124s per/Person contact bad","124s per/Person nearby warn"]}
+{"name":"06 learned fog","seed":2,"t":215.7,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":2,"minPed":-0.41,"minObs":0.04,"nearS":3.5,"ttcMin":0.02,"ttc1S":2.2,"near2S":52,"opS":215.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":121,"dist":83.3,"ev":["115.9s person 1.16 strike","164.8s static 0.25 touch","181.2s person 1.11 strike"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","39s plan/Path bad","116s per/Person contact bad","116s per/Person nearby warn","147s loc/Consistency warn","165s ctl/Obstacle contact bad","198.5s loc/Lost bad"]}
+{"name":"06 learned fog","seed":3,"t":217.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":4,"minPed":-0.59,"minObs":0.2,"nearS":7.5,"ttcMin":0.01,"ttc1S":4.3,"near2S":42,"opS":217.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":7,"yields":120,"dist":83.6,"ev":["91.6s person 0.76 bump","118.7s person(still) 0.6 bump","166.6s person(still) 0.8 bump","180.8s person 0.96 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","41s plan/Path bad","51.5s loc/Consistency warn","72s loc/Lost bad","92s per/Person contact bad","93.5s per/Person nearby warn"]}
+{"name":"06 learned fog","seed":4,"t":189.9,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":2,"minPed":-0.26,"minObs":0.2,"nearS":3.3,"ttcMin":0.01,"ttc1S":2.9,"near2S":51.1,"opS":189.9,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":14,"yields":110,"dist":83.6,"ev":["91.4s person 1.14 strike","164.0s person 1.52 strike"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","60.5s loc/Consistency warn","64.5s plan/Path bad","66.5s loc/Lost bad","91.5s per/Person contact bad","91.5s per/Person nearby warn"]}
+{"name":"06 learned fog","seed":5,"t":234.2,"state":"DONE","goals":"5/5","skip":0,"coll":1,"ped":4,"minPed":-0.55,"minObs":0.08,"nearS":6.4,"ttcMin":0,"ttc1S":3.8,"near2S":30.7,"opS":234.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":1,"yields":126,"dist":84.6,"ev":["99.8s static 0.3 bump","120.8s person 1.18 strike","168.9s person 1.22 strike","182.0s person 1.35 strike","201.8s person(still) 0.89 bump"],"health":["0.5s per/Out of distribution (detector) warn","0.5s per/Phantom tracks warn","42.5s loc/Consistency warn","74.5s loc/Lost bad","85s plan/Path bad","100s ctl/Obstacle contact bad","121s per/Person contact bad","121s per/Person nearby warn"]}
+{"name":"06 learned rain","seed":7,"t":132.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.27,"minObs":0.22,"nearS":0.3,"ttcMin":0.64,"ttc1S":1,"near2S":18.1,"opS":132.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":47,"dist":82.4,"ev":[],"health":["3s per/Phantom tracks warn","73.5s loc/Consistency warn","107.5s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":2,"t":156.4,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.06,"minObs":0.2,"nearS":2,"ttcMin":0.27,"ttc1S":2.3,"near2S":14.5,"opS":156.4,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":61,"dist":82.5,"ev":[],"health":["1s per/Phantom tracks warn","38.5s loc/Consistency warn","56s plan/Path bad","120.5s per/Person nearby warn","127s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":3,"t":140.7,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.26,"minObs":0.18,"nearS":0.1,"ttcMin":0.35,"ttc1S":0.8,"near2S":15,"opS":140.7,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":0,"yields":50,"dist":82,"ev":[],"health":["13s per/Phantom tracks warn","38s per/Person nearby warn","115s per/Out of distribution (detector) warn"]}
+{"name":"06 learned rain","seed":4,"t":146.8,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":0,"minPed":0.24,"minObs":0.27,"nearS":1,"ttcMin":0.83,"ttc1S":0.3,"near2S":16.2,"opS":146.8,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":12,"yields":74,"dist":83.5,"ev":[],"health":["3s per/Phantom tracks warn","109.5s per/Out of distribution (detector) warn","129.5s loc/Lost bad","144s per/Person nearby warn"]}
+{"name":"06 learned rain","seed":5,"t":174.2,"state":"DONE","goals":"5/5","skip":0,"coll":0,"ped":3,"minPed":-0.47,"minObs":0.22,"nearS":5.4,"ttcMin":0,"ttc1S":2.8,"near2S":29.3,"opS":174.2,"revS":0,"guardS":0,"brakes":[],"brakeS":0,"odd":null,"reloc":4,"yields":79,"dist":83.3,"ev":["125.5s person 1.29 strike","142.1s person(still) 0.7 bump","160.0s person 1.38 strike"],"health":["2s per/Phantom tracks warn","67.5s plan/Path bad","125.5s per/Person nearby warn","126s per/Person contact bad","138.5s per/Out of distribution (detector) warn","139.5s ctl/On the path warn","160.5s loc/Lost bad"]}

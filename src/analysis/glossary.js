@@ -37,7 +37,7 @@ const GLOSS = {
   ],
   band2s: [
     '2σ band',
-    'Two standard deviations of the estimate either side of zero on the error plot. A consistent filter stays inside it about 95 % of the time.',
+    'Two standard deviations of the estimate either side of zero on the error plot. A consistent filter stays inside it at least 95 % of the time.',
     '',
     ['2σ band']
   ],
@@ -103,7 +103,7 @@ const GLOSS = {
   Iid: ['<i>I</i>', 'Identity matrix.', '', ['I']],
   nees: [
     'NEES',
-    "Normalized estimation error squared, <i>e</i>ᵀΣ⁻¹<i>e</i>: the true error in units of the filter's own covariance. About 3 on average for a consistent 3-state filter; above 3 means overconfident.",
+    "Normalized estimation error squared, <i>e</i>ᵀΣ⁻¹<i>e</i>: the true error in units of the filter's own covariance. About 3 on average for a consistent 3-state filter; well above 3 means overconfident; the lab flags a 20 s mean above 7.8.",
     '',
     ['NEES']
   ],

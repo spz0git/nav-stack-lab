@@ -13,7 +13,7 @@ $$t_\text{arrive} = \frac{s}{v}$$
 cfg: {"sim":true,"level":4,"tab":"ctl","plot":"st"}
 Setup: L5 with the lidar tracker and the speed planner. The Control tab and the ST graph open.
 See: When a person's predicted path crosses the robot's, a block appears on the ST graph, the planned speed line bends under it, and the robot slows or stops on its path. The event log reports “Speed planner: yielding” four times. All five goals are reached at 121 s. There is one contact, at 52 s, at 0.73 m/s (a bump): a person walks to the end of their route, turns back towards the robot, and walks into it while it is down to a crawl.
-Shows: Slowing for predicted people works most of the time. The contact shows its limit: the tracker needs most of a second to notice the person has turned, and a robot that can only slow down cannot get out of the way of someone walking into it. On seeds 2 to 4 the pattern is the same: five or six yields and one contact.
+Shows: Slowing for predicted people works most of the time. The contact shows its limit: the tracker needs most of a second to notice the person has turned, and a robot that can only slow down cannot get out of the way of someone walking into it. Over seeds 7, 2, 3, 4 and 5 the pattern is the same: four to eight yields and one contact.
 Predict: A person is about to cross the robot's path ahead. What does the robot do?
 - Steers around the person, off its path
 - Slows or stops on its path until the person has passed

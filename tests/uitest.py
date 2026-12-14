@@ -1281,6 +1281,16 @@ async def main():
             check(s['playing']=='false' and s['shown']==x1,'P again pauses the playback')
             await pg.evaluate("document.querySelector('#tl-loop .tl-x').click()"); await pg.wait_for_timeout(80)
             check((await pg.evaluate(TL))['loop'] is None,'× clears the loop region')
+            # replay Health uses neesM (s8 r23): a frame's 20 s mean, never its single sample; a frame without it gives no flag
+            HN=await pg.evaluate('''() => { const N=window.__nav, f=N.REC.frames[N.REC.frames.length-1], loc0=N.P.loc; N.P.loc='ekf';
+              const cons=g=>{const c=N.healthNow(g).all.loc.find(x=>x.name==='Consistency'); return c&&[c.on,c.msg];};
+              const mk=(m,n)=>{const sig={...f.sig,nees:n}; if(m!==undefined) sig.neesM=m; return {...f,sig};};
+              const r={has:'neesM' in f.sig, hi:cons(mk(9,1)), lo:cons(mk(3,50)), none:cons(mk(undefined,50))}; N.P.loc=loc0; return r; }''')
+            check(HN['has'],'replay: a recorded frame carries sig.neesM')
+            check(HN['hi'][0] and HN['hi'][1].startswith('overconfident: NEES 9.0, mean of the last ')
+                  and HN['hi'][1].endswith('s (flag above 7.8; 3 is consistent)'),f'replay Health uses neesM: a mean of 9 flags ({HN["hi"]})')
+            check(not HN['lo'][0],'replay Health uses neesM: a single sample of 50 with a mean of 3 does not flag')
+            check(not HN['none'][0],'replay Health: a frame without neesM gives no Consistency flag, never the single sample')
             await pg.click('#scrub-live'); await pg.wait_for_timeout(400)
             s=await pg.evaluate(TL)
             check(s['state']=='live' and not s['badge'] and s['txt']==f'{t:.1f} s · live','Live returns to the live state: "'+s['txt']+'"')

@@ -18,7 +18,7 @@ $$H = \frac{\partial h}{\partial x} = \begin{bmatrix} -\Delta x/\sqrt{q} & -\Del
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf"},"tab":"loc","plot":"pos"}
 Setup: L3 with the EKF (the extended Kalman filter, which runs the update above on the linearized models), odometry noise ×1 and bias ×1, assumed noise ×1. Localize tab and the Position error plot.
 See: The error stays mostly between 1 and 8 cm (RMS 4 cm, peaks near 14 cm), and the $\sigma$ reported by the filter is the same size. NEES stays between 2.5 and 5, and the error is inside the 2σ band about 97 % of the time. The robot reaches all five goals in about 90 s with no collisions. Dead reckoning on the same level reaches none. Press F (or ◎ on the map) to follow the robot, and watch the estimate. Between readings it slides with the odometry, and five times a second it jumps towards the truth as a reading arrives. The ellipse keeps the same rhythm: it grows for three ticks and collapses on the fourth.
-Shows: This is a healthy filter. The small ×1 bias is still there. A beacon fix every 0.2 s corrects what the bias adds up in 0.2 s, which is far below the sensor noise, so the bias never shows. Look at what consistency looks like in the plot. The error pokes out of the band about one time in twenty, as it should.
+Shows: This is a healthy filter. The small ×1 bias is still there. A beacon fix every 0.2 s corrects what the bias adds up in 0.2 s, which is far below the sensor noise, so the bias never shows. Look at what consistency looks like in the plot. The error pokes out of the band less than one time in twenty, as it should.
 Predict: With a beacon fix every 0.2 s on L3, how large will the EKF's position error be during the run?
 - About half a metre
 - A few centimetres

@@ -28,7 +28,7 @@ Answer: 2
 ## Try: Long lookahead, 2 m
 cfg: {"sim":true,"level":0,"set":{"ppL0":2,"ppK":0},"tab":"ctl","plot":"cte"}
 Setup: The same with a 2 m lookahead.
-See: On the straights the robot is on the line. At each goal it keeps going, turns late and swings out in a wide loop before it settles onto the new leg. The Cross-track plot spikes to about 1 m after the corners, and twice the robot is so far off that the event log reports “Replan (off path)”, at 31 and 41 s. The Cross-track RMS ends at 0.257 m, fourteen times the short lookahead's. The mission still completes at 58.1 s.
+See: At each goal it keeps going, turns late and swings out in a wide loop before it settles onto the new leg. The Cross-track plot spikes to 0.7 to 1.0 m about two seconds after the last three goals; later than 4 s after a goal it is down to 0.2 to 0.5 m. Twice the robot is so far off that the event log reports “Replan (off path)”, at 31 and 41 s. The Cross-track RMS ends at 0.257 m, fourteen times the short lookahead's. The mission still completes at 58.1 s.
 Shows: The long lookahead is calm, with no hard turns, but it cannot follow a sharp corner. Real tuning sits between the two. Lookahead is a trade between accuracy and smoothness, and, as the next lesson shows, robustness to delay.
 Look: plots | Watch the Cross-track plot each time the robot turns a corner.
 Predict: With a 2 m lookahead, what happens at the corners?
@@ -43,8 +43,8 @@ Why: Why does the robot swing wide at each corner with a 2 m lookahead?
 Answer: 0
 
 ## Think about
-Q: Why does the robot with the long lookahead follow the straight legs just as well as the short one?
-A: On a straight path the carrot lies on the same line as the robot, so the angle to it is zero and the robot drives straight. The lookahead only matters when there is something to correct: an error, or a bend in the path. Then it sets how hard the robot turns.
+Q: Why does the robot with the long lookahead come back onto the line along a straight leg, once the corner is behind it?
+A: On a straight path the carrot lies on the same line as the robot, so the angle to it is zero and the robot drives straight. The lookahead only matters when there is something to correct: an error, or a bend in the path. Then it sets how hard the robot turns, and a long one corrects slowly: it takes longer than the short one to settle (0.2 to 0.5 m of error is still left more than 4 s after a goal, against none for the short lookahead).
 
 ## Check yourself
 Q: In the second experiment (2 m lookahead), what does Cross-track RMS read in the Metrics list when the mission completes?

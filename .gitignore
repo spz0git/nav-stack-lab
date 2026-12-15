@@ -6,4 +6,5 @@ dist/app.js
 !docs/readme/*.png
 !docs/screenshots/3d/*.png
 !docs/screenshots/assessment-2026-12-14/*.png
+!docs/screenshots/design-critique-2026-12-15/*.png
 training/data/

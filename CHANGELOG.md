@@ -6,6 +6,13 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- In a lesson, an experiment's own button is now the main button: "Run experiment" is filled until you have run it, and
+  the Run under the map steps back while a lesson is open. The answers to a prediction are a list of rows with a mark in
+  front, not a row of tags.
+- After the run, the row you picked says "your pick" and the right one says "measured" (a wrong pick is no longer struck
+  through), and the verdict is set in the lesson's own text size with a coloured bar in front.
+- The checklist at the top of a lesson is also a way down: press "Experiment 2" there to go to that experiment.
+
 - A prediction is now a real commitment. Picking an answer before you run an experiment no longer shows whether it is right,
   and "What you will see" stays closed; the verdict and that text appear once you press Run. You can change your pick as
   often as you like before the run. A run without a pick says so, and a pick made after the run shows its verdict but is

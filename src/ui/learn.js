@@ -197,15 +197,27 @@ function lessonProgHTML(id) {
   const steps = it.L.tries
     .map((t, j) => {
       const lab = t[0].replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
-      if (!tried.includes(j)) return `<span class="lp-step" title="Not run yet: ${lab}">○ Experiment ${j + 1}</span>`;
+      if (!tried.includes(j))
+        return `<button type="button" class="lp-step" data-go="${j}" title="Not run yet: ${lab}">○ Experiment ${j + 1}</button>`;
       if (s.missed.includes(j))
-        return `<span class="lp-step miss" title="Pick an answer first, then run. Reset the lesson to redo it.">○ Experiment ${j + 1}: run, but no pick before it</span>`;
-      return `<span class="lp-step ok" title="Run: ${lab}">✓ Experiment ${j + 1}</span>`;
+        return `<button type="button" class="lp-step miss" data-go="${j}" title="Pick an answer first, then run. Reset the lesson to redo it.">○ Experiment ${j + 1}: run, but no pick before it</button>`;
+      return `<button type="button" class="lp-step ok" data-go="${j}" title="Run: ${lab}">✓ Experiment ${j + 1}</button>`;
     })
     .join('');
   return `<i class="ldot" data-st="${s.st}" aria-hidden="true"></i><span class="lp-txt">${s.st === 'done' ? 'Lesson done' : 'To complete this lesson:'}</span>${steps}<button type="button" class="btn small lp-reset" title="Clear this lesson's experiments and predictions in this browser, so its circle is empty again">Reset</button>`;
 }
 function wireLessonProg(v) {
+  // a step of the strip goes to its experiment (the first one is a screen or more below the title)
+  v.querySelectorAll('.lp-step[data-go]').forEach(
+    g =>
+      (g.onclick = () => {
+        const d = g.closest('details.lesson'),
+          e =
+            d &&
+            (d.querySelector(`.experiments > li:nth-child(${+g.dataset.go + 1})`) || d.querySelector(`[data-try$=":${g.dataset.go}"]`));
+        if (e) e.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      })
+  );
   const b = v.querySelector('.lp-reset');
   if (b)
     b.onclick = () => {
@@ -228,6 +240,7 @@ function lessonProgRefresh(id) {
   d.querySelectorAll('[data-try]').forEach(b => {
     const j = +b.dataset.try.split(':')[2];
     b.classList.toggle('tried', whyTried(id, j));
+    if (b.closest('.experiments')) b.classList.toggle('primary', !whyTried(id, j)); // the lesson's main action until it has been run
     if (whyTried(id, j)) whyShow(id, j);
   });
   d.querySelectorAll('.predict').forEach(p => predApply(p, false));
@@ -370,11 +383,12 @@ function lessonBodyHTML(L, id) {
     // A Try with a Predict has its button below the answers, "Run experiment <n>", dimmed (nudge) until the pick is made
     // (predPick undims it); it still runs. The label is fixed text, so it needs no marking. Others: the lesson's label.
     btn = (j, below) => {
-      const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '';
+      const tried = (LEARN.tried[id] || []).includes(j) ? ' tried' : '',
+        main = explained && !tried ? ' primary' : ''; // an experiment card's button is the lesson's main action until it has been run
       if (!below)
-        return `<button class="btn${tried}" data-try="${id}:${j}"${L.tries[j][1].show ? ` data-show="${L.tries[j][1].show}"` : ''}>\u0002${j}\u0002</button>`;
+        return `<button class="btn${main}${tried}" data-try="${id}:${j}"${L.tries[j][1].show ? ` data-show="${L.tries[j][1].show}"` : ''}>\u0002${j}\u0002</button>`;
       const nudge = LEARN.pred[`${id}:${j}`] == null && !tried;
-      return `<button class="btn${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
+      return `<button class="btn${main}${nudge ? ' nudge' : ''}${tried}" data-try="${id}:${j}"${nudge ? ` aria-label="Run experiment ${j + 1}, pick an answer first" title="${NUDGE_TITLE}"` : ''}>Run experiment ${j + 1}</button>`;
     };
   // Predict first: an experiment with a `predict` question hides "What you will see" until the learner has picked an
   // answer (or opens it); the pick is remembered in this browser. Without a question the text shows as before.
@@ -491,7 +505,11 @@ function predApply(div, open) {
     b.classList.toggle('ok', ran && k != null && kk === pr.a);
     b.classList.toggle('no', ran && kk === k && k !== pr.a);
   });
-  div.querySelector('.pred-res').innerHTML = predResText(pr, k, ran, !!LEARN.pre[pk], +j);
+  const res = div.querySelector('.pred-res');
+  res.innerHTML = predResText(pr, k, ran, !!LEARN.pre[pk], +j);
+  res.classList.toggle('verdict', ran); // after the run the line is the result, set as such
+  res.classList.toggle('right', ran && k === pr.a);
+  res.classList.toggle('wrong', ran && k != null && k !== pr.a);
   const d = div.nextElementSibling;
   // "What you will see" is hidden until the experiment has been run (C15); the run removes it and opens it
   if (d && d.classList.contains('see')) {

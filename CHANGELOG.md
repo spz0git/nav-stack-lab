@@ -4,7 +4,7 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
-## Unreleased
+## v90 · 2026-12-15
 
 - On a desktop window, Telemetry now sits in the right column under the settings while you simulate, so the plot is tall
   enough to read and the map takes the full height. In the full simulator its three parts have tabs there: Plot, Log

@@ -1,5 +1,5 @@
 # UI/UX and educational review of Nav Stack Lab
-Status: build
+Status: qa
 Org: nav-learning
 
 ## Purpose

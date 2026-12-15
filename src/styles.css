@@ -5372,6 +5372,95 @@ body:has(.layout[data-mode='learn']) .sheetbtn {
     align-content: start;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   }
+  /* Telemetry beside the settings (Simulate, wide): the settings take what they need, up to 58 % of the column, and
+     scroll on their own; Telemetry takes the rest, so a short tab leaves the plot the room (ui/workspace.js telePlace) */
+  .layout.tele-side .right {
+    overflow: hidden;
+  }
+  /* the column's inner part (ui/loop.js wraps the panel's contents in a second .right) fills it */
+  .layout.tele-side #inspector > .right {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .layout.tele-side #dock-split {
+    display: none;
+  }
+  .layout.tele-side .console {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 58%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .layout.tele-side .tele {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 42%;
+  }
+  .layout.tele-side .tele.folded {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .layout.tele-side:has(.tele.folded) .console {
+    flex: 1 1 0;
+    max-height: none;
+  }
+  .layout.tele-side .tele-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .layout.tele-side .tele.folded .tele-grid {
+    display: none;
+  }
+  .layout.tele-side .tele-grid > * {
+    height: auto;
+  }
+  .layout.tele-side .plotcol {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+  }
+  .layout.tele-side .tele-side {
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+  .layout.tele-side .tele-side > * {
+    flex: 0 0 auto;
+  }
+  .layout.tele-side .tele-met .metrics {
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Advanced has three parts and the column fits one: Plot, Log or Metrics (the tabs in the dock's head) */
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='plot'] .tele-side,
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .plotcol,
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='log'] .tele-met,
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='met'] .tele-log {
+    display: none;
+  }
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .tele-side,
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .tele-side > * {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='met'] .tele-met .metrics {
+    flex: 1 1 0;
+  }
+  /* the plot's own controls go with the plot */
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .plotpick {
+    display: none;
+  }
+}
+/* the Plot | Log | Metrics tabs exist only where Telemetry sits in the column with all three parts */
+#tele-tabs {
+  display: none;
+}
+@media (min-width: 961px) and (min-height: 600px) {
+  .layout.tele-side[data-level='advanced'] #tele-tabs {
+    display: inline-flex;
+  }
 }
 
 /* Phone (≤ 760 px): one column in the order you use it — title, map, a sticky transport bar, telemetry, then the level,

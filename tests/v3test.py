@@ -496,9 +496,9 @@ MAP_RUN=r"""async () => { %s
   for (const [x,y,w,h] of blocks) for (let j=Math.round(y*10);j<Math.round((y+h)*10);j++) for (let i=Math.round(x*10);i<Math.round((x+w)*10);i++) over+=cover[j*GW+i]++ ? 1 : 0;
   let cells=0, miss=0; for (let k=0;k<S.lo.length;k++) { const o=S.lo[k]>0; cells+=o; miss+=o!==!!cover[k]; }
   out.blocks={n:blocks.length, cells, miss, over};
-  // the Ghost outlines: across the shelf's south edge (y 9.6) at 21 places along it (x 5.02 to 5.98: never on the floor's 1 m grid
+  // the Ghost outlines: across the shelf's south edge (y 9.6) at 21 places along it (x 5.05 to 5.95, 5 cm clear of the floor's 1 m grid
   // lines at x 5 and 6, which draw one pixel wide whatever the layer), the pixels unlike the floor
-  const strip=()=>{ V.draw(); let n=0; for (let i=0;i<21;i++) { const x=5.02+i*0.048; let hit=0; for (let y=9.5;y<=9.7;y+=0.01) { const q=V.project(x,y,0), p=V.pixel(q[0],q[1]); hit|=Math.abs(p[0]-out.px[2][1][0])+Math.abs(p[1]-out.px[2][1][1])+Math.abs(p[2]-out.px[2][1][2])>24; } n+=hit; } return n; };
+  const strip=()=>{ V.draw(); let n=0; for (let i=0;i<21;i++) { const x=5.05+i*0.045; let hit=0; for (let y=9.5;y<=9.7;y+=0.01) { const q=V.project(x,y,0), p=V.pixel(q[0],q[1]); hit|=Math.abs(p[0]-out.px[2][1][0])+Math.abs(p[1]-out.px[2][1][1])+Math.abs(p[2]-out.px[2][1][2])>24; } n+=hit; } return n; };
   out.ghostOff=strip(); N.LAYERS.ghost=true; V.V3.dirty=true; out.ghostOn=strip();
   await sleep(200); out.key=V.key(); N.LAYERS.ghost=false; V.V3.dirty=true; await sleep(200); out.keyNoGhost=V.key();
   // the 2D map at the same points

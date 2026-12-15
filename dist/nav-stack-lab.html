@@ -5407,6 +5407,95 @@ body:has(.layout[data-mode='learn']) .sheetbtn {
     align-content: start;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   }
+  /* Telemetry beside the settings (Simulate, wide): the settings take what they need, up to 58 % of the column, and
+     scroll on their own; Telemetry takes the rest, so a short tab leaves the plot the room (ui/workspace.js telePlace) */
+  .layout.tele-side .right {
+    overflow: hidden;
+  }
+  /* the column's inner part (ui/loop.js wraps the panel's contents in a second .right) fills it */
+  .layout.tele-side #inspector > .right {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .layout.tele-side #dock-split {
+    display: none;
+  }
+  .layout.tele-side .console {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 58%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .layout.tele-side .tele {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 42%;
+  }
+  .layout.tele-side .tele.folded {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .layout.tele-side:has(.tele.folded) .console {
+    flex: 1 1 0;
+    max-height: none;
+  }
+  .layout.tele-side .tele-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .layout.tele-side .tele.folded .tele-grid {
+    display: none;
+  }
+  .layout.tele-side .tele-grid > * {
+    height: auto;
+  }
+  .layout.tele-side .plotcol {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+  }
+  .layout.tele-side .tele-side {
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+  .layout.tele-side .tele-side > * {
+    flex: 0 0 auto;
+  }
+  .layout.tele-side .tele-met .metrics {
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Advanced has three parts and the column fits one: Plot, Log or Metrics (the tabs in the dock's head) */
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='plot'] .tele-side,
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .plotcol,
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='log'] .tele-met,
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='met'] .tele-log {
+    display: none;
+  }
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .tele-side,
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .tele-side > * {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .layout.tele-side[data-level='advanced'] .tele[data-tab='met'] .tele-met .metrics {
+    flex: 1 1 0;
+  }
+  /* the plot's own controls go with the plot */
+  .layout.tele-side[data-level='advanced'] .tele:not([data-tab='plot']) .plotpick {
+    display: none;
+  }
+}
+/* the Plot | Log | Metrics tabs exist only where Telemetry sits in the column with all three parts */
+#tele-tabs {
+  display: none;
+}
+@media (min-width: 961px) and (min-height: 600px) {
+  .layout.tele-side[data-level='advanced'] #tele-tabs {
+    display: inline-flex;
+  }
 }
 
 /* Phone (≤ 760 px): one column in the order you use it — title, map, a sticky transport bar, telemetry, then the level,
@@ -6502,7 +6591,7 @@ button.linklike:focus-visible {
       <div class="modebar"><div class="seg" id="modesel" role="group" aria-label="Mode"></div></div>
       <nav class="levels" id="levels" aria-label="Scenario level"></nav>
       <div class="bartools" id="bartools">
-        <button class="btn quiet" id="tg-dock" type="button" aria-pressed="true" title="Show or hide the telemetry dock under the map">Telemetry dock</button>
+        <button class="btn quiet" id="tg-dock" type="button" aria-pressed="true" title="Show or hide the telemetry dock">Telemetry dock</button>
         <button class="btn quiet" id="tg-insp" type="button" aria-pressed="true" title="Show or hide the settings panel on the right">Settings panel</button>
       </div>
     </header>
@@ -42783,6 +42872,7 @@ function wsApply() {
   f.setAttribute('aria-expanded', String(!WS.dockOff));
   f.textContent = WS.dockOff ? '▴' : '▾';
   f.title = WS.dockOff ? 'Open the dock' : 'Fold the dock to its header';
+  telePlace();
 }
 // a taller dock when plots are added (desktop), up to what leaves the map about 300 px
 function wsEnsureDock(h) {
@@ -42795,6 +42885,29 @@ function wsEnsureDock(h) {
   wsApply();
   wsSave();
 }
+// Telemetry beside the settings (design critique 2026-12-15, finding 1): on the wide layout in Simulate the dock sits in
+// the right column, under the settings, and the map takes the stage's whole height. In Learn (the column holds the
+// lesson), in Analyze, with the panel hidden and on a narrow window it is under the map as before. The node moves; its
+// canvases, listeners and ids stay the same.
+const teleSideNow = () => wideUI() && !WS.inspOff && AN.mode === 'sim' && $('.layout').dataset.mode !== 'learn';
+function telePlace() {
+  const side = teleSideNow(),
+    dock = $('#dock'),
+    lay = $('.layout');
+  if (lay.classList.contains('tele-side') === side && (dock.parentElement.id === 'inspector') === side) return;
+  lay.classList.toggle('tele-side', side);
+  if (side) $('.console').insertAdjacentElement('afterend', dock);
+  else $('#simview').appendChild(dock);
+  if (S) drawPlot();
+}
+// In the column the dock's three parts do not fit side by side: Advanced shows one at a time
+let teleTab = 'plot';
+function teleTabSet(t) {
+  teleTab = t;
+  $('#dock').dataset.tab = t;
+  document.querySelectorAll('#tele-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+  if (S && t === 'plot') drawPlot();
+}
 function wsInspector(on) {
   WS.inspOff = !on;
   wsApply();
@@ -42803,7 +42916,7 @@ function wsInspector(on) {
 // The automatic dock height: whatever leaves the map canvas at 3:2, between 150 and 320 px (wide layout only)
 let dockAutoQ = 0;
 function wsDockAuto() {
-  if (!WS.dockAuto || !wideUI() || WS.dockOff || AN.mode !== 'sim') return;
+  if (!WS.dockAuto || !wideUI() || WS.dockOff || AN.mode !== 'sim' || teleSideNow()) return;
   const m = $('.mapwrap').getBoundingClientRect();
   if (!m.width) return;
   const want = Math.round(clamp(WS.dock + (m.height - m.width / 1.5), 150, 320));
@@ -42898,6 +43011,30 @@ $('#modesel').addEventListener('click', e => {
   const ro = new ResizeObserver(() => {
     if (!q) q = requestAnimationFrame(redraw);
   });
+  // where Telemetry sits follows the window's size and the mode (Simulate, Learn, Analyze)
+  addEventListener('resize', telePlace);
+  new MutationObserver(telePlace).observe($('.layout'), {attributes: true, attributeFilter: ['data-mode']});
+  new MutationObserver(telePlace).observe($('#simview'), {attributes: true, attributeFilter: ['hidden']});
+  {
+    const seg = document.createElement('span');
+    seg.className = 'seg sm';
+    seg.id = 'tele-tabs';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Telemetry shows');
+    seg.innerHTML = [
+      ['plot', 'Plot'],
+      ['log', 'Log'],
+      ['met', 'Metrics']
+    ]
+      .map(([t, n]) => `<button type="button" data-t="${t}" aria-pressed="${t === teleTab}">${n}</button>`)
+      .join('');
+    seg.onclick = e => {
+      const b = e.target.closest('button');
+      if (b) teleTabSet(b.dataset.t);
+    };
+    $('#dock .tele-title').appendChild(seg);
+    $('#dock').dataset.tab = teleTab;
+  }
   ro.observe($('.mapwrap'));
   ro.observe($('#plotcol'));
   ro.observe($('.stage'));

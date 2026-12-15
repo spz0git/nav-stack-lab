@@ -1539,7 +1539,14 @@ async def main():
             await bp.click('#tg-adv'); await bp.wait_for_timeout(200)
             await bp.reload(); await bp.wait_for_timeout(800)
             r=await bp.evaluate(BL)
-            check(r['level']=='advanced' and r['pressed']=='true' and not r['hid'] and len(r['rows'])>3,f'Advanced is kept across a reload: {r}')
+            # beside the settings (wide, Simulate) Telemetry shows one part at a time: on the Plot tab the log and Values are a tab away
+            check(r['level']=='advanced' and r['pressed']=='true' and set(r['hid'])<=set(['.tele-log','#metsel']) and len(r['rows'])>3,f'Advanced is kept across a reload: {r}')
+            tt=[]
+            for t,q in (('log','.tele-log'),('met','#metsel'),('plot','#plot')):
+                await bp.click(f'#tele-tabs [data-t="{t}"]'); await bp.wait_for_timeout(80)
+                tt.append(await bp.evaluate(f"(e=>e.getBoundingClientRect().height>0)(document.querySelector('{q}'))"))
+            tp=await bp.evaluate("[document.querySelector('#dock').parentElement.className, document.querySelector('.layout').classList.contains('tele-side')]")
+            check(all(tt) and tp==['right',True],f'Telemetry sits in the right column in Simulate; its Log, Metrics and Plot tabs each show their part: {tt} {tp}')
             await bctx.close()
 
             # ---- layout: the tool-tab row keeps its height, the header's tools exist at mid widths, the log announces
@@ -1578,6 +1585,7 @@ async def main():
             await pg.evaluate('window.__nav.kidnapTo([3,3])'); await pg.wait_for_timeout(300)
             lv=await pg.evaluate("[document.querySelector('#log-live').getAttribute('role'), document.querySelector('#log-live').textContent]")
             check(lv[0]=='log' and lv[1].startswith('Robot kidnapped'),f'the log\'s live region reads the newest fault: {lv}')
+            await pg.evaluate("document.querySelector('#tele-tabs [data-t=\"log\"]').click()")  # the log's tab, where Telemetry sits in the column
             await pg.fill('#log-q','kidnap'); await pg.wait_for_timeout(150); await pg.fill('#log-q',''); await pg.wait_for_timeout(150)
             check(await pg.evaluate("document.querySelector('#log-live').children.length")==1,'searching the log announces nothing more')
             # ---- Learn: a lesson's header steps back as well as on, and the ends of the list have no button for the missing side

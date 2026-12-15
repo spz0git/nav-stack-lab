@@ -6,6 +6,10 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Unreleased
 
+- On a desktop window, Telemetry now sits in the right column under the settings while you simulate, so the plot is tall
+  enough to read and the map takes the full height. In the full simulator its three parts have tabs there: Plot, Log
+  and Metrics. In Learn, on a tablet and on a phone it stays under the map.
+
 - In a lesson, an experiment's own button is now the main button: "Run experiment" is filled until you have run it, and
   the Run under the map steps back while a lesson is open. The answers to a prediction are a list of rows with a mark in
   front, not a row of tags.

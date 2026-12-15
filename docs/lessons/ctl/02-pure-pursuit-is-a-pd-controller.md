@@ -54,10 +54,3 @@ Q: Why is the phase margin without delay always 65.5°?
 A: The loop $L(j\omega) = K\,(1 + j\omega L_d/v)/(j\omega)^2$ has phase $-180° + \operatorname{atan}(\omega L_d/v)$. At this loop's crossover, $\omega L_d/v = 2.2$ for every setting, which gives $\operatorname{atan}(2.2) = 65.5°$. The margin comes from the fixed ratio of the gains and does not depend on the vehicle.
 Q: A real vehicle drives at 15 m/s with a 10 m lookahead. What are its crossover and its delay budget?
 A: The crossover is $\omega_c \approx 2.2 \times 15/10 = 3.3$ rad/s, and the margin without delay is 65.5°. A typical 100 ms of latency from sensing to actuation costs 0.33 rad = 19°, so about 46° remain, which is a delay margin near 0.25 s. It is the same arithmetic as for the fast loop here, at a larger scale.
-
-## Check yourself
-Q: Pure pursuit runs at $v_0 = 12$ m/s with a lookahead $L_d = 8$ m. What is the crossover frequency $\omega_c \approx 2.2\,v_0/L_d$, in rad/s?
-Answer: 3.3
-Tolerance: 0.07
-Unit: rad/s
-How: $\omega_c = 2.2 \times 12/8 = 3.3$ rad/s.

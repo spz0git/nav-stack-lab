@@ -12,8 +12,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: The label next to the title, e.g. "v89 · 2026-12-14", and where you ran it (a local build, a downloaded dist/nav-stack-lab.html, the artifact).
-      placeholder: v89 · 2026-12-14, local build
+      description: The label next to the title, e.g. "v90 · 2026-12-15", and where you ran it (a local build, a downloaded dist/nav-stack-lab.html, the artifact).
+      placeholder: v90 · 2026-12-15, local build
     validations:
       required: true
   - type: textarea

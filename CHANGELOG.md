@@ -4,6 +4,43 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## v90 · 2026-12-15
+
+- On a desktop window, Telemetry now sits in the right column under the settings while you simulate, so the plot is tall
+  enough to read and the map takes the full height. In the full simulator its three parts have tabs there: Plot, Log
+  and Metrics. In Learn, on a tablet and on a phone it stays under the map.
+
+- In a lesson, an experiment's own button is now the main button: "Run experiment" is filled until you have run it, and
+  the Run under the map steps back while a lesson is open. The answers to a prediction are a list of rows with a mark in
+  front, not a row of tags.
+- After the run, the row you picked says "your pick" and the right one says "measured" (a wrong pick is no longer struck
+  through), and the verdict is set in the lesson's own text size with a coloured bar in front.
+- The checklist at the top of a lesson is also a way down: press "Experiment 2" there to go to that experiment.
+
+- A prediction is now a real commitment. Picking an answer before you run an experiment no longer shows whether it is right,
+  and "What you will see" stays closed; the verdict and that text appear once you press Run. You can change your pick as
+  often as you like before the run. A run without a pick says so, and a pick made after the run shows its verdict but is
+  marked as not counting.
+- The Localize health light and the status strip now use one test for "overconfident": the mean NEES over the last 20 s
+  above 7.8. The light's message says so (`overconfident: NEES 8.4, mean of the last 20 s (flag above 7.8; 3 is consistent)`),
+  and a replayed moment shows the light it had then. A single noisy sample no longer turns the light amber.
+- The lessons now say what the 2σ band promises: the error stays inside it at least 95 % of the time for a consistent
+  filter, and a single NEES sample is above 7.8 only 5 % of the time (the lab flags the 20 s mean).
+- Foundations: where a sentence quoted a range over several seeds, it now holds at seeds 7, 2, 3, 4 and 5 (the numbers were
+  re-measured). Lesson 2 says that, left running, dead reckoning's error keeps wandering after about two minutes (up to
+  15.5 m in ten minutes at seed 7). Lessons 4 to 10 correct the NEES range, how briefly the overconfident flag may show,
+  how often the planner replans, how the paths meet the cost band, which legs of the A* search stay narrow, the long
+  lookahead's error on straight legs and the yields and contacts with people. Lesson 9 calls delay "a frequent reason" for
+  a wobble, not the most common one.
+- Until you have run an experiment that asks for a prediction, its "What you will see" text is hidden entirely, so the
+  answer is no longer one click below the question. Experiments without a prediction show it as before.
+- The "Check yourself" question at the end of each lesson, where you typed a number, is gone from all 66 lessons, and so is
+  its step in the list of what to do to finish a lesson.
+- A lesson now counts as done when you have run every experiment and, for each experiment that asks for a prediction, picked
+  an answer before running it. Running first and picking afterwards still shows the verdict but does not count. The checklist
+  at the top of the lesson and the lesson's tooltip name any experiment that was run without a pick; Reset the lesson to redo
+  it. Lessons you had already finished stay finished.
+
 ## v89 · 2026-12-14
 
 - On a phone, pressing an experiment in a chapter now lands with the map fully in view; it could stop a few pixels too

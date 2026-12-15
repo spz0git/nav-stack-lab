@@ -93,10 +93,3 @@ Q: What did the learned detector of the perception group have that this policy d
 A: It had a local, well-posed target, one that its inputs determine. Whether a beam's hit is on a person depends on a few neighbouring beams and on how well the map explains them, so a small convolution learns it from forty thousand scans. A path depends on the whole scan, on the goal and on the room beyond the scan, and the demonstrations could have gone either way around an obstacle. The mixture loss makes the path target well-posed in one respect, because two sides become two answers. The room beyond the scan is still unknown, so the building still needs the subgoal. Modular learning chooses targets like the detector's. End-to-end learning has to take the path target as it comes.
 Q: The page takes a candidate that clears the costmap, and when none does, moves waypoints, reroutes segments with A* and hands a pinned robot to A*. Is that still end-to-end?
 A: No, and no learned planner in service is end-to-end in that sense. There is always a classical shield: a velocity limit, a collision check, a stop. With several candidates, the shield can choose between them instead of only vetoing one, and so it helps far more. The lab's policy is best described as a learned proposal inside classical bounds. The measured result is what the proposals and the bounds achieve together, and the Plan tab's counts show how often the bounds had to act. For any learned stack, ask where the shield ends and the learning begins.
-
-## Check yourself
-Q: The policy's two hidden layers have 256 units, the input 139 numbers, and the output four scores and four paths of eight points. How many parameters do the three dense layers hold, weights and biases?
-Answer: 119108
-Tolerance: 0
-Unit: parameters
-How: The output is $4 + 4 \times 16 = 68$ numbers. $139 \times 256 + 256 = 35\,840$; $256 \times 256 + 256 = 65\,792$; $256 \times 68 + 68 = 17\,476$; in all $119\,108$

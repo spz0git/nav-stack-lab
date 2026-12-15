@@ -76,7 +76,7 @@ src/
     panes.js            level strip and menu, tabs, tryGo (the Try buttons and the seed), the panes
     nomenclature.js     the Symbols tab's table (NOMEN)
     panes2.js           the Symbols, Layers and Code panes
-    learn.js            the three modes and the Learn column: lessons, Predict, self-check, glossary popups
+    learn.js            the three modes and the Learn column: lessons, Predict, glossary popups
     path.js             Start here, the first pass, minute estimates, progress in this browser
     chapters.js         companion chapters: rendering, live values (LIVE), Try buttons
     experiments.js      batch runs in Web Workers, results table, CSV, shareable setups
@@ -125,8 +125,7 @@ Build: `node build.mjs` → `dist/nav-stack-lab.html` (the page) and `dist/core-
 the app computes from the current settings (defined in `src/ui/chapters.js`) and `[try: Label | {cfg}]` for
 buttons that set the simulator or the analysis up; the header of `tools/notes.mjs` documents both. A lesson is a
 markdown file in `docs/lessons/<group>/*.md` (front matter, the body, then `## Try: Label` sections with `cfg:`,
-`Setup:`, `See:`, `Shows:`, `Predict:` with options and `Answer:`, a `## Think about` section of Q:/A: pairs and a
-`## Check yourself`); the header of `tools/lessons.mjs` documents the format, and the build inlines them as
+`Setup:`, `See:`, `Shows:`, `Predict:` with options and `Answer:`, a `## Think about` section of Q:/A: pairs; a `## Check yourself` section fails the build); the header of `tools/lessons.mjs` documents the format, and the build inlines them as
 `LESSON_DATA` (`analysis/lessons-data.js`), which `analysis/lessons.js` and `lessons2.js` expose as before. A lesson
 links to the section that derives its formula with `<a class="chref" href="#notes=ch2/<section-slug>">`, and Back
 from the chapter returns to the lesson. The numbers in a lesson's "What you will see" are measured headless first

@@ -53,10 +53,3 @@ Q: The band is 0.6 m and an aisle is 2 m wide. Where does the cheapest straight 
 A: Down the middle, 1 m from each side, where the distance is 1.0 m and the penalty is zero on both sides. Move the path 0.3 m to one side and it enters the band at $d = 0.7$ m, with a penalty of $\bigl((1.0 - 0.7)/0.6\bigr)^2 = 0.25$. That adds 75 % to the cost of those cells. Because the penalty is quadratic, the cost across the aisle is flat in the middle and rises steeply towards the sides.
 Q: The cost layer is rebuilt every 0.5 s. Why not every scan?
 A: A full distance transform over 38 400 cells takes a few milliseconds. That is affordable at 2 Hz and wasteful at 10 Hz, and the planner replans only when its path crosses a newly lethal cell anyway. The map itself is updated at every scan; only the cost computed from it is kept between rebuilds.
-
-## Check yourself
-Q: A cell is 0.55 m from the nearest obstacle; lethal is below 0.4 m and the band is $w = 0.6$ m. What is the cost multiplier $1 + 3\cdot\text{penalty}$ for a move entering that cell?
-Answer: 2.6875
-Tolerance: 0.05
-Unit: 
-How: $\text{penalty} = \bigl((0.4 + 0.6 - 0.55)/0.6\bigr)^2 = 0.75^2 = 0.5625$; $\text{multiplier} = 1 + 3 \times 0.5625 = 2.69$

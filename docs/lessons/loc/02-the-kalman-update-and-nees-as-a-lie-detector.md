@@ -18,7 +18,7 @@ $$H = \frac{\partial h}{\partial x} = \begin{bmatrix} -\Delta x/\sqrt{q} & -\Del
 cfg: {"sim":true,"level":2,"set":{"loc":"ekf"},"tab":"loc","plot":"pos"}
 Setup: L3 with the EKF (the extended Kalman filter, which runs the update above on the linearized models), odometry noise ×1 and bias ×1, assumed noise ×1. Localize tab and the Position error plot.
 See: The error stays mostly between 1 and 8 cm (RMS 4 cm, peaks near 14 cm), and the $\sigma$ reported by the filter is the same size. NEES stays between 2.5 and 5, and the error is inside the 2σ band about 97 % of the time. The robot reaches all five goals in about 90 s with no collisions. Dead reckoning on the same level reaches none. Press F (or ◎ on the map) to follow the robot, and watch the estimate. Between readings it slides with the odometry, and five times a second it jumps towards the truth as a reading arrives. The ellipse keeps the same rhythm: it grows for three ticks and collapses on the fourth.
-Shows: This is a healthy filter. The small ×1 bias is still there. A beacon fix every 0.2 s corrects what the bias adds up in 0.2 s, which is far below the sensor noise, so the bias never shows. Look at what consistency looks like in the plot. The error pokes out of the band about one time in twenty, as it should.
+Shows: This is a healthy filter. The small ×1 bias is still there. A beacon fix every 0.2 s corrects what the bias adds up in 0.2 s, which is far below the sensor noise, so the bias never shows. Look at what consistency looks like in the plot. The error pokes out of the band less than one time in twenty, as it should.
 Predict: With a beacon fix every 0.2 s on L3, how large will the EKF's position error be during the run?
 - About half a metre
 - A few centimetres
@@ -60,10 +60,3 @@ Q: Overconfident and underconfident are both inconsistent. Which is more dangero
 A: Overconfident. An overconfident filter rejects or discounts the measurements that would correct it, so the error grows while the reported uncertainty does not. The planner then plans with margins that are too small, around a pose that is wrong. An underconfident filter wastes information and makes the planner over-cautious. That costs performance, but it does not make the robot less safe. For this reason most practitioners tune towards slight underconfidence.
 Q: In the second experiment the error stayed around 30 cm at worst. Why worry about NEES at all if the pose is that good?
 A: The pose is good only because there is a beacon fix every 0.2 s, and that will not always be so. NEES measures the filter itself, in any scenario. Put the same filter where fixes are sparser, where an outage lasts longer, or where a reading is matched to the wrong beacon, and it will fail. A high NEES on an easy log warns you before that happens.
-
-## Check yourself
-Q: The true error is 0.3 m in x, 0.4 m in y and zero in heading, and the filter reports $\Sigma = \operatorname{diag}(0.1^2, 0.1^2, \sigma_\theta^2)$ with no correlations. What is NEES?
-Answer: 25
-Tolerance: 0.5
-Unit: 
-How: $\text{NEES} = e^\top\Sigma^{-1}e = (0.3/0.1)^2 + (0.4/0.1)^2 + 0 = 9 + 16 = 25$. That is far above the 7.8 flag.

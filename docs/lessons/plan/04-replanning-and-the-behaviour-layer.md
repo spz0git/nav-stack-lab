@@ -54,10 +54,3 @@ Q: The "off path" trigger fires when the estimate is 1 m from the path. What hap
 A: The robot replans from a pose it is not at. It then drives the new path from where it really is, ends up off the path again, and fires the trigger again. The kidnapped-EKF run in the localization lessons shows this: a loop of off-path replans around a pose the robot is not at. The behaviour layer can act only on the estimate. Recovering the estimate is the estimator's job, and the lost guard lets the estimator ask for time to do it.
 Q: The lab finds the optimal goal order by an exact search. Why can that not scale?
 A: The search goes through the possible orders. 8 goals have 40 320 orders, and 15 goals have over a trillion. Branch-and-bound prunes most of them, but not enough. Real fleets use heuristics, such as nearest neighbour and 2-opt improvements, and accept a few percent of extra distance in return for an answer in milliseconds.
-
-## Check yourself
-Q: The path-blocked check looks 6 m ahead along the path. At the cruise speed of 0.8 m/s, how many seconds of driving does that look-ahead cover?
-Answer: 7.5
-Tolerance: 0.15
-Unit: s
-How: $6\ \text{m} / 0.8\ \text{m/s} = 7.5$ s of warning for a wall that appears at the far end of the look-ahead

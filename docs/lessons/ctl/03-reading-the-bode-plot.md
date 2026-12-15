@@ -52,10 +52,3 @@ Q: What does the zero do, physically?
 A: The zero comes from the heading feedback. The controller responds to $\dot e$ as well as to $e$, and at high frequency the $\dot e$ term dominates, so the controller's output leads the error. That lead adds phase, and extra phase at crossover is extra margin. Without the zero the phase would stay at −180° with the delay's lag on top, and no gain could stabilize the loop.
 Q: $M_s = 1.42$ at $k_e = 12$. What does that number promise?
 A: It means the loop's Nyquist curve comes no closer to −1 than $1/1.42 = 0.70$. So the gain margin is at least $1/(1 - 0.70) = 3.4$ (10.5 dB) and the phase margin at least $2\arcsin(0.70/2) = 41°$, in whichever direction the model is wrong. $M_s$ sums up the loop's robustness in one number, and above 2 the loop is fragile.
-
-## Check yourself
-Q: A tracker has $K_e = 4$ and $K_\theta = 2.5$ at $v_0 = 1.2$ m/s. At what frequency is the controller's zero, $K_e v_0/K_\theta$, in rad/s?
-Answer: 1.92
-Tolerance: 0.04
-Unit: rad/s
-How: $K_e v_0/K_\theta = 4 \times 1.2/2.5 = 1.92$ rad/s.

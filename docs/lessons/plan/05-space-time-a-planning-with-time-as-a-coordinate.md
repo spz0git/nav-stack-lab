@@ -59,10 +59,3 @@ Q: What should the planner assume about people beyond the prediction horizon?
 A: There are two simple answers. The planner can assume they are not there, which is what the lab does by treating all times after the horizon as one. Or it can assume they are everywhere they could reach, which would block most of the map. Neither is right. A better model is an uncertainty that grows with time, which the planner treats as a soft cost. The speed planner's growing radius approximates this, and the space-time search does not.
 Q: Waiting costs 1.2 times a move. What happens at 1.0 and at 3.0?
 A: At 1.0, waiting costs the same as moving. The planner may then wait in place even when a detour of the same length would have made progress towards the goal, because ties are broken arbitrarily. At 3.0, the planner detours around people it could have waited for, and takes longer routes to avoid a one-second pause. The factor sets how much the mission prefers making progress to waiting.
-
-## Check yourself
-Q: $\Delta t = 0.25$ s. What does a diagonal move into a cell with inflation penalty 0.5 cost, using $\text{move cost} = \Delta t\sqrt{2} + 0.3\,\Delta t \cdot \text{penalty}$?
-Answer: 0.391
-Tolerance: 0.01
-Unit: s
-How: $0.25 \times 1.414 + 0.3 \times 0.25 \times 0.5 = 0.354 + 0.0375 = 0.39$ s, against $1.2 \times 0.25 = 0.30$ s for a wait

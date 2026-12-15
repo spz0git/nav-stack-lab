@@ -83,6 +83,7 @@ if (linkCfg) {
 requestAnimationFrame(loop);
 window.__an = {
   AN,
+  LEARN,
   anCompute,
   GLOSS,
   LESSON_TERMS,
@@ -97,6 +98,9 @@ window.__an = {
   setUIMode,
   openLesson,
   lessonBack,
+  lessonState,
+  lessonItem,
+  lessonMinutes,
   openChapter,
   chapterBack,
   get lessonOpen() {
@@ -178,6 +182,8 @@ window.__nav = {
   dynInfo,
   dynSlip,
   health: () => healthNow(null),
+  healthNow, // healthNow(frame): the lights of a replayed frame (tests/uitest.py)
+  REC,
   SENSORS,
   sensorOn,
   setSensor,

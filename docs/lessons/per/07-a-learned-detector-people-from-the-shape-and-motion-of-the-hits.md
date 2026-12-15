@@ -156,8 +156,3 @@ Q: The network was trained on L5 and L6 and tested on other seeds of the same le
 A: Different walls would not matter much, because the network learned local shape, motion and evidence, and nothing about the building as a whole. A different beam count would break it outright, because the filter widths are in beams, and on a 360-beam lidar a person spans three times as many beams as the network learned. Distribution shift is the main risk of a learned block. So is a kind of failure it never saw: if the pose estimate failed in a way unlike drift, the network would have no example of it. The lab can show only a mild shift, a new seed and the other level. A real deployment is tested on data from the actual sensor and site.
 Q: The learned detector has 8 185 parameters and the rule has one threshold. Which is easier to trust, and why does that matter here?
 A: The rule. Its failures are known (an unsettled map, a wrong pose) and you can see them. The network's failures are patterns in its weights that nobody reads. So when the industry moved to learned perception, it kept the rest of the pipeline open to inspection. The learned stage's mistakes show up as detections on the map and as health lights with reasons, and the tracker and planner downstream are unchanged. The end-to-end track of the next lessons shows only an outcome.
-
-## Check yourself
-Q: The first layer has 7 input channels, 24 output channels and a kernel of 7 beams. How many parameters does it have, weights and biases?
-Answer: 1200
-How: Each of the 24 filters has 7 × 7 = 49 weights and one bias, so the layer has 24 × 50 = 1 200.

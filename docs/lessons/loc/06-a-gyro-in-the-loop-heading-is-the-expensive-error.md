@@ -92,10 +92,3 @@ Q: The zero-velocity update averages the gyro while the robot stands still. What
 A: The estimate takes in whatever yaw rate the body really had, and from then on the odometry carries that as a bias. Before they trust a window as stationary, real drivers check that the accelerometer and the wheel encoders both report rest, and that the gyro's variance over the window is small.
 Q: With the biased gyro the EKF reached every goal with a small pose error. Why is that run still a failure?
 A: Nothing downstream can tell that the run was lucky. The planner's clearance margins, the lost guard and the replan-on-off-path rule all read the filter's $\sigma$, which is ten times too small. On a level with sparser beacons, the same filter drifts for metres while reporting centimetres, and the first warning is the collision.
-
-## Check yourself
-Q: A gyro with a bias of 0.5°/s, no correction. After 60 s of driving straight at 0.8 m/s, how far sideways is the dead-reckoned position off, using $e \approx v\,b\,t^2/2$ with $b$ in radians per second?
-Answer: 12.57
-Tolerance: 0.3
-Unit: m
-How: $b = 0.5$°/s $= 0.00873$ rad/s, so $e = 0.8 \times 0.00873 \times 60^2 / 2 = 0.8 \times 0.00873 \times 1800 = 12.6$ m

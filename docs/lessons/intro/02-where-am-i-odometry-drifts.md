@@ -13,8 +13,8 @@ $$e_\perp \approx d\,\delta\theta$$
 ## Try: Dead reckoning on noisy wheels
 cfg: {"sim":true,"level":2,"set":{"loc":"dr","map":"empty","misLoop":true},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"loc","plot":"pos"}
 Setup: L3 with an empty floor. The odometry has noise ×1 and calibration bias ×1, and the robot uses dead reckoning only. The Localize tab and the Position error plot open, and the laps start.
-See: Within seconds the two trails separate. The believed lap is drawn again and again on the same rectangle, while the true lap turns a little further about the middle of the floor every time round. The position error is 0.8 m at 40 s and about 5 m at 90 s; over the first two minutes the curve peaks at 5.5 m. Because the lap is closed, the error rises and falls as the robot goes round instead of growing steadily.
-Shows: The controller steers by the estimate, so the believed lap is always the rectangle the robot was asked to drive. The true lap is what the wheels' errors make of it. Nothing on the robot can see the gap, because the robot only knows its estimate. On seeds 1 to 4 the peak in the first two minutes is between 3.4 and 5.9 m.
+See: Within seconds the two trails separate. The believed lap is drawn again and again on the same rectangle, while the true lap turns a little further about the middle of the floor every time round. The position error is 0.8 m at 40 s and about 5 m at 90 s; over the first two minutes the curve peaks at 5.5 m. Because the lap is closed, the error rises and falls as the robot goes round instead of growing steadily. That is not a bound: left running, the error keeps wandering after about two minutes, and over ten minutes it reaches 15.5 m at this seed.
+Shows: The controller steers by the estimate, so the believed lap is always the rectangle the robot was asked to drive. The true lap is what the wheels' errors make of it. Nothing on the robot can see the gap, because the robot only knows its estimate. On seeds 7, 2, 3, 4 and 5 the peak in the first two minutes is between 3.4 and 6.8 m, and over ten minutes between 10.5 and 15.5 m.
 Look: map | Watch the two trails the robot leaves on the map.
 Predict: Watch the two trails for a minute. Which lap stays a neat rectangle?
 - The lap the robot believes it drives
@@ -30,7 +30,7 @@ Answer: 2
 ## Try: Calibrated wheels
 cfg: {"sim":true,"level":2,"set":{"loc":"dr","map":"empty","misLoop":true,"odoB":0},"goals":[[8,5.5],[16,5.5],[16,10.5],[8,10.5]],"tab":"sen","plot":"pos"}
 Setup: The same laps with the calibration bias at ×0 (Sensors tab, Odometry; the Sensors tab is in Advanced). Only the random noise is left.
-See: The true lap still wanders away from the believed one. Over the first two minutes the position error peaks at 2.6 m, against 5.5 m with the bias. On seeds 1 to 4 the peak is 1.7 to 4.1 m: never zero, and not always smaller than with the bias.
+See: The true lap still wanders away from the believed one. Over the first two minutes the position error peaks at 2.6 m, against 5.5 m with the bias. On seeds 7, 2, 3, 4 and 5 the peak is 2.6 to 4.1 m, against 3.4 to 6.8 m with the bias: never zero, and smaller than with the bias at each of the five.
 Shows: Calibration removes the bias, but not the noise. Random errors partly cancel, but never completely, and what is left still adds up. Dead reckoning alone always drifts. To stop the drift the robot needs something outside itself to measure against, which is the next lesson.
 Predict: With the bias removed, what does the true lap do?
 - It stays on the believed lap: no bias, no drift
@@ -46,10 +46,3 @@ Answer: 0
 ## Think about
 Q: The robot reports the same rectangle lap after lap. If you were standing on the floor, how could you tell that it is lost?
 A: Only by comparing it with something outside the robot: a mark on the floor, a wall it should be next to, or a sensor that measures position directly. The robot's own numbers agree with each other perfectly; that is exactly why dead reckoning cannot detect its own drift.
-
-## Check yourself
-Q: In the first experiment, read the Position error plot. What is the largest position error in the first two minutes?
-Answer: 5.5
-Tolerance: 0.5
-Unit: m
-How: The curve peaks at about 5.5 m between 90 and 100 s, then falls as the lap brings the robot back towards the middle. Seeds other than 7 peak elsewhere, between 3.4 and 5.9 m.

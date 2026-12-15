@@ -46,9 +46,3 @@ Q: Where do you see that the robot reached a goal?
 A: The goals count in the status strip goes up by one.
 Q: You want to change how the robot plans its path. Where do you go?
 A: Press Simulate, then open the Plan tab beside the map.
-
-## Check yourself
-Q: Before the run, the status strip shows the goals as 0 over a number. What is the number?
-Answer: 4
-Unit: goals
-How: The strip reads 0/4 on L1: four numbered goals, and the run is done when all four are reached.

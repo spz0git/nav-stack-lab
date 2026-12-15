@@ -51,6 +51,7 @@ function wsApply() {
   f.setAttribute('aria-expanded', String(!WS.dockOff));
   f.textContent = WS.dockOff ? '▴' : '▾';
   f.title = WS.dockOff ? 'Open the dock' : 'Fold the dock to its header';
+  telePlace();
 }
 // a taller dock when plots are added (desktop), up to what leaves the map about 300 px
 function wsEnsureDock(h) {
@@ -63,6 +64,29 @@ function wsEnsureDock(h) {
   wsApply();
   wsSave();
 }
+// Telemetry beside the settings (design critique 2026-12-15, finding 1): on the wide layout in Simulate the dock sits in
+// the right column, under the settings, and the map takes the stage's whole height. In Learn (the column holds the
+// lesson), in Analyze, with the panel hidden and on a narrow window it is under the map as before. The node moves; its
+// canvases, listeners and ids stay the same.
+const teleSideNow = () => wideUI() && !WS.inspOff && AN.mode === 'sim' && $('.layout').dataset.mode !== 'learn';
+function telePlace() {
+  const side = teleSideNow(),
+    dock = $('#dock'),
+    lay = $('.layout');
+  if (lay.classList.contains('tele-side') === side && (dock.parentElement.id === 'inspector') === side) return;
+  lay.classList.toggle('tele-side', side);
+  if (side) $('.console').insertAdjacentElement('afterend', dock);
+  else $('#simview').appendChild(dock);
+  if (S) drawPlot();
+}
+// In the column the dock's three parts do not fit side by side: Advanced shows one at a time
+let teleTab = 'plot';
+function teleTabSet(t) {
+  teleTab = t;
+  $('#dock').dataset.tab = t;
+  document.querySelectorAll('#tele-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+  if (S && t === 'plot') drawPlot();
+}
 function wsInspector(on) {
   WS.inspOff = !on;
   wsApply();
@@ -71,7 +95,7 @@ function wsInspector(on) {
 // The automatic dock height: whatever leaves the map canvas at 3:2, between 150 and 320 px (wide layout only)
 let dockAutoQ = 0;
 function wsDockAuto() {
-  if (!WS.dockAuto || !wideUI() || WS.dockOff || AN.mode !== 'sim') return;
+  if (!WS.dockAuto || !wideUI() || WS.dockOff || AN.mode !== 'sim' || teleSideNow()) return;
   const m = $('.mapwrap').getBoundingClientRect();
   if (!m.width) return;
   const want = Math.round(clamp(WS.dock + (m.height - m.width / 1.5), 150, 320));
@@ -166,6 +190,30 @@ $('#modesel').addEventListener('click', e => {
   const ro = new ResizeObserver(() => {
     if (!q) q = requestAnimationFrame(redraw);
   });
+  // where Telemetry sits follows the window's size and the mode (Simulate, Learn, Analyze)
+  addEventListener('resize', telePlace);
+  new MutationObserver(telePlace).observe($('.layout'), {attributes: true, attributeFilter: ['data-mode']});
+  new MutationObserver(telePlace).observe($('#simview'), {attributes: true, attributeFilter: ['hidden']});
+  {
+    const seg = document.createElement('span');
+    seg.className = 'seg sm';
+    seg.id = 'tele-tabs';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Telemetry shows');
+    seg.innerHTML = [
+      ['plot', 'Plot'],
+      ['log', 'Log'],
+      ['met', 'Metrics']
+    ]
+      .map(([t, n]) => `<button type="button" data-t="${t}" aria-pressed="${t === teleTab}">${n}</button>`)
+      .join('');
+    seg.onclick = e => {
+      const b = e.target.closest('button');
+      if (b) teleTabSet(b.dataset.t);
+    };
+    $('#dock .tele-title').appendChild(seg);
+    $('#dock').dataset.tab = teleTab;
+  }
   ro.observe($('.mapwrap'));
   ro.observe($('#plotcol'));
   ro.observe($('.stage'));

@@ -79,10 +79,3 @@ Q: Thirteen of the fourteen goals were dropped before the robot arrived. Is that
 A: No, the method is working as intended. A frontier is a place from which the robot expects to see something new, and most of the time it sees it on the way. The goal's whole cluster then stops bordering unknown space, and driving on to it would waste metres. A real stack makes the same check against the live map, a few times a second.
 Q: With RRT* the exploration stalls at 86 % with seven frontiers that cannot be reached. What would a real stack do?
 A: First find the cause. If the goal is unreachable, mark it and move on, as the lab does. If the planner is unreliable, change the planner: a sampling planner that fails in doorways is the wrong tool for a building. If the robot is physically wedged, recovery behaviours (back up, rotate, clear the costmap) come before any of this. Exploration only chooses where to go, and every layer below it still has to work.
-
-## Check yourself
-Q: A frontier of 300 cells lies 5 m away and scores $300 / (1 + 5) = 50$. At most how far away may a frontier of 80 cells be to beat it?
-Answer: 0.6
-Tolerance: 0.02
-Unit: m
-How: $80 / (1 + d) > 50 \Rightarrow 1 + d < 1.6 \Rightarrow d < 0.6$ m: the small one wins only when it is almost at the robot's feet

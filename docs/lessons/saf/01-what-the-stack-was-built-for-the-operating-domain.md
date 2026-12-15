@@ -59,10 +59,3 @@ Q: Six runs inside the domain were fine, or nearly. Has the inside been shown sa
 A: No. Six runs of one generated world are six samples from a domain that holds infinitely many worlds. Later lessons search the domain for the worlds where the stack fails, and turn runs into a rate with a confidence bound. Until then, the claim that the robot is safe inside the domain has only a little evidence behind it.
 Q: Fog moved the contacts on this world from one or two to between one and four depending on the seed. Should fog be inside the domain or outside?
 A: Someone has to decide this; the measurement cannot. It only says that the stack does worse in fog and is less predictable there. Leaving fog out of the domain makes the claim easier to defend. It also makes the operator responsible for keeping the robot out of fog, and this stack cannot help them, because it does not notice fog (lesson 3).
-
-## Check yourself
-Q: The robot is 0.6 m across. In an aisle of 1.4 m, with the particle filter's position error at 0.15 m and the tracker's cross-track error at 0.1 m, how much margin is left on the worse side, in metres?
-Answer: 0.15
-Tolerance: 0.01
-Unit: m
-How: When the robot is centred, the margin is $m = (1.4 - 0.6)/2 = 0.4$ m on each side. Both errors can push the robot the same way, so on the worse side they add up to $0.15 + 0.1 = 0.25$ m. That leaves $0.4 - 0.25 = 0.15$ m.

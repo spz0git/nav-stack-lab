@@ -56,10 +56,3 @@ Q: A stack measures 120 ms from camera exposure to steering command. What crosso
 A: The loop must keep at least 45° after the delay. Without delay, pure pursuit has 65°, so 20° = 0.35 rad may go to delay, and $\omega_c \le 0.35/0.12 \approx 2.9$ rad/s. At 15 m/s with $\omega_c = 2.2\,v/L_d$, that means a lookahead of at least 11 m. The measured latency sets the shortest lookahead the stack can use.
 Q: The delay margin chip is computed from the phase margin at one frequency. When is that misleading?
 A: It misleads when the phase crosses −180° at several frequencies, or when the magnitude stays near 0 dB over a range of frequencies. Then the first crossing is not the only one that matters, and a delay can bring a different part of the curve onto −1 first. $M_s$ catches those cases. Use the delay margin as the quick estimate and $M_s$ as the check.
-
-## Check yourself
-Q: A loop has 36° of phase margin at a crossover of 4 rad/s. What is its delay margin, in seconds?
-Answer: 0.157
-Tolerance: 0.01
-Unit: s
-How: $\text{PM} = 36° = 0.628$ rad; $\text{DM} = \text{PM}/\omega_c = 0.628/4 = 0.157$ s.

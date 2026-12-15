@@ -79,10 +79,3 @@ Q: With scripted people the contacts went from three to one or two; with reactin
 A: Mostly reacting, since people do not walk into robots. A planner that assumes they keep their velocity is too pessimistic, in a way that makes it swerve too much and then swerve back. For this reason the field moved from VO to reciprocal VO and ORCA, which assume the other party does half the work. Some stacks now learn that share from data.
 Q: The lab samples 77 velocities (76 forward, one slow reverse); ORCA solves a small linear program instead. What is the difference in practice?
 A: ORCA turns each cone into a half-plane constraint and finds the nearest allowed velocity exactly, in microseconds, for hundreds of neighbours. Sampling finds the nearest of a few dozen guesses, and it can miss a narrow gap between two cones. Sampling is easier to read and easier to combine with other costs, so DWA samples. With many neighbours you run the linear program.
-
-## Check yourself
-Q: A person 3 m ahead walks across at 1.2 m/s, the radii add to 0.75 m, the robot drives at 0.8 m/s straight at where they are now. The relative velocity has magnitude $\sqrt{0.8^2 + 1.2^2}$ and the ray passes at closest approach $3 \times 1.2 / \sqrt{0.8^2 + 1.2^2}$ m from the disc centre. Is the robot's velocity inside the cone? Answer with the closest approach in metres.
-Answer: 2.5
-Tolerance: 0.05
-Unit: m
-How: $|w| = \sqrt{0.64 + 1.44} = 1.44$ m/s. The closest approach of the ray to the centre is $|d| \sin(\text{angle between } d \text{ and } w) = 3 \times (1.2 / 1.44) = 2.5$ m, more than $R = 0.75$. The person will have crossed before the robot arrives, so the velocity is outside the cone.

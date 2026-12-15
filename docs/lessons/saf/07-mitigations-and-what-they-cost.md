@@ -82,10 +82,3 @@ Q: People walked into the robot stopped by the brake. Is that the robot's fault?
 A: The lab does not count it as the robot's impact, and a standard would not either if the robot was stationary and visible. It is still a contact that the robot's behaviour made possible, because the robot stopped in a person's path. A better reaction would stop earlier where it can, or back off. The hazard analysis (lesson 2) has to list "stops where a person walks into it" as a hazard of its own.
 Q: How would you decide whether to ship the radar brake?
 A: Rerun the scenario set with it (lesson 5). In each part of the domain, count the contacts it removes and the ones it adds, with their classes, the time spent stopped, and the stops for nothing. In fog it removes every strike, for a few seconds of stops a run. In clear air it costs time and does little. The numbers support shipping it with a monitor that switches it on in fog, and saying so in the safety case. They do not support having it on all the time, or leaving it out.
-
-## Check yourself
-Q: A brake reads an echo 2.3 m ahead closing at 2.0 m/s; the body's front is 0.3 m ahead of the radar. What is the time to contact, in seconds?
-Answer: 1
-Tolerance: 0.01
-Unit: s
-How: $(2.3 - 0.3) / 2.0 = 1.0$ s. With a threshold of 1 s the brake is right at the edge, and it stops on the next scan if the echo keeps closing.

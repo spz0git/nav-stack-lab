@@ -29,7 +29,7 @@ Answer: 2
 cfg: {"sim":true,"level":3,"layers":{"ghost":false},"tab":"view"}
 Setup: The same run with the true-map outline switched off (Layers tab), so the map shows only what the robot believes.
 See: Walls end where the lidar stopped seeing them, and unseen rooms are blank grey. The planner still plans through grey space. When a wall turns up across the planned path, the event log reads “Replan (path blocked)” and the path bends around it: three times on this run, at 4, 13 and 31 s.
-Shows: This is what the planner sees. Here it treats unknown cells as free: it is optimistic, plans through rooms it has not seen and corrects itself when a wall appears. On seeds 1 to 4 that happens two to four times per run. The next lesson turns the map into the costs the planner actually uses.
+Shows: This is what the planner sees. Here it treats unknown cells as free: it is optimistic, plans through rooms it has not seen and corrects itself when a wall appears. On seeds 7, 2, 3, 4 and 5 the planner replans three or four times per run. The next lesson turns the map into the costs the planner actually uses.
 Look: log | Watch the event log as the robot drives.
 Predict: What does the planner do with the grey, unknown cells?
 - It treats them as free, plans through them, and replans when a wall appears
@@ -45,10 +45,3 @@ Answer: 0
 ## Think about
 Q: Why does a wall look slightly thicker in places the robot saw it from several angles?
 A: The cells are 0.1 m, and a beam's end is rounded to the cell it falls in. Beams that hit the same wall from different angles end in slightly different cells, so the dark line is one or two cells thick. That comes from cutting the floor into cells, not from the lidar's noise, which is only about 2 cm.
-
-## Check yourself
-Q: In the first experiment, what does Floor seen in the Metrics list read when the mission completes?
-Answer: 96
-Tolerance: 2
-Unit: %
-How: Floor seen reaches 96 % at 67 s, when the last goal is reached. The 4 % left is floor no beam has reached.

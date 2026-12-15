@@ -55,10 +55,3 @@ Q: The radius formula shrinks with n. What goes wrong if it is held fixed at 1.5
 A: Nothing in the limit. But every iteration then has to examine every node within 1.5 m, and the number of those nodes grows linearly with the tree. The cost per iteration then grows with $n$ instead of with $\log n$. The shrinking radius keeps enough neighbours for the path to converge, and few enough for the planner to stay fast.
 Q: Ten seeds give first legs between 8.3 and 15.3 m. What single number would you report?
 A: Not the mean. The median, and the share of seeds within 10 % of the grid optimum, tell you what a user will experience. The worst case is what a safety argument needs. Any of these is better than the number from whichever seed you happened to run.
-
-## Check yourself
-Q: The tree holds $n = 800$ nodes. What is the rewiring radius $r = \min\bigl(8\sqrt{\ln n / n},\ 1.5\ \text{m}\bigr)$?
-Answer: 0.731
-Tolerance: 0.015
-Unit: m
-How: $\ln 800 = 6.685$; $6.685/800 = 0.008356$; $\sqrt{0.008356} = 0.0914$; $\times\, 8 = 0.73$ m, below the 1.5 m cap

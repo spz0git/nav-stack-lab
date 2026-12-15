@@ -28,7 +28,7 @@ Answer: 1
 ## Try: The default band, 0.6 m
 cfg: {"sim":true,"level":1,"layers":{"cost":true},"tab":"per"}
 Setup: The same floor with the band back at its default, 0.6 m. The tint now fills most of each aisle, leaving a clear channel down the middle.
-See: The paths run down the clear channels and enter the tint only at corners. They are 8.6, 13.0, 12.9 and 26.1 m long, 3 % longer in total, and the mission takes 78.3 s instead of 76.0 s. The Wall clearance ends at 0.27 m, more than three times the gap without a band.
+See: The paths stay in the clear channel for most of each leg but cross the tint on every leg (1.4 to 5.7 m per path). They are 8.6, 13.0, 12.9 and 26.1 m long, 3 % longer in total, and the mission takes 78.3 s instead of 76.0 s. The Wall clearance ends at 0.27 m, more than three times the gap without a band.
 Shows: The band buys distance from the shelves for a few extra metres of driving. It is a preference, not a rule: where a detour would cost more than the penalty, the path still cuts into the band, which is why the closest pass is at a corner.
 Look: map | Watch how close the planned path passes to the shelves on the map.
 Predict: With the default band, how does the closest pass to a shelf compare?
@@ -45,10 +45,3 @@ Answer: 2
 ## Think about
 Q: Why not make every cell within 1 m of a shelf lethal, to be safe?
 A: Many aisles are less than 2 m wide, so no cell in them would be allowed and the planner would find no path. Lethal cells are a hard rule for what the robot's body cannot do; the band is a soft preference that gives way when it has to. Keeping the two separate lets the robot use narrow aisles and still prefer wide ones.
-
-## Check yourself
-Q: In the first experiment (no band), what does Wall clearance read at the end of the mission?
-Answer: 0.08
-Tolerance: 0.02
-Unit: m
-How: 0.08 m: the robot's body came within 8 cm of a shelf. With the default band it was 0.27 m.

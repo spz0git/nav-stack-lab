@@ -48,6 +48,8 @@ function recFrame() {
       mpcIt: S.mpcStats ? S.mpcStats.it : null,
       mpcJ: S.mpcStats ? S.mpcStats.J : null,
       nees: S.nees.length ? S.nees[S.nees.length - 1] : null,
+      neesN: S.nees.length,
+      neesM: neesMean(S.nees), // the 20 s mean the Health light tests (the single sample above is what the plot shows)
       sm: S.sm ? S.sm.rms : null,
       loops: S.pg ? S.pg.loops : null,
       mapAcc: P.per === 'mapping' ? mapAgree() : null,

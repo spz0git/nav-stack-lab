@@ -55,10 +55,3 @@ Q: The repulsion from the robot has a longer reach ($B = 0.5$ m) than from anoth
 A: It makes the reactive people give the robot more room than they give each other, which lowers the contact count for every planner, including the one that ignores them. Shrink it to 0.35 and the "ignore" run collects more contacts. The ranking of the planners probably stays the same, but their scores change. Every constant in a pedestrian model is also a constant in your benchmark.
 Q: Why cap the speed at $1.3\,v_0$?
 A: When two bodies overlap, which happens at every near miss, the exponential pushes can fling a person away at several metres per second. The cap keeps the speed to a brisk walk, which is how fast people actually move when they sidestep.
-
-## Check yourself
-Q: Two people of radius 0.25 m are 0.6 m apart centre to centre, with $A = 2$ and $B = 0.35$ m. What is the magnitude of the repulsion $A \exp\bigl((r_i + r_j - d)/B\bigr)$ between them?
-Answer: 1.503
-Tolerance: 0.03
-Unit: m/s²
-How: $(0.25 + 0.25 - 0.6)/0.35 = -0.286$; $2 \times e^{-0.286} = 2 \times 0.751 = 1.50$

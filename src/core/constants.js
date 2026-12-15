@@ -24,6 +24,11 @@ const RES = 0.1,
 // the learned people detector (core/agents.js): the channels per beam a detector trained now sees, the probability
 // above which a beam is a person's and the fewest beams of a detection, for a model that does not carry its own (a
 // model of six channels, trained without the map, keeps its old 0.6 and two beams)
+// the consistency test (core/localization.js neesMean): NEES is sampled every 0.2 s (4 ticks of DT) into S.nees, which keeps
+// the last NEES_WIN of them (20 s); the status strip, the Runs record and the Health "Consistency" check flag a mean above
+// NEES_FLAG, the 95 % point of χ² with 3 degrees of freedom (7.81). NEES is dimensionless; simulation only.
+const NEES_WIN = 100,
+  NEES_FLAG = 7.8;
 const DET_CH = 7,
   DET_THR = 0.8,
   DET_MIN = 1;

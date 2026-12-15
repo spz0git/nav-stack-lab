@@ -78,10 +78,3 @@ Q: The MPC reads $v_y$ and $r$ from the simulator. What would a real car use?
 A: The yaw rate comes from a gyro, which every car with stability control has. The lateral velocity is not measured directly. It is estimated from the gyro, a lateral accelerometer and the wheel speeds through a model like this one (a sideslip observer), or taken from a dual-antenna GNSS. The error in that estimate enters the MPC as model error, so production controllers often rely mostly on r and give the sideslip state a low weight.
 Q: Hybrid A* plans the slalom with arcs down to 1.17 m. Is that plan feasible at 3.5 m/s?
 A: No. Those arcs at that speed need $3.5^2/1.17 = 10.5$ m/s², more than four times $\mu g$ here, and no tyre could give that. The MPC gets through because it does not follow the plan exactly. It cuts the arcs, within the obstacle constraints. A planner for speed needs a curvature limit from the grip, $\kappa \le \mu g/v^2$, or a search over the dynamic model. The MPC can only make the best of the plan it is given.
-
-## Check yourself
-Q: The slippery-floor car ($L = 0.6$ m, $K_{us} = 0.0875$ rad/(m/s²)) at 3.5 m/s holds a steady steering angle of 10°. What yaw rate $r = \delta\,v/(L + K_{us}v^2)$ results, in rad/s?
-Answer: 0.365
-Tolerance: 0.01
-Unit: rad/s
-How: $L + K_{us}v^2 = 0.6 + 0.0875 \times 12.25 = 1.672$ m, so $r/\delta = 3.5/1.672 = 2.093$ 1/s. With $\delta = 10° = 0.1745$ rad, $r = 2.093 \times 0.1745 = 0.365$ rad/s.

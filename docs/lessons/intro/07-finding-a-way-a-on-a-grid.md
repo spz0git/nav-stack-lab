@@ -30,7 +30,7 @@ Answer: 0
 ## Try: A*, ε = 3
 cfg: {"sim":true,"level":1,"set":{"eps":3},"tab":"plan","layers":{"search":true},"searchStep":true}
 Setup: The same floor with the guess weighted by 3.
-See: The explored cells now form a narrow strip along the route. The four searches expand 1 117, 1 139, 118 and 626 cells, up to 14 times fewer than with ε = 1. The paths are 8.5, 12.5, 12.9 and 26.1 m, within a few percent of the careful ones, and the mission completes at 77.6 s.
+See: On the two long legs (goals 3 and 4) the explored cells now form a narrow strip along the route; on the first two goals the search still spreads wide. The four searches expand 1 117, 1 139, 118 and 626 cells, up to 14 times fewer than with ε = 1. The paths are 8.5, 12.5, 12.9 and 26.1 m, within a few percent of the careful ones, and the mission completes at 77.6 s.
 Shows: In a warehouse, heading towards the goal is almost always right, so the greedy search loses almost nothing. In a maze, where the direction of the goal leads into dead ends, the same weight can return a clearly worse path. The guarantee is “at most three times the cheapest”, not “the same”.
 Predict: With ε = 3, how many cells will A* expand compared with ε = 1?
 - Fewer: it heads for the goal and skips most side aisles
@@ -46,10 +46,3 @@ Answer: 1
 ## Think about
 Q: When would A* expand every reachable cell of the map?
 A: When the goal cannot be reached. A* can only say “no path” after it has tried everything it could reach. That is why real planners cap the search or check first that the goal is reachable.
-
-## Check yourself
-Q: In the first experiment, before you press Run, what does Search effort read for the first path?
-Answer: 1258
-Tolerance: 10
-Unit: expansions
-How: 1 258 expansions for the 8.6 m path to goal 1. With ε = 3 the same path costs 1 117 expansions; the savings are much larger on the long legs.

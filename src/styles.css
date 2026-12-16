@@ -6445,6 +6445,17 @@ article.chapter .notes-table td button.try {
 #tour-bar .tb-skip {
   order: 4;
 }
+#tour-bar .tb-video {
+  order: 2;
+  margin-right: 4px;
+  color: var(--accent);
+  font-size: var(--fs-small);
+  text-decoration: underline;
+}
+.vm-item:is(a) {
+  color: inherit;
+  text-decoration: none;
+}
 /* after a click on the dimmed page: the label's last line reads as a message, and Skip is ringed */
 #tour-bar.nudge ~ .showme-label .sm-close {
   font-size: var(--fs-read);

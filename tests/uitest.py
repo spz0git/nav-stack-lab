@@ -897,6 +897,7 @@ TOUR_M=r"""() => { const bar=document.querySelector('#tour-bar'); if(!bar) retur
     tr:cs.transitionDuration, an:cs.animationName, top:bar.classList.contains('top'), hintHidden:document.querySelector('#firstrun').hidden}; }"""
 TOUR_SNAP=r"""() => { const N=window.__nav; return JSON.stringify([N.P,N.LV.id,N.S.t,N.running,N.level(),location.hash,[...document.querySelectorAll('#modesel button')].map(b=>b.getAttribute('aria-pressed')),N.S.goals&&N.S.goals.length]); }"""
 TOUR_KEY="nav-stack-lab.tour"
+VIDEOS_URL='https://spz0git.github.io/nav-stack-lab/videos/'
 TOUR_CLOSE='The page waits while the tour runs. Skip (or Esc) ends it.'
 TOUR_NUDGE='The page is paused for the tour. Press Skip to use it now, or Next to see the rest.'
 TOUR_SAY=['The map:','Run starts','The status strip','Telemetry plots','The tabs Localize','Simulate and Learn switch','The Learn column is behind the Learn button','Layers chooses']
@@ -924,6 +925,8 @@ async def tourlive(p,watch):
             check(m['role']=='region' and m['aria']=='Tour' and m['pos']=='fixed' and m['z']=='72' and m['tabi']=='-1' and not m['inert'],f's20 r8, r10, r18: the bar is a fixed region "Tour", z 72, tabindex -1, nothing inert')
             check(m['tr'] in ('0s','') and m['an']=='none',f's20 r22: no transition ({m["tr"]}) or animation ({m["an"]}) on the bar')
             check(m['hintHidden'] and await st(pg,'nav-stack-lab.firstrun') is None,f's20 r15: the first-run hint is hidden while the tour runs, its stored value untouched')
+            vid=await pg.evaluate("(()=>{const a=document.querySelector('#tour-bar .tb-video'); if(!a) return null; const r=a.getBoundingClientRect(); return [a.hidden,a.getAttribute('href'),a.target,a.rel,r.width>0&&r.height>0]})()")
+            check(vid and vid[0] is False and vid[1]==VIDEOS_URL and vid[2]=='_blank' and 'noopener' in vid[3] and vid[4],f'feedback: step 1 offers the intro videos in the bar, a link to the site in a new tab ({vid})')
             for k in range(8):
                 m=await pg.evaluate(TOUR_M)
                 ok_txt=m['step']==f'Tour · Step {k+1} of 8' and m['label'] and m['live'].startswith(f'Step {k+1} of 8. ') and m['closing']==TOUR_CLOSE and (m['head'].startswith('Welcome to Nav Stack Lab.') if k==0 else m['head']=='')
@@ -935,6 +938,7 @@ async def tourlive(p,watch):
                 else: check(m['q'] and [b[0] for b in m['btns']]==['Back','Don’t show again','Show every time'] and (bh<=96 if narrow else bh<=56) and not m['qIn'] and m['qText']=='Show this tour the next time you open the page?' and m['live'].endswith(' Show this tour the next time you open the page?'),f's20 r8, s21 r1: {w} px step 8: the question is in the label (not the bar), the buttons {[b[0] for b in m["btns"]]}, bar {m["bar"]["w"]:.0f} × {bh:.0f} px')
                 if narrow: check(all(b[2]>=44 and b[3]>=44 for b in m['btns']),f's20 r8: {w} px step {k+1}: every button is at least 44 × 44 px ({[(b[2],b[3]) for b in m["btns"]]})')
                 if k==0 and narrow and m['vp'][0]==375 and scheme=='light': pass
+                if k>0: check(await pg.evaluate("document.querySelector('#tour-bar .tb-video').hidden"),f'feedback: step {k+1} does not show the videos link')
                 if k<7: await pg.click('.tb-next'); await pg.wait_for_timeout(230)
             m=await pg.evaluate(TOUR_M)
             check(m['active']=='bar' and m['note']=='' ,f's20 r18: on step 8 focus is on the bar, not on a choice ({m["active"]!r}); with storage no note')
@@ -1012,6 +1016,8 @@ async def tourlive(p,watch):
     await pg.click('#tg-view'); await pg.wait_for_timeout(100)
     items=await pg.evaluate("""() => { const m=document.querySelector('#viewmenu'), h=[...m.querySelectorAll('.vm-h')].find(x=>x.textContent==='Help'), a=[]; for(let e=h.nextElementSibling;e;e=e.nextElementSibling) a.push(e.id); const p=document.querySelector('#vm-tourpref');
       return {ids:a, pressed:p.getAttribute('aria-pressed'), val:p.querySelector('span').textContent, name:p.querySelector('b').textContent, tour:document.querySelector('#vm-tour b').textContent+' / '+document.querySelector('#vm-tour span').textContent}; }""")
+    vm=await pg.evaluate("(()=>{const a=document.querySelector('#vm-videos'); return a&&[a.tagName,a.getAttribute('href'),a.target,a.querySelector('b').textContent]})()")
+    check(vm==['A',VIDEOS_URL,'_blank','Watch the intro videos'],f'feedback: View → Help links to the intro videos in a new tab ({vm})')
     check(items['ids'][0]=='vm-tour' and items['tour']=='Take the tour / 8 steps' and 'vm-tourpref' in items['ids'] and items['pressed']=='false' and items['val']=='Off' and items['name']=='Show the tour when the page opens',f's21 r4, r5: Help lists {items["ids"]}; the row reads {items["name"]!r}: {items["val"]}, aria-pressed {items["pressed"]}')
     await pg.click('#vm-tourpref'); await pg.wait_for_timeout(100)
     v=await pg.evaluate("[document.querySelector('#vm-tourpref').getAttribute('aria-pressed'),document.querySelector('#vm-tourpref span').textContent]")

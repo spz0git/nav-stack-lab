@@ -10,6 +10,8 @@ Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
   "Tour · Step 1 of 8", and each step says the page waits until the tour ends. Clicking the page during the tour no longer
   seems to do nothing: the step says the page is paused and points at Skip.
 - The map's tools are described as being in its top-left corner, which is where they are on a phone too.
+- Two short intro videos, about a minute each with captions: a first run, and how changing one setting changes the
+  robot's path. Open them from the tour's first step ("Prefer a video?") or View → Help → Watch the intro videos.
 
 ## v90 · 2026-12-15
 

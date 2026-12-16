@@ -3,10 +3,13 @@
    areas, in order), one at a time, drawn by the Show me engine (ui/showme.js) in its "keep" form, with a bar of Back, Next
    and Skip. A bare open of the page starts it unless the stored choice is 'off'; step 8 asks "Don't show again" or "Show
    every time". It changes no setting, level or run, and holds no copy of the areas' texts. Esc is Skip; nothing traps focus.
-   The bar says "Tour", step 1 opens with a welcome line, and a click on the dimmed page says it is paused and points at Skip.
+   The bar says "Tour", step 1 opens with a welcome line and offers the intro videos, and a click on the dimmed page says it
+   is paused and points at Skip.
    Storage: nav-stack-lab.tour = 'off' | 'every' (absent = not chosen = due).
    ============================================================ */
 const TOUR_KEY = 'nav-stack-lab.tour';
+// the intro videos (tools/record-videos.mjs), on the project's site: a link, not a request; the View menu's Help has it too
+const VIDEOS_URL = 'https://spz0git.github.io/nav-stack-lab/videos/';
 const TOUR_LESSON = 'intro:11'; // "Find your way around"
 const TOUR_NOTE = 'This browser can’t remember your choice, so the tour shows each time you open the page.';
 const TOUR_ASK = 'Show this tour the next time you open the page?';
@@ -56,6 +59,7 @@ function tourBarBuild() {
   bar.tabIndex = -1;
   bar.innerHTML =
     `<span class="tb-step"></span>` +
+    `<a class="tb-video" href="${VIDEOS_URL}" target="_blank" rel="noopener">Prefer a video?</a>` +
     `<span class="tb-btns"><button type="button" class="btn tb-back">Back</button><button type="button" class="btn primary tb-next">Next</button>` +
     `<button type="button" class="btn primary tb-off" hidden>Don’t show again</button><button type="button" class="btn tb-every" hidden>Show every time</button></span>` +
     `<button type="button" class="btn tb-skip">Skip</button>`;
@@ -77,6 +81,7 @@ function tourBarSet(moved) {
   next.hidden = last;
   q('.tb-off').hidden = q('.tb-every').hidden = !last;
   q('.tb-skip').hidden = last;
+  q('.tb-video').hidden = T.i !== 0; // step 1 only: the welcome
   if (last && moved) bar.focus({preventScroll: true});
   else if (a && bar.contains(a) && (a.disabled || a.hidden)) next.focus({preventScroll: true});
 }

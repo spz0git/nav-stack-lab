@@ -107,7 +107,7 @@ function vmMark() {
   m.hidden = true;
   m.setAttribute('role', 'dialog');
   m.setAttribute('aria-label', 'View');
-  m.innerHTML = `<p class="vm-h">Show</p><div class="vm-tg"></div><p class="vm-h">Layouts</p>${PRESETS.map(([id, name, sub]) => `<button type="button" class="vm-item" data-preset="${id}"><b>${name}<i class="vm-cur">current</i></b><span>${sub}</span></button>`).join('')}<p class="vm-h">Help</p><button type="button" class="vm-item" id="vm-tour"><b>Take the tour</b><span>8 steps</span></button><button type="button" class="vm-item" id="vm-tourpref" aria-pressed="true"><b>Show the tour when the page opens</b><span>On</span></button><button type="button" class="vm-item" id="vm-keys"><b>Keyboard shortcuts</b><span>?</span></button>`;
+  m.innerHTML = `<p class="vm-h">Show</p><div class="vm-tg"></div><p class="vm-h">Layouts</p>${PRESETS.map(([id, name, sub]) => `<button type="button" class="vm-item" data-preset="${id}"><b>${name}<i class="vm-cur">current</i></b><span>${sub}</span></button>`).join('')}<p class="vm-h">Help</p><button type="button" class="vm-item" id="vm-tour"><b>Take the tour</b><span>8 steps</span></button><a class="vm-item" id="vm-videos" href="${VIDEOS_URL}" target="_blank" rel="noopener"><b>Watch the intro videos</b><span>Two short clips, on the project’s site</span></a><button type="button" class="vm-item" id="vm-tourpref" aria-pressed="true"><b>Show the tour when the page opens</b><span>On</span></button><button type="button" class="vm-item" id="vm-keys"><b>Keyboard shortcuts</b><span>?</span></button>`;
   // the level switch (ui/workspace.js setLevel): in the app bar beside View, and as a row of View's Show
   const adv = document.createElement('button');
   adv.type = 'button';
@@ -171,6 +171,7 @@ function vmMark() {
     tourStart({opener: $('#vm-tour')});
   };
   $('#vm-tourpref').onclick = tourPrefToggle;
+  $('#vm-videos').addEventListener('click', close);
   $('#vm-keys').onclick = () => {
     close();
     showKeys();

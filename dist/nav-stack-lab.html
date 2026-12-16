@@ -6480,6 +6480,17 @@ article.chapter .notes-table td button.try {
 #tour-bar .tb-skip {
   order: 4;
 }
+#tour-bar .tb-video {
+  order: 2;
+  margin-right: 4px;
+  color: var(--accent);
+  font-size: var(--fs-small);
+  text-decoration: underline;
+}
+.vm-item:is(a) {
+  color: inherit;
+  text-decoration: none;
+}
 /* after a click on the dimmed page: the label's last line reads as a message, and Skip is ringed */
 #tour-bar.nudge ~ .showme-label .sm-close {
   font-size: var(--fs-read);
@@ -31671,10 +31682,13 @@ function showMeStart(name, opener, find, backLabel, opts) {
    areas, in order), one at a time, drawn by the Show me engine (ui/showme.js) in its "keep" form, with a bar of Back, Next
    and Skip. A bare open of the page starts it unless the stored choice is 'off'; step 8 asks "Don't show again" or "Show
    every time". It changes no setting, level or run, and holds no copy of the areas' texts. Esc is Skip; nothing traps focus.
-   The bar says "Tour", step 1 opens with a welcome line, and a click on the dimmed page says it is paused and points at Skip.
+   The bar says "Tour", step 1 opens with a welcome line and offers the intro videos, and a click on the dimmed page says it
+   is paused and points at Skip.
    Storage: nav-stack-lab.tour = 'off' | 'every' (absent = not chosen = due).
    ============================================================ */
 const TOUR_KEY = 'nav-stack-lab.tour';
+// the intro videos (tools/record-videos.mjs), on the project's site: a link, not a request; the View menu's Help has it too
+const VIDEOS_URL = 'https://spz0git.github.io/nav-stack-lab/videos/';
 const TOUR_LESSON = 'intro:11'; // "Find your way around"
 const TOUR_NOTE = 'This browser can’t remember your choice, so the tour shows each time you open the page.';
 const TOUR_ASK = 'Show this tour the next time you open the page?';
@@ -31724,6 +31738,7 @@ function tourBarBuild() {
   bar.tabIndex = -1;
   bar.innerHTML =
     `<span class="tb-step"></span>` +
+    `<a class="tb-video" href="${VIDEOS_URL}" target="_blank" rel="noopener">Prefer a video?</a>` +
     `<span class="tb-btns"><button type="button" class="btn tb-back">Back</button><button type="button" class="btn primary tb-next">Next</button>` +
     `<button type="button" class="btn primary tb-off" hidden>Don’t show again</button><button type="button" class="btn tb-every" hidden>Show every time</button></span>` +
     `<button type="button" class="btn tb-skip">Skip</button>`;
@@ -31745,6 +31760,7 @@ function tourBarSet(moved) {
   next.hidden = last;
   q('.tb-off').hidden = q('.tb-every').hidden = !last;
   q('.tb-skip').hidden = last;
+  q('.tb-video').hidden = T.i !== 0; // step 1 only: the welcome
   if (last && moved) bar.focus({preventScroll: true});
   else if (a && bar.contains(a) && (a.disabled || a.hidden)) next.focus({preventScroll: true});
 }
@@ -42342,7 +42358,7 @@ function vmMark() {
   m.hidden = true;
   m.setAttribute('role', 'dialog');
   m.setAttribute('aria-label', 'View');
-  m.innerHTML = `<p class="vm-h">Show</p><div class="vm-tg"></div><p class="vm-h">Layouts</p>${PRESETS.map(([id, name, sub]) => `<button type="button" class="vm-item" data-preset="${id}"><b>${name}<i class="vm-cur">current</i></b><span>${sub}</span></button>`).join('')}<p class="vm-h">Help</p><button type="button" class="vm-item" id="vm-tour"><b>Take the tour</b><span>8 steps</span></button><button type="button" class="vm-item" id="vm-tourpref" aria-pressed="true"><b>Show the tour when the page opens</b><span>On</span></button><button type="button" class="vm-item" id="vm-keys"><b>Keyboard shortcuts</b><span>?</span></button>`;
+  m.innerHTML = `<p class="vm-h">Show</p><div class="vm-tg"></div><p class="vm-h">Layouts</p>${PRESETS.map(([id, name, sub]) => `<button type="button" class="vm-item" data-preset="${id}"><b>${name}<i class="vm-cur">current</i></b><span>${sub}</span></button>`).join('')}<p class="vm-h">Help</p><button type="button" class="vm-item" id="vm-tour"><b>Take the tour</b><span>8 steps</span></button><a class="vm-item" id="vm-videos" href="${VIDEOS_URL}" target="_blank" rel="noopener"><b>Watch the intro videos</b><span>Two short clips, on the project’s site</span></a><button type="button" class="vm-item" id="vm-tourpref" aria-pressed="true"><b>Show the tour when the page opens</b><span>On</span></button><button type="button" class="vm-item" id="vm-keys"><b>Keyboard shortcuts</b><span>?</span></button>`;
   // the level switch (ui/workspace.js setLevel): in the app bar beside View, and as a row of View's Show
   const adv = document.createElement('button');
   adv.type = 'button';
@@ -42406,6 +42422,7 @@ function vmMark() {
     tourStart({opener: $('#vm-tour')});
   };
   $('#vm-tourpref').onclick = tourPrefToggle;
+  $('#vm-videos').addEventListener('click', close);
   $('#vm-keys').onclick = () => {
     close();
     showKeys();

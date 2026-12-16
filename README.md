@@ -8,6 +8,12 @@ repository, deployed on every merge. To keep a copy, download [`dist/nav-stack-l
 (or the file attached to the [latest release](https://github.com/spz0git/nav-stack-lab/releases/latest)) and open it
 in a browser; it works without a network.
 
+**New here?** Two short videos, about a minute each, with captions and no sound: a first run, and how changing one
+setting changes the robot's path. [Watch the intro videos](https://spz0git.github.io/nav-stack-lab/videos/).
+
+<a href="https://spz0git.github.io/nav-stack-lab/videos/"><img src="docs/videos/intro-1-first-run.jpg" width="49%" alt="Video 1: your first run"></a>
+<a href="https://spz0git.github.io/nav-stack-lab/videos/"><img src="docs/videos/intro-2-change-a-setting.jpg" width="49%" alt="Video 2: change one setting, watch the path change"></a>
+
 ![The busy floor level: a particle filter tracks the robot while the speed planner yields to people](docs/readme/hero.png)
 
 ## What it does

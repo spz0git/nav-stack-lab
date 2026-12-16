@@ -3,12 +3,17 @@
    areas, in order), one at a time, drawn by the Show me engine (ui/showme.js) in its "keep" form, with a bar of Back, Next
    and Skip. A bare open of the page starts it unless the stored choice is 'off'; step 8 asks "Don't show again" or "Show
    every time". It changes no setting, level or run, and holds no copy of the areas' texts. Esc is Skip; nothing traps focus.
+   The bar says "Tour", step 1 opens with a welcome line, and a click on the dimmed page says it is paused and points at Skip.
    Storage: nav-stack-lab.tour = 'off' | 'every' (absent = not chosen = due).
    ============================================================ */
 const TOUR_KEY = 'nav-stack-lab.tour';
 const TOUR_LESSON = 'intro:11'; // "Find your way around"
 const TOUR_NOTE = 'This browser can’t remember your choice, so the tour shows each time you open the page.';
 const TOUR_ASK = 'Show this tour the next time you open the page?';
+// step 1 says it is a tour; every step says the page waits; a click on the dim says it louder (the page is not broken)
+const tourHead = n => `Welcome to Nav Stack Lab. This is a quick tour of the screen, in ${n} steps.`;
+const TOUR_CLOSE = 'The page waits while the tour runs. Skip (or Esc) ends it.';
+const TOUR_NUDGE = 'The page is paused for the tour. Press Skip to use it now, or Next to see the rest.';
 const tourBare = location.hash === ''; // read before any code writes a hash: only a bare open starts the tour
 let tourOn = null; // {steps, i, opener, bar, ...} while it runs
 let tourMem = null; // the choice when the browser cannot store it (this visit only)
@@ -67,7 +72,7 @@ function tourBarSet(moved) {
     back = q('.tb-back'),
     next = q('.tb-next'),
     a = document.activeElement; // before a button is disabled or hidden: the browser may then drop focus
-  q('.tb-step').textContent = `Step ${T.i + 1} of ${n}`;
+  q('.tb-step').textContent = `Tour · Step ${T.i + 1} of ${n}`;
   back.disabled = T.i === 0;
   next.hidden = last;
   q('.tb-off').hidden = q('.tb-every').hidden = !last;
@@ -106,10 +111,14 @@ function tourGo(i, moved) {
   T.view = null;
   tourBarSet(moved);
   T.swap = true; // the engine closes the step before it, which is not the tour closing
+  const head = i === 0 ? tourHead(n) : '';
   showMeStart(T.steps[i], null, () => null, '', {
     keep: true,
-    closing: 'Press Esc to skip the tour.',
-    live: say => `Step ${i + 1} of ${n}. ${say}` + (i === n - 1 ? ' ' + TOUR_ASK + (T.store ? '' : ' ' + TOUR_NOTE) : ''),
+    head,
+    closing: T.nudged ? TOUR_NUDGE : TOUR_CLOSE,
+    onDim: tourNudge,
+    live: say =>
+      `Step ${i + 1} of ${n}. ${head ? head + ' ' : ''}${say}` + (i === n - 1 ? ' ' + TOUR_ASK + (T.store ? '' : ' ' + TOUR_NOTE) : ''),
     view: pass => (pass && T.view) || {top: 0, bottom: 0},
     // step 8's question (and the no-storage note) sit in the label, so the bar stays one short row
     extra: i === n - 1 ? [['tb-q', TOUR_ASK], ...(T.store ? [] : [['tb-note', TOUR_NOTE]])] : null,
@@ -119,6 +128,17 @@ function tourGo(i, moved) {
     }
   });
   T.swap = false;
+}
+// a click on the dim: the label's last line and the bar say the page is paused, and stay so for the rest of the tour
+function tourNudge() {
+  const T = tourOn;
+  if (!T || !showMeOn) return;
+  T.nudged = true;
+  T.bar.classList.add('nudge');
+  const c = showMeOn.nodes[1].querySelector('.sm-close');
+  if (c) c.textContent = TOUR_NUDGE;
+  if (showMeOn.place) showMeOn.place();
+  tourLive(TOUR_NUDGE);
 }
 const tourReplace = () => {
   const T = tourOn;
@@ -191,6 +211,7 @@ function tourStart(o = {}) {
     store: tourCanStore(),
     frHidden: fr ? fr.hidden : true,
     swap: false,
+    nudged: false,
     view: null,
     raf: 0,
     bar: tourBarBuild()

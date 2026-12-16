@@ -886,7 +886,7 @@ TOUR_M=r"""() => { const bar=document.querySelector('#tour-bar'); if(!bar) retur
   const B=R(bar), lab=document.querySelector('.showme-label'), L=lab&&R(lab), cs=getComputedStyle(bar);
   const outs=[...document.querySelectorAll('.showme-ov .sm-out2')].map(r=>{const b=r.getBBox(); return {l:b.x,t:b.y,r:b.x+b.width,b:b.y+b.height,w:b.width,h:b.height};});
   const live=document.querySelector('#showme-live'), a=document.activeElement;
-  return {step:bar.querySelector('.tb-step').textContent, label:lab?lab.firstElementChild.textContent:null, closing:lab?lab.lastElementChild.textContent:null,
+  return {step:bar.querySelector('.tb-step').textContent, label:lab?lab.querySelector('.sm-say').textContent:null, head:lab&&lab.querySelector('.sm-head')?lab.querySelector('.sm-head').textContent:'', closing:lab?lab.lastElementChild.textContent:null,
     live:live?live.textContent:'', bar:B, vp:[innerWidth,innerHeight], outs, lab:L,
     overlap:Math.round(outs.reduce((s,o)=>s+ov(B,o),0)+(L?ov(B,L):0)),
     labIn:!!L&&L.l>=0&&L.t>=0&&L.r<=innerWidth&&L.b<=innerHeight, outIn:outs.every(o=>o.l>=0&&o.t>=0&&o.r<=innerWidth&&o.b<=innerHeight),
@@ -897,6 +897,8 @@ TOUR_M=r"""() => { const bar=document.querySelector('#tour-bar'); if(!bar) retur
     tr:cs.transitionDuration, an:cs.animationName, top:bar.classList.contains('top'), hintHidden:document.querySelector('#firstrun').hidden}; }"""
 TOUR_SNAP=r"""() => { const N=window.__nav; return JSON.stringify([N.P,N.LV.id,N.S.t,N.running,N.level(),location.hash,[...document.querySelectorAll('#modesel button')].map(b=>b.getAttribute('aria-pressed')),N.S.goals&&N.S.goals.length]); }"""
 TOUR_KEY="nav-stack-lab.tour"
+TOUR_CLOSE='The page waits while the tour runs. Skip (or Esc) ends it.'
+TOUR_NUDGE='The page is paused for the tour. Press Skip to use it now, or Next to see the rest.'
 TOUR_SAY=['The map:','Run starts','The status strip','Telemetry plots','The tabs Localize','Simulate and Learn switch','The Learn column is behind the Learn button','Layers chooses']
 async def tourlive(p,watch):
     area('Tour')
@@ -918,14 +920,14 @@ async def tourlive(p,watch):
             check(dt<=2.0,f's20 r15: at {w} px {scheme} the tour starts by itself, {dt:.2f} s after load')
             snap0=await pg.evaluate(TOUR_SNAP); await pg.wait_for_timeout(300)
             m=await pg.evaluate(TOUR_M)
-            check(m['step']=='Step 1 of 8' and m['active']=='Next' and [b[0] for b in m['btns']]==['Back','Next','Skip'] and m['btns'][0][1],f's20 r8, r11, r18: Step 1 of 8, buttons in tab order {[b[0] for b in m["btns"]]}, Back disabled, focus on {m["active"]!r}')
+            check(m['step']=='Tour · Step 1 of 8' and m['active']=='Next' and [b[0] for b in m['btns']]==['Back','Next','Skip'] and m['btns'][0][1],f's20 r8, r11, r18: Step 1 of 8, buttons in tab order {[b[0] for b in m["btns"]]}, Back disabled, focus on {m["active"]!r}')
             check(m['role']=='region' and m['aria']=='Tour' and m['pos']=='fixed' and m['z']=='72' and m['tabi']=='-1' and not m['inert'],f's20 r8, r10, r18: the bar is a fixed region "Tour", z 72, tabindex -1, nothing inert')
             check(m['tr'] in ('0s','') and m['an']=='none',f's20 r22: no transition ({m["tr"]}) or animation ({m["an"]}) on the bar')
             check(m['hintHidden'] and await st(pg,'nav-stack-lab.firstrun') is None,f's20 r15: the first-run hint is hidden while the tour runs, its stored value untouched')
             for k in range(8):
                 m=await pg.evaluate(TOUR_M)
-                ok_txt=m['step']==f'Step {k+1} of 8' and m['label'] and m['live'].startswith(f'Step {k+1} of 8. ') and m['closing']=='Press Esc to skip the tour.'
-                check(ok_txt,f's20 r4, r21: {w} px {scheme} step {k+1}: {m["step"]!r}, label {((m["label"] or "")[:34])!r}, announced, closes with "Press Esc to skip the tour."')
+                ok_txt=m['step']==f'Tour · Step {k+1} of 8' and m['label'] and m['live'].startswith(f'Step {k+1} of 8. ') and m['closing']==TOUR_CLOSE and (m['head'].startswith('Welcome to Nav Stack Lab.') if k==0 else m['head']=='')
+                check(ok_txt,f's20 r4, r21: {w} px {scheme} step {k+1}: {m["step"]!r}, label {((m["label"] or "")[:34])!r}, announced, step 1 opens with the welcome line, the last line says the page waits')
                 check(m['overlap']==0 and m['labIn'] and m['outIn'],f's20 r9: {w} px {scheme} step {k+1}: the bar ({"top" if m["top"] else "bottom"}) overlaps outline and label by {m["overlap"]} px², all inside the viewport')
                 if scheme=='light': check(m['label'].startswith(TOUR_SAY[k]) or (k in (3,4) and 'hidden' in m['label'] or k in (3,4) and 'Simulate' in m['label']),f's20 r1, r4: step {k+1}\'s text is the area\'s ({m["label"][:50]!r})')
                 bh=m['bar']['h']; narrow=w<=760
@@ -941,19 +943,25 @@ async def tourlive(p,watch):
                 const bar=document.querySelector('#tour-bar'), cs=getComputedStyle(bar), a=lum(rgba(cs.borderTopColor)), b=lum(rgba(cs.backgroundColor)); return +((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)).toFixed(2); }""")
             check(all(c[1] and c[1]>=4.5 for c in cc) and bc>=3,f's20 r10: {w} px {scheme}: contrast of the step text {cc[0][1]}, the question {cc[1][1]}, the label {cc[2][1]}; the border {bc}')
             await pg.click('.tb-back'); await pg.wait_for_timeout(200)
-            m=await pg.evaluate(TOUR_M); check(m['step']=='Step 7 of 8' and m['active']=='Back',f's20 r18: Back from step 8 is step 7 and focus stays on Back ({m["step"]}, {m["active"]!r})')
+            m=await pg.evaluate(TOUR_M); check(m['step']=='Tour · Step 7 of 8' and m['active']=='Back',f's20 r18: Back from step 8 is step 7 and focus stays on Back ({m["step"]}, {m["active"]!r})')
             if w==1440 and scheme=='light':
                 # shots: step 8 buttons are the choices; the screenshots of the report are taken in tests' scratch by tour-shots
                 for i in range(6): await pg.click('.tb-back'); await pg.wait_for_timeout(120)
-                m=await pg.evaluate(TOUR_M); check(m['step']=='Step 1 of 8' and m['btns'][0][1] and m['active']=='Next',f's20 r11: back at step 1 Back is disabled and focus moved to Next ({m["active"]!r})')
-                # a click on the dim, in the outline's hole or anywhere else, neither closes it nor reaches the map
+                m=await pg.evaluate(TOUR_M); check(m['step']=='Tour · Step 1 of 8' and m['btns'][0][1] and m['active']=='Next',f's20 r11: back at step 1 Back is disabled and focus moved to Next ({m["active"]!r})')
+                # a click on the dim, in the outline's hole or anywhere else, neither closes it nor reaches the map; it says the page is paused
+                snapc=await pg.evaluate(TOUR_SNAP)
                 await pg.mouse.click(700,400); await pg.mouse.click(1300,700); await pg.wait_for_timeout(200)
-                m=await pg.evaluate(TOUR_M); check(m and m['step']=='Step 1 of 8',f's20 r2: a click on the dim and in the lit map leaves the tour open at step 1')
+                m=await pg.evaluate(TOUR_M); check(m and m['step']=='Tour · Step 1 of 8' and await pg.evaluate(TOUR_SNAP)==snapc,f's20 r2: a click on the dim and in the lit map leaves the tour open at step 1 and changes nothing')
+                nud=await pg.evaluate("[document.querySelector('#tour-bar').classList.contains('nudge'),getComputedStyle(document.querySelector('.tb-skip')).outlineStyle,document.querySelector('#showme-live').textContent]")
+                check(m['closing']==TOUR_NUDGE and nud[0] and nud[1]=='solid' and nud[2]==TOUR_NUDGE and m['overlap']==0 and m['labIn'],f'feedback: a click on the paused page says so in the label ({m["closing"][:40]!r}), rings Skip and announces it; no overlap')
+                await pg.click('.tb-next'); await pg.wait_for_timeout(150); m=await pg.evaluate(TOUR_M)
+                check(m['closing']==TOUR_NUDGE and m['head']=='',f'feedback: the paused message stays on the next step ({m["closing"][:30]!r})')
+                await pg.click('.tb-back'); await pg.wait_for_timeout(150)
                 for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(120)
                 await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(200)
-                check((await pg.evaluate(TOUR_M))['step']=='Step 7 of 8','s20 r19: ArrowLeft goes back one step')
+                check((await pg.evaluate(TOUR_M))['step']=='Tour · Step 7 of 8','s20 r19: ArrowLeft goes back one step')
                 await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(200)
-                check((await pg.evaluate(TOUR_M))['step']=='Step 8 of 8','s20 r19: ArrowRight goes on one step')
+                check((await pg.evaluate(TOUR_M))['step']=='Tour · Step 8 of 8','s20 r19: ArrowRight goes on one step')
                 await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(100)
                 m=await pg.evaluate(TOUR_M); check(m['active'] not in ('bar','Back','Don’t show again','Show every time'),f's20 r18: no focus trap: Tab leaves the bar ({m["active"]!r})')
                 for i in range(2): await pg.keyboard.press('Shift+Tab')
@@ -971,16 +979,16 @@ async def tourlive(p,watch):
     await pg.set_viewport_size({'width':375,'height':800}); await pg.wait_for_timeout(300)
     m=await pg.evaluate(TOUR_M); stt=(await pg.evaluate("(()=>{const r=document.querySelector('#status').getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}})()"))
     near=any(o['l']<=stt['r'] and o['r']>=stt['l'] and o['t']<=stt['b'] and o['b']>=stt['t'] for o in m['outs'])
-    check(m['step']=='Step 3 of 8' and near and m['outIn'] and m['overlap']==0,f's20 r13: step 3 at 1440 × 900 then 375 × 800: still {m["step"]}, outline on #status, in the viewport')
+    check(m['step']=='Tour · Step 3 of 8' and near and m['outIn'] and m['overlap']==0,f's20 r13: step 3 at 1440 × 900 then 375 × 800: still {m["step"]}, outline on #status, in the viewport')
     await pg.set_viewport_size({'width':800,'height':375}); await pg.wait_for_timeout(300)
     m=await pg.evaluate(TOUR_M); stt=(await pg.evaluate("(()=>{const r=document.querySelector('#status').getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}})()"))
     near=any(o['l']<=stt['r'] and o['r']>=stt['l'] and o['t']<=stt['b'] and o['b']>=stt['t'] for o in m['outs'])
-    check(m['step']=='Step 3 of 8' and near and m['outIn'] and m['overlap']==0,f's20 r13: then 800 × 375: still {m["step"]}, outline on #status, in the viewport, no overlap')
+    check(m['step']=='Tour · Step 3 of 8' and near and m['outIn'] and m['overlap']==0,f's20 r13: then 800 × 375: still {m["step"]}, outline on #status, in the viewport, no overlap')
     await pg.set_viewport_size({'width':375,'height':812}); await pg.wait_for_timeout(300)
     y0=await pg.evaluate("scrollY"); await pg.evaluate("window.scrollBy(0,200)"); await pg.wait_for_timeout(250)
     m=await pg.evaluate(TOUR_M); sy=await pg.evaluate("scrollY"); ty=await pg.evaluate("document.querySelector('#status').getBoundingClientRect().top")
     oy=m['outs'][0]['t'] if m['outs'] else None
-    check(m and m['step']=='Step 3 of 8' and sy>y0+100 and oy is not None and abs(oy-max(3,ty-4))<=2,f's20 r12: at 375 px a scroll of 200 keeps the tour at step 3 and the outline follows #status (top {oy} vs {ty-4:.0f}); the page was not jumped back ({y0:.0f} -> {sy:.0f})')
+    check(m and m['step']=='Tour · Step 3 of 8' and sy>y0+100 and oy is not None and abs(oy-max(3,ty-4))<=2,f's20 r12: at 375 px a scroll of 200 keeps the tour at step 3 and the outline follows #status (top {oy} vs {ty-4:.0f}); the page was not jumped back ({y0:.0f} -> {sy:.0f})')
     await pg.click('.tb-skip'); await pg.wait_for_timeout(250)
     check(await pg.locator('#tour-bar').count()==0 and (await pg.evaluate('document.querySelector("#showme-live").textContent'))=='Tour skipped.' and await st(pg,TOUR_KEY) is None,'s21 r3: Skip closes it, announces it and writes nothing')
     await pg.goto(page_url()); await pg.wait_for_selector('#tour-bar',timeout=3000)
@@ -1023,7 +1031,7 @@ async def tourlive(p,watch):
     check(n==9,f's21 r4: the lesson has 9 experiment buttons ({n})')
     snap0=await pg.evaluate(TOUR_SNAP); b9=pg.locator('#learnview button[data-try="intro:11:8"]')
     await b9.evaluate("b=>b.scrollIntoView({block:'center'})"); await b9.focus(); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
-    m=await pg.evaluate(TOUR_M); check(m and m['step']=='Step 1 of 8' and await st(pg,TOUR_KEY)=='off',f's21 r4: "Take the tour" starts at Step 1 of 8; the stored choice is as it was')
+    m=await pg.evaluate(TOUR_M); check(m and m['step']=='Tour · Step 1 of 8' and await st(pg,TOUR_KEY)=='off',f's21 r4: "Take the tour" starts at Step 1 of 8; the stored choice is as it was')
     for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(120)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
     foc=await pg.evaluate("document.activeElement.dataset.try||document.activeElement.tagName")
@@ -1034,11 +1042,11 @@ async def tourlive(p,watch):
     check(await pg.locator('#tour-bar').count()==0,'s21 r2: with the choice stored as off a bare open shows no tour')
     await pg.click('#tg-view'); await pg.click('#vm-tour'); await pg.wait_for_timeout(500)
     m=await pg.evaluate(TOUR_M); menu_closed=await pg.evaluate("document.querySelector('#viewmenu').hidden")
-    check(m and m['step']=='Step 1 of 8' and menu_closed and await st(pg,TOUR_KEY)=='off',"s21 r4: View → Help → Take the tour closes the menu and starts at Step 1 of 8")
+    check(m and m['step']=='Tour · Step 1 of 8' and menu_closed and await st(pg,TOUR_KEY)=='off',"s21 r4: View → Help → Take the tour closes the menu and starts at Step 1 of 8")
     # the areas that are not on screen on a bare open: step 7 (Learn) points at Simulate / Learn; the dock off gives step 4's text
     for i in range(6): await pg.click('.tb-next'); await pg.wait_for_timeout(150)
     m=await pg.evaluate(TOUR_M); mod=await pg.evaluate("(()=>{const r=document.querySelector('#modesel').getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}})()")
-    check(m['step']=='Step 7 of 8' and 'behind the Learn button' in m['label'] and len(m['outs'])==1 and m['outs'][0]['l']<=mod['l']+1 and m['outs'][0]['r']>=mod['r']-1,f's20 r5, r6: step 7 from Simulate: the gone text and the outline on Simulate / Learn ({m["label"][:40]!r})')
+    check(m['step']=='Tour · Step 7 of 8' and 'behind the Learn button' in m['label'] and len(m['outs'])==1 and m['outs'][0]['l']<=mod['l']+1 and m['outs'][0]['r']>=mod['r']-1,f's20 r5, r6: step 7 from Simulate: the gone text and the outline on Simulate / Learn ({m["label"][:40]!r})')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     foc=await pg.evaluate("document.activeElement.id")
     check(foc=='tg-view',f's20 r20: after the menu\'s start focus returns to the View button ({foc!r})')
@@ -1046,7 +1054,7 @@ async def tourlive(p,watch):
     await pg.click('#tg-view'); await pg.click('#vm-tour'); await pg.wait_for_timeout(400)
     for i in range(3): await pg.click('.tb-next'); await pg.wait_for_timeout(150)
     m=await pg.evaluate(TOUR_M); cx=(m['lab']['l']+m['lab']['r'])/2 if m['lab'] else 0
-    check(m['step']=='Step 4 of 8' and 'dock is hidden' in m['label'] and len(m['outs'])==0 and abs(cx-m['vp'][0]/2)<4 and m['overlap']==0,f's20 r5: dock off: step 4 says {m["label"][:40]!r}, no hole, the label centred (x {cx:.0f} of {m["vp"][0]})')
+    check(m['step']=='Tour · Step 4 of 8' and 'dock is hidden' in m['label'] and len(m['outs'])==0 and abs(cx-m['vp'][0]/2)<4 and m['overlap']==0,f's20 r5: dock off: step 4 says {m["label"][:40]!r}, no hole, the label centred (x {cx:.0f} of {m["vp"][0]})')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
     # with the loop analysis showing, steps 1, 2, 3 and 8 point back at the simulator
     await pg.evaluate("window.__an.lessonGo(window.__an.LESSONS[0].tries[0][1])"); await pg.wait_for_timeout(500)
@@ -1062,7 +1070,7 @@ async def tourlive(p,watch):
     ctx,pg,_=await new(1440,900,init=NOSTORE); await pg.wait_for_selector('#tour-bar',timeout=3000)
     for i in range(7): await pg.click('.tb-next'); await pg.wait_for_timeout(100)
     m=await pg.evaluate(TOUR_M)
-    check("can’t remember your choice" in m['note'] and m['note'].startswith('This browser') and 'can’t remember' in m['live'] and m['step']=='Step 8 of 8',f's21 r6: without storage step 8 says: {m["note"]!r}')
+    check("can’t remember your choice" in m['note'] and m['note'].startswith('This browser') and 'can’t remember' in m['live'] and m['step']=='Tour · Step 8 of 8',f's21 r6: without storage step 8 says: {m["note"]!r}')
     check(m['bar']['h']<=56 and not m['qIn'] and m['overlap']==0,f's20 r8, r9, s21 r6: without storage the note is in the label too: bar {m["bar"]["h"]:.0f} px high at 1440, overlap {m["overlap"]} px²')
     await ctx.close()
     ctx,pg,_=await new(375,812,init=NOSTORE); await pg.wait_for_selector('#tour-bar',timeout=3000)

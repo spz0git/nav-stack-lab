@@ -6390,6 +6390,10 @@ article.chapter .notes-table td button.try {
   font-size: var(--fs-small);
   color: var(--muted);
 }
+.showme-label .sm-head {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
 
 /* The tour on open (ui/tour.js): the bar of Back, Next and Skip under the Show me label (71) and dim (70). At the bottom edge,
    or the top when the bottom meets an outline or the label. No transition or animation. */
@@ -6440,6 +6444,16 @@ article.chapter .notes-table td button.try {
 }
 #tour-bar .tb-skip {
   order: 4;
+}
+/* after a click on the dimmed page: the label's last line reads as a message, and Skip is ringed */
+#tour-bar.nudge ~ .showme-label .sm-close {
+  font-size: var(--fs-read);
+  font-weight: 600;
+  color: var(--ink);
+}
+#tour-bar.nudge .tb-skip {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 .showme-label .tb-q {
   margin-top: 6px;

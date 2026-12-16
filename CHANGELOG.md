@@ -4,6 +4,13 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
+## Unreleased
+
+- The tour that opens on your first visit now says it is a tour: step 1 starts with a welcome line, the bar reads
+  "Tour · Step 1 of 8", and each step says the page waits until the tour ends. Clicking the page during the tour no longer
+  seems to do nothing: the step says the page is paused and points at Skip.
+- The map's tools are described as being in its top-left corner, which is where they are on a phone too.
+
 ## v90 · 2026-12-15
 
 - On a desktop window, Telemetry now sits in the right column under the settings while you simulate, so the plot is tall

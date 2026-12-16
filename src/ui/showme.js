@@ -10,7 +10,7 @@
 const SHOW_AREAS = {
   map: {
     sel: ['.mapwrap'],
-    say: 'The map: pick a tool on the left, tap the floor to send the robot there, and use 2D / 3D and the zoom buttons on the right.',
+    say: 'The map: its tools are in the top-left corner (pick Goal, then tap the floor to send the robot there); 2D / 3D and the zoom buttons are on the right.',
     gone: 'The map is hidden while the loop analysis shows. Press “← Back to the simulator” to see it.'
   },
   transport: {
@@ -117,7 +117,7 @@ function smPlace(label, r, v = {top: 0, bottom: 0}) {
 }
 // find: the opener's lookup, for s15's back button on the stacked layout
 // opts (the tour, ui/tour.js; without it everything is as above): keep: click, scroll and resize do not close it, and Esc is
-// the caller's; closing: the label's last line; extra: [[class, text]] paragraphs between the text and that line; live: (say) => the announcement; view: (pass) => {top, bottom} strips the
+// the caller's; onDim(): a click on the dim while kept; head: a first, bold line before the text; closing: the label's last line; extra: [[class, text]] paragraphs between the text and that line; live: (say) => the announcement; view: (pass) => {top, bottom} strips the
 // outline and label stay out of; onPlace(boxes, label, pass): after each placement, 'again' on pass 0 places once more;
 // onClose: when it closes; the open highlight's place() puts it again (scroll) without a jump
 function showMeStart(name, opener, find, backLabel, opts) {
@@ -179,7 +179,7 @@ function showMeStart(name, opener, find, backLabel, opts) {
       label.className = 'showme-label';
       label.setAttribute('aria-hidden', 'true');
       label.dataset.area = name;
-      label.innerHTML = `<p>${esc(say)}</p>${((opts && opts.extra) || []).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('')}<p class="sm-close">${esc((opts && opts.closing) || 'Click anywhere or press Esc to close.')}</p>`;
+      label.innerHTML = `${opts && opts.head ? `<p class="sm-head">${esc(opts.head)}</p>` : ''}<p class="sm-say">${esc(say)}</p>${((opts && opts.extra) || []).map(([c, t]) => `<p class="${c}">${esc(t)}</p>`).join('')}<p class="sm-close">${esc((opts && opts.closing) || 'Click anywhere or press Esc to close.')}</p>`;
       label.style.width = Math.min(340, innerWidth - 16) + 'px';
       document.body.append(svg, label);
       place();
@@ -207,7 +207,7 @@ function showMeStart(name, opener, find, backLabel, opts) {
         onSize = () => showMeClose();
       // a click anywhere closes it; one that lands on a Show me button also presses that button
       svg.onclick = e => {
-        if (keep) return; // the tour closes only by its own buttons and Esc
+        if (keep) return opts.onDim && opts.onDim(); // the tour closes only by its own buttons and Esc
         showMeClose();
         const b = document.elementFromPoint(e.clientX, e.clientY);
         const sb = b && b.closest && b.closest('button[data-show]');

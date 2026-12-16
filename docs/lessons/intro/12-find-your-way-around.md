@@ -7,7 +7,7 @@ first: true
 
 ## Try: Show me the map
 cfg: {"show": "map"}
-About: The robot's floor, seen from above. Pick <i>Goal</i> on its left, then tap the floor to send the robot there. On its right, 2D and 3D, zoom, <i>Fit the whole world</i> and <i>Follow the robot</i>.
+About: The robot's floor, seen from above. Pick <i>Goal</i> in its top-left corner, then tap the floor to send the robot there. On its right, 2D and 3D, zoom, <i>Fit the whole world</i> and <i>Follow the robot</i>.
 
 ## Try: Show me Run, Step and Reset
 cfg: {"show": "transport"}

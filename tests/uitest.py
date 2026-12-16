@@ -46,8 +46,14 @@ CONTRAST=r'''(sels) => {
 async def blur(pg): await pg.evaluate('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
 # the page is 4 MB: after a long run with the 3D view drawing, loading it again takes over 8 s (the default timeout) on
 # a CI runner, so a load gets 30 s
+ADV=[]  # the pages whose checks need Advanced after every load
 async def fresh(pg,h=''):
     await pg.goto(page_url(h),timeout=30000); await pg.wait_for_timeout(700)
+    # On the CI runner Chromium has come back from a load with the file: page's storage empty (nightly, 2026-12-15): the main
+    # page is put back in Advanced and the log says so. That the level is kept has its own check ("Advanced is kept across a reload").
+    if pg in ADV and await pg.evaluate("document.querySelector('.layout').dataset.level")!='advanced':
+        print('note the stored level was lost on this load; keys left:',await pg.evaluate("Object.keys(localStorage)"))
+        await pg.evaluate("window.__nav.setLevel('advanced')"); await pg.wait_for_timeout(150)
 async def tab(pg,t):
     await pg.click('#tab-'+t); await pg.wait_for_timeout(80)
 # the 3D draw's snapshot against the shown state (exact numbers; a person's x, y; a car's th, len, wid)
@@ -1254,6 +1260,7 @@ async def main():
         try:
             await fresh(pg)
             await pg.evaluate("window.__nav.setLevel('advanced')")
+            ADV.append(pg)
 
             # ---- the Changed badge: a setting changed from the panel counts, its ↺ puts it back
             area('Changed')

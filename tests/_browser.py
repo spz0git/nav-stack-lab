@@ -23,6 +23,7 @@ async def launch(p,tour=False,**kw):
     if exe: kw['executable_path']=exe
     b=await p.chromium.launch(**kw)
     if not tour: _tour_seen(b)
+    _keep_storage(b)
     if os.environ.get('NAV_LAB_SHOTS'): _shoot_pages(b,os.environ['NAV_LAB_SHOTS'])
     return b
 def _shoot_pages(b,out):
@@ -51,6 +52,16 @@ def _shoot_pages(b,out):
             if not pg.is_closed(): await shot(pg,'end')
         return await close(*a,**k)
     b.new_page,b.new_context,b.close=new_page_,new_context_,close_
+KEEPER='file://'+os.path.join(HERE,'keeper.html')
+def _keep_storage(b):
+    """Wraps b so that every context it opens holds a second, empty page on the file: origin. A context's localStorage is
+    kept in memory only; on a reload of a 4 MB page under load Chromium has dropped it in the moment no page held it
+    (the nightly of 2026-12-15, and most uitest runs in a busy container), so the reload came back with the stored level,
+    the first-run hint and the view forgotten. The keeper page holds it across the reload; it writes nothing."""
+    new_context=b.new_context
+    async def new_context_(*a,**k):
+        c=await new_context(*a,**k); kp=await c.new_page(); await kp.goto(KEEPER); return c
+    b.new_context=new_context_
 def _tour_seen(b):
     """Wraps b so that every page and context it opens runs TOUR_SEEN before the page's own scripts."""
     new_page,new_context=b.new_page,b.new_context

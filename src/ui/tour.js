@@ -14,7 +14,8 @@ const TOUR_LESSON = 'intro:11'; // "Find your way around"
 const TOUR_NOTE = 'This browser can’t remember your choice, so the tour shows each time you open the page.';
 const TOUR_ASK = 'Show this tour the next time you open the page?';
 // step 1 says it is a tour; every step says the page waits; a click on the dim says it louder (the page is not broken)
-const tourHead = n => `Welcome to Nav Stack Lab. This is a quick tour of the screen, in ${n} steps.`;
+const tourHead = n =>
+  `Welcome to Nav Stack Lab. This is a quick tour of the screen, in ${n} steps. Or press Watch the intro for three short videos.`;
 const TOUR_CLOSE = 'The page waits while the tour runs. Skip (or Esc) ends it.';
 const TOUR_NUDGE = 'The page is paused for the tour. Press Skip to use it now, or Next to see the rest.';
 const tourBare = location.hash === ''; // read before any code writes a hash: only a bare open starts the tour
@@ -59,7 +60,7 @@ function tourBarBuild() {
   bar.tabIndex = -1;
   bar.innerHTML =
     `<span class="tb-step"></span>` +
-    `<a class="tb-video" href="${VIDEOS_URL}" target="_blank" rel="noopener">Prefer a video?</a>` +
+    `<a class="btn tb-video" href="${VIDEOS_URL}" target="_blank" rel="noopener"><span aria-hidden="true">▶</span>Watch the intro</a>` +
     `<span class="tb-btns"><button type="button" class="btn tb-back">Back</button><button type="button" class="btn primary tb-next">Next</button>` +
     `<button type="button" class="btn primary tb-off" hidden>Don’t show again</button><button type="button" class="btn tb-every" hidden>Show every time</button></span>` +
     `<button type="button" class="btn tb-skip">Skip</button>`;

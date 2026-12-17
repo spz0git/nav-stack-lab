@@ -6445,12 +6445,20 @@ article.chapter .notes-table td button.try {
 #tour-bar .tb-skip {
   order: 4;
 }
+/* step 1's way out to the videos: a button-shaped link in the accent, beside the step buttons */
 #tour-bar .tb-video {
   order: 2;
-  margin-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: var(--accent);
   color: var(--accent);
-  font-size: var(--fs-small);
-  text-decoration: underline;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#tour-bar .tb-video span {
+  font-size: 0.8em;
 }
 .vm-item:is(a) {
   color: inherit;

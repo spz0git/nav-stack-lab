@@ -142,6 +142,15 @@ function director(page, name) {
       }
       await page.mouse.up();
     },
+    // scroll what is under the point by dy px over ms, in small wheel steps (a list or the lesson's text)
+    async wheel(over, dy, ms = 1200) {
+      await d.move(over);
+      const n = Math.max(6, Math.round(ms / 40));
+      for (let i = 0; i < n; i++) {
+        await page.mouse.wheel(0, dy / n);
+        await wait(ms / n);
+      }
+    },
     // the poster: this moment, without the caption and the pointer (else the first second's frame is used)
     async poster() {
       await page.evaluate(() => ['rv-cap', 'rv-ptr'].forEach(i => (document.getElementById(i).style.visibility = 'hidden')));
@@ -153,7 +162,7 @@ function director(page, name) {
   return d;
 }
 
-// The two clips. Times are what the page takes at 1× speed on a desktop window.
+// The three clips. Times are what the page takes at 1× speed on a desktop window.
 const CLIPS = {
   'intro-1-first-run': {
     title: 'Your first run',
@@ -161,8 +170,17 @@ const CLIPS = {
       await d.card('Nav Stack Lab', 'A robot simulator in your browser.<br><span>1 · Your first run</span>', 3200);
       await d.move({x: 420, y: 470}, 700);
       await d.say('This is the robot’s floor, seen from above. The grey shapes are pillars.');
+      await d.move('#mv-3d', 800);
+      await d.say('Press 3D to see the same floor in three dimensions.', {hold: 2000});
+      await d.click('#mv-3d');
+      await d.wait(1600);
+      await d.say('Drag to turn it.', {hold: 500});
+      await d.drag({x: 560, y: 470}, 260, -40, 2600);
+      await d.wait(600);
+      await d.click('#mv-2d');
+      await d.say('Back in 2D, the whole floor fits on screen: the easiest place to set things up.');
       await d.move({x: 347, y: 252}, 800);
-      await d.say('The numbered circles are its goals. It visits them in order.');
+      await d.say('The numbered circles are the robot’s goals. It visits them in order.');
       await d.move({x: 84, y: 568}, 800);
       await d.say('The robot starts here, bottom left.', {where: 'top'});
       await d.click('[data-tool="wp"]');
@@ -171,17 +189,13 @@ const CLIPS = {
       await d.say('…then tap the floor. It becomes goal 5.', {where: 'top'});
       await d.click('#run');
       await d.say('Press Run: the robot drives to each goal in turn.', {where: 'top'});
-      await d.move('#mv-3d', 800);
-      await d.say('Press 3D to watch the same run in three dimensions.', {where: 'top', hold: 2400});
       await d.click('#mv-3d');
-      await d.wait(2200);
-      await d.say('Drag to turn the view.', {where: 'top', hold: 600});
-      await d.drag({x: 600, y: 470}, 280, -30, 2600);
+      await d.wait(2000);
       await d.click('[data-cam="chase"]');
-      await d.say('Chase rides along behind the robot.', {where: 'top', hold: 1800});
+      await d.say('In 3D, Chase rides along behind the robot.', {where: 'top', hold: 2000});
       await d.hide();
       await d.poster();
-      await d.wait(3200);
+      await d.wait(3600);
       await d.click('#mv-2d');
       await d.say('2D shows the whole floor again.', {where: 'top', hold: 1800});
       await d.move('#speed', 700);
@@ -209,6 +223,11 @@ const CLIPS = {
       await d.say('L2, Warehouse aisles: rows of shelves. The menu describes each floor.', {where: 620});
       await page.keyboard.press('Escape');
       await d.wait(400);
+      await d.click('#mv-3d');
+      await d.say('In 3D, the aisles between the shelves.', {hold: 1400});
+      await d.drag({x: 560, y: 470}, -220, -30, 2200);
+      await d.click('#mv-2d');
+      await d.wait(400);
       await d.move('#tabs', 700);
       await d.say('These tabs hold the settings of each part of the robot: where am I, what is around me, which way, how to steer.');
       await d.click('#tab-plan');
@@ -235,14 +254,78 @@ const CLIPS = {
       await d.wait(2600);
       await d.card(
         'Change one thing, press Run, compare.',
-        'Every tab works this way. Learn has guided lessons for each idea.<br><span>spz0git.github.io/nav-stack-lab</span>',
+        'Every tab works this way. Next: the lessons, which guide you through each idea.<br><span>spz0git.github.io/nav-stack-lab</span>',
+        4000,
+        true
+      );
+    }
+  },
+  'intro-3-lessons': {
+    title: 'Lessons',
+    async run(d, page) {
+      await d.card('Nav Stack Lab', 'Predict, run, look.<br><span>3 · Lessons</span>', 3200);
+      const learn = page.getByRole('button', {name: 'Learn', exact: true}).first();
+      await d.move(learn, 800);
+      await d.say('Learn switches the side column to the lessons.', {where: 'bottom'});
+      await d.click(learn);
+      await d.wait(500);
+      await d.move('#path-start', 800);
+      await d.say('Start with lesson 1 begins at the beginning. Each lesson is a short read with experiments you run on the robot.', {
+        where: 'bottom'
+      });
+      await d.wheel({x: 980, y: 500}, 520, 1600);
+      await d.say('Foundations: twelve lessons of a few minutes each. The circle fills once you have run a lesson’s experiments.', {
+        where: 'bottom'
+      });
+      await d.say('Below them, deeper groups: localization, perception, planning, the control loop and safety.', {where: 'bottom'});
+      const row = page.locator('#learnview summary', {hasText: 'Why controllers wobble'}).first();
+      await d.move(row, 800);
+      await d.say('Open one: lesson 10, Why controllers wobble.', {where: 'bottom', hold: 2000});
+      await d.click(row);
+      await d.wait(600);
+      await d.say('It starts with why it matters and the idea, in plain words.', {where: 'bottom'});
+      await d.move(page.locator('.lp-step:visible').first(), 800);
+      await d.say('The checklist shows what is left; each item jumps to its experiment.', {where: 'bottom'});
+      await d.click(page.locator('.lp-step:visible').first());
+      await d.wait(500);
+      await d.move(page.locator('.pred-opt:visible').first(), 800);
+      await d.say('Before you press, predict: what will the steering do with 0.2 s of delay?', {where: 'bottom'});
+      await d.click(page.locator('.pred-opt:visible', {hasText: 'swings back and forth'}));
+      await d.say('Pick an answer…', {where: 'bottom', hold: 1400});
+      await d.click('button[data-try="intro:8:0"]');
+      await d.say('…then Run experiment: it sets up the lab and runs it.', {where: 'bottom'});
+      await d.move({x: 220, y: 660}, 900);
+      await d.say('The Steering plot swings from one limit to the other, and the path zigzags.', {where: 'bottom', hold: 3600});
+      await d.click('#mv-3d');
+      await d.wait(2000);
+      await d.click('[data-cam="chase"]');
+      await d.say('In 3D, you can watch it weave.', {where: 'top', hold: 2400});
+      await page.locator('.pred-res.verdict:visible').first().waitFor({timeout: 30000});
+      await d.move(page.locator('.pred-res.verdict:visible').first(), 800);
+      await d.say('The lesson then says whether you predicted right, and what to look at.', {where: 'top'});
+      await d.hide();
+      await d.poster();
+      await d.wait(1800);
+      await d.wheel({x: 980, y: 500}, 330, 1400);
+      await d.say('What you will see gives the measured numbers…', {where: 'top'});
+      const math = page.locator('#learnview summary:visible', {hasText: 'Show the math'}).first();
+      await math.scrollIntoViewIfNeeded();
+      await d.wait(300);
+      await d.click(math);
+      await d.say('…and Show the math opens the derivation, with links into the chapter.', {where: 'top'});
+      await d.wheel({x: 980, y: 500}, -6000, 1200);
+      await d.move(page.getByRole('button', {name: 'Next in the first pass →'}), 800);
+      await d.say('Next in the first pass goes on to lesson 11; Copy link shares this one.', {where: 'bottom'});
+      await d.hide();
+      await d.card(
+        'Predict, run, look.',
+        'Sixty-six lessons, from first steps to the maths of each part.<br><span>spz0git.github.io/nav-stack-lab</span>',
         4000,
         true
       );
     }
   }
 };
-
 async function record(browser, name, clip) {
   const ctx = await browser.newContext({viewport: {width: W, height: H}, deviceScaleFactor: SCALE, colorScheme: 'light'});
   // a first visit with the tour and the first-run hint already seen, so the clip starts on the plain page

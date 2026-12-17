@@ -925,8 +925,8 @@ async def tourlive(p,watch):
             check(m['role']=='region' and m['aria']=='Tour' and m['pos']=='fixed' and m['z']=='72' and m['tabi']=='-1' and not m['inert'],f's20 r8, r10, r18: the bar is a fixed region "Tour", z 72, tabindex -1, nothing inert')
             check(m['tr'] in ('0s','') and m['an']=='none',f's20 r22: no transition ({m["tr"]}) or animation ({m["an"]}) on the bar')
             check(m['hintHidden'] and await st(pg,'nav-stack-lab.firstrun') is None,f's20 r15: the first-run hint is hidden while the tour runs, its stored value untouched')
-            vid=await pg.evaluate("(()=>{const a=document.querySelector('#tour-bar .tb-video'); if(!a) return null; const r=a.getBoundingClientRect(); return [a.hidden,a.getAttribute('href'),a.target,a.rel,r.width>0&&r.height>0]})()")
-            check(vid and vid[0] is False and vid[1]==VIDEOS_URL and vid[2]=='_blank' and 'noopener' in vid[3] and vid[4],f'feedback: step 1 offers the intro videos in the bar, a link to the site in a new tab ({vid})')
+            vid=await pg.evaluate("(()=>{const a=document.querySelector('#tour-bar .tb-video'); if(!a) return null; const r=a.getBoundingClientRect(); return [a.hidden,a.getAttribute('href'),a.target,a.rel,r.width>0&&r.height>=36,a.textContent.trim(),a.classList.contains('btn')]})()")
+            check(vid and vid[0] is False and vid[1]==VIDEOS_URL and vid[2]=='_blank' and 'noopener' in vid[3] and vid[4] and vid[5].endswith('Watch the intro') and vid[6],f'feedback: step 1 offers the intro videos in the bar as a button-shaped link to the site in a new tab ({vid})')
             for k in range(8):
                 m=await pg.evaluate(TOUR_M)
                 ok_txt=m['step']==f'Tour · Step {k+1} of 8' and m['label'] and m['live'].startswith(f'Step {k+1} of 8. ') and m['closing']==TOUR_CLOSE and (m['head'].startswith('Welcome to Nav Stack Lab.') if k==0 else m['head']=='')

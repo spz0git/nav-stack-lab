@@ -75,6 +75,16 @@ human reading the printout. When a change intends a new baseline, regenerate the
 Lesson numbers ("What you will see") are single seed-7 runs measured with the `tests/measure_*.py` scripts; a change
 in the core that moves them is a content change too, and the lesson text is updated in the same PR.
 
+## The intro videos
+
+`docs/videos/` holds three short clips (MP4, about 4–10 MB each), their posters and the page that shows them. The Pages
+workflow publishes the folder at https://spz0git.github.io/nav-stack-lab/videos/, which the page links to (the tour's
+first step and View → Help) and the README shows. `node tools/record-videos.mjs` records them again from
+`dist/nav-stack-lab.html` (Playwright for Node and ffmpeg; the header of the script says how). Re-record when the page
+changes what they show: a moved or renamed control, a new layout of the map or the tabs. The script stops with an error
+when a control it presses is gone. Every re-recording adds about 20 MB to the history, so do it when the clips are wrong,
+not for every release.
+
 ## Screenshots and history
 
 Before-and-after screenshots at 1440 × 900 and 390 × 844 (light and dark) accompany UI PRs in the PR description,

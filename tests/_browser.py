@@ -5,13 +5,23 @@
 #   NAV_LAB_SHOTS=/path/to/dir         screenshots for a failure report: each page at its first page error and when the
 #                                      test closes it (CI uploads the folder when a run fails; run_all.py keeps only
 #                                      the failing tests' shots)
-import os, sys
+import os, sys, threading, functools, http.server
 HERE=os.path.dirname(os.path.abspath(__file__))
 ROOT=os.path.dirname(HERE)
-PAGE=os.environ.get('NAV_LAB_PAGE') or os.path.join(ROOT,'dist','nav-stack-lab.html')
-PAGE_URL='file://'+os.path.abspath(PAGE)
+PAGE=os.path.abspath(os.environ.get('NAV_LAB_PAGE') or os.path.join(ROOT,'dist','nav-stack-lab.html'))
+# The page is served over http from 127.0.0.1 (a port the system picks; the folder it is in only), not opened as a file:
+# URL. Chromium does not keep one localStorage for file: pages: in one context a load or a reload has come up with
+# another, empty store, so the reload forgot what the page had stored (the level, the first-run hint, the 3D view) in
+# about half the reloads of a loaded machine and in the nightly of 2026-12-15. An http origin has one store, as the
+# published page's https origin does. The page itself still makes no request: the server sends it and nothing else.
+class _Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+_SERVER=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(_Quiet,directory=os.path.dirname(PAGE)))
+_SERVER.daemon_threads=True
+threading.Thread(target=_SERVER.serve_forever,daemon=True).start()
+PAGE_URL=f'http://127.0.0.1:{_SERVER.server_address[1]}/{os.path.basename(PAGE)}'
 def page_url(hash=''):
-    """The page as a file: URL, with an optional '#…' fragment."""
+    """The page's URL on the local server, with an optional '#…' fragment."""
     return PAGE_URL+hash
 # The tour on open (think-first s20): every page the scripts open starts with its choice stored as seen, so it does not start;
 # launch(p, tour=True) leaves the storage as it is, empty, for the one test of the tour.

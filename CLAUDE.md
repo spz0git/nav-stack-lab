@@ -1,6 +1,6 @@
 # Nav Stack Lab — working notes for Claude
 
-- Single-page artifact built from `src/` by `./build.sh` (runs `node build.mjs`); `dist/nav-stack-lab.html` is a complete standalone document (the tests load it directly) with the fonts embedded (`src/fonts/`), so it makes no network request at runtime.
+- Single-page artifact built from `src/` by `./build.sh` (runs `node build.mjs`); `dist/nav-stack-lab.html` is a complete standalone document (the tests load it from a local http server, `tests/_browser.py`, since Chromium keeps no single localStorage for `file:` pages) with the fonts embedded (`src/fonts/`), so it makes no network request at runtime.
   Modules share one scope, concatenated in `src/manifest.json` order; `core/` never touches the DOM (UI hooks in `core/state.js`).
   To look at the built page in the desktop app's browser pane, `.claude/launch.json` serves the repo on port 8765
   (`preview_start` name `dist`, then open `/dist/nav-stack-lab.html`).

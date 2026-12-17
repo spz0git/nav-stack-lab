@@ -30,7 +30,7 @@
 #   python3 tests/v3test.py [part …]     (parts: budget degrade degrade_frames loss no_webgl sandboxed xray fade mapping)
 import asyncio,json,os,re,subprocess,sys,time
 from playwright.async_api import async_playwright
-from _browser import launch,page_url,ROOT,PAGE
+from _browser import launch,page_url,ROOT,PAGE,PAGE_URL
 # the heights the view draws (src/core/constants.js), for the test's own ray checks
 HEIGHTS=json.loads(re.sub(r'(\w+):',r'"\1":',re.search(r'HEIGHTS = Object\.freeze\((\{[^}]*\})\)',open(os.path.join(ROOT,'src','core','constants.js')).read()).group(1)))
 FAILS=[]; NUM={}
@@ -122,7 +122,9 @@ async def budget(b):
         NUM[f'rebuild {what} ms']=g['ms']
         check(n1!=n0 and g['nShapes']==n1 and g['ms']<=8,f"s11 r3: one {what} stroke on L5 ({n0} → {n1} shapes) rebuilt the scene in {g['ms']:.2f} ms (≤ 8)")
     # no request of any kind while the view drew (the page and its data: and blob: URLs only)
-    check(not [u for u in REQS if not re.match(r'(file|data|blob|about):',u)],f's2 r2: no request at runtime ({len(REQS)} file, data or blob URLs) {[u for u in REQS if not re.match(r"(file|data|blob|about):",u)][:3]}')
+    # (the page's own URL is the test server's, which sends the page and nothing else)
+    other=[u for u in REQS if not re.match(r'(file|data|blob|about):',u) and not PAGE_URL.startswith(u.split('#')[0])]
+    check(not other,f's2 r2: no request at runtime ({len(REQS)} page, data or blob URLs) {other[:3]}')
     await ctx.close()
 
 async def degrade(b):

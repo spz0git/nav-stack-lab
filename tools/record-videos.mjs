@@ -3,8 +3,9 @@
 // Each clip is a script of steps run on dist/nav-stack-lab.html in headless Chromium at 1280 × 720 (drawn at 1.5×, so the
 // video is 1920 × 1080). The script moves a drawn pointer to what it presses and shows a caption for each step; the page
 // itself is not changed (the pointer and the captions are added only in the recording). Frames come from the browser's
-// screencast with their timestamps and are encoded at 30 fps to H.264 MP4, with a poster (JPEG) taken from the first
-// second. Output: docs/videos/<name>.mp4 and <name>.jpg (the Pages workflow publishes docs/videos/ under videos/).
+// screencast with their timestamps and are encoded at 30 fps to H.264 MP4, with a poster (JPEG): a moment the clip
+// picks (a 3D frame), else the first second. Output: docs/videos/<name>.mp4 and <name>.jpg (the Pages workflow
+// publishes docs/videos/ under videos/). The browser gets software WebGL (SwiftShader) for the 3D view.
 //
 // Needs Playwright for Node (require('playwright'), e.g. npm i -g playwright, with its Chromium) and ffmpeg with libx264.
 // Re-record after a change to the page that the clips show (a moved control, a renamed tab); the scripts find controls by
@@ -68,7 +69,7 @@ const OVERLAY = `(() => {
 })()`;
 
 // The steps a clip script uses
-function director(page) {
+function director(page, name) {
   let at = {x: W / 2, y: H / 2};
   const wait = ms => page.waitForTimeout(ms);
   const box = async target => {
@@ -128,6 +129,25 @@ function director(page) {
       await wait(pause);
       await page.mouse.click(to.x, to.y);
       await wait(250);
+    },
+    // press at from, move by dx, dy over ms, release (turns the 3D view)
+    async drag(from, dx, dy, ms = 2000) {
+      await d.move(from);
+      await page.mouse.down();
+      const n = Math.round(ms / 16);
+      for (let i = 1; i <= n; i++) {
+        at = {x: from.x + (dx * i) / n, y: from.y + (dy * i) / n};
+        await page.mouse.move(at.x, at.y);
+        await wait(ms / n);
+      }
+      await page.mouse.up();
+    },
+    // the poster: this moment, without the caption and the pointer (else the first second's frame is used)
+    async poster() {
+      await page.evaluate(() => ['rv-cap', 'rv-ptr'].forEach(i => (document.getElementById(i).style.visibility = 'hidden')));
+      await page.screenshot({path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 82});
+      await page.evaluate(() => ['rv-cap', 'rv-ptr'].forEach(i => (document.getElementById(i).style.visibility = '')));
+      d.posted = true;
     }
   };
   return d;
@@ -151,6 +171,19 @@ const CLIPS = {
       await d.say('…then tap the floor. It becomes goal 5.', {where: 'top'});
       await d.click('#run');
       await d.say('Press Run: the robot drives to each goal in turn.', {where: 'top'});
+      await d.move('#mv-3d', 800);
+      await d.say('Press 3D to watch the same run in three dimensions.', {where: 'top', hold: 2400});
+      await d.click('#mv-3d');
+      await d.wait(2200);
+      await d.say('Drag to turn the view.', {where: 'top', hold: 600});
+      await d.drag({x: 600, y: 470}, 280, -30, 2600);
+      await d.click('[data-cam="chase"]');
+      await d.say('Chase rides along behind the robot.', {where: 'top', hold: 1800});
+      await d.hide();
+      await d.poster();
+      await d.wait(3200);
+      await d.click('#mv-2d');
+      await d.say('2D shows the whole floor again.', {where: 'top', hold: 1800});
       await d.move('#speed', 700);
       await page.selectOption('#speed', '4');
       await d.say('The speed menu beside Run plays it faster.', {where: 'top'});
@@ -194,8 +227,12 @@ const CLIPS = {
       await d.say('A* searches the grid for a way around. The blue area is what it searched.', {where: 'bottom'});
       await d.wait(4000);
       await d.say('The dotted line is the previous run, kept for comparison.', {where: 'bottom'});
-      await d.wait(5000);
+      await d.wait(3000);
+      await d.click('#mv-3d');
+      await d.say('And the same run in 3D, between the shelves.', {where: 'bottom', hold: 2200});
       await d.hide();
+      await d.poster();
+      await d.wait(2600);
       await d.card(
         'Change one thing, press Run, compare.',
         'Every tab works this way. Learn has guided lessons for each idea.<br><span>spz0git.github.io/nav-stack-lab</span>',
@@ -229,7 +266,8 @@ async function record(browser, name, clip) {
     cdp.send('Page.screencastFrameAck', {sessionId: f.sessionId}).catch(() => {});
   });
   await cdp.send('Page.startScreencast', {format: 'jpeg', quality: 92, maxWidth: W * SCALE, maxHeight: H * SCALE});
-  await clip.run(director(page), page);
+  const steps = director(page, name);
+  await clip.run(steps, page);
   await page.waitForTimeout(300);
   await cdp.send('Page.stopScreencast');
   await ctx.close();
@@ -243,15 +281,16 @@ async function record(browser, name, clip) {
   const vf = `fps=${FPS},scale=${W * SCALE}:${H * SCALE}:flags=lanczos,format=yuv420p`;
   const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-tune', 'stillimage', '-movflags', '+faststart'];
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', vf, ...enc, mp4]);
-  // the poster: the opening card
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', '1', '-i', mp4, '-frames:v', '1', '-q:v', '4', path.join(OUT, name + '.jpg')]);
+  // the poster: the moment the clip chose, else the opening card
+  if (!steps.posted)
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-ss', '1', '-i', mp4, '-frames:v', '1', '-q:v', '4', path.join(OUT, name + '.jpg')]);
   fs.rmSync(dir, {recursive: true, force: true});
   const secs = frames[frames.length - 1].t - frames[0].t;
   console.log(`${name}: ${frames.length} frames, ${secs.toFixed(1)} s, ${(fs.statSync(mp4).size / 1e6).toFixed(2)} MB`);
 }
 
 const want = process.argv.slice(2);
-const browser = await chromium.launch();
+const browser = await chromium.launch({args: ['--enable-unsafe-swiftshader']}); // WebGL for the 3D view
 try {
   for (const [name, clip] of Object.entries(CLIPS)) if (!want.length || want.includes(name)) await record(browser, name, clip);
 } finally {

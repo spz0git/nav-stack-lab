@@ -4,7 +4,7 @@ The version label in the page header (`v54 · 2026-10-20`) is the number used he
 The page shows this file under the label (What's new): keep each entry readable by someone who uses the page.
 Design notes per feature are in [docs/roadmap.md](docs/roadmap.md).
 
-## v91 · 2026-12-16
+## v91 · 2026-12-17
 
 - The tour that opens on your first visit now says it is a tour: step 1 starts with a welcome line, the bar reads
   "Tour · Step 1 of 8", and each step says the page waits until the tour ends. Clicking the page during the tour no longer
